@@ -39,6 +39,8 @@ export interface BoardViewProps {
   readonly trail?: Trail;
   /** The checker that is moving now; the board is the one after its move. */
   readonly move?: CheckerMove;
+  /** How many of my captured checkers are drawn on top as having just come back in. */
+  readonly cameBack?: number;
   /** Drawn on top, such as arrows. */
   readonly children?: ReactNode;
 }
@@ -49,7 +51,7 @@ const SELECTED_DOT = 8;
 const POINTS = Array.from({ length: 24 }, (_, index) => index + 1);
 
 /** Draws a board from my side, as large as the space it is in. */
-export function BoardView({ board, label, roll, choices, trail = NO_TRAIL, move, children }: BoardViewProps) {
+export function BoardView({ board, label, roll, choices, trail = NO_TRAIL, move, cameBack = 0, children }: BoardViewProps) {
   const { layout, ref } = useFillingLayout();
   const { held, handlers } = useDrag(board, choices, layout);
   const arriving = move && arrivalsOf(move);
@@ -60,13 +62,13 @@ export function BoardView({ board, label, roll, choices, trail = NO_TRAIL, move,
       <div className="board-space" ref={ref}>
         <svg className={choices ? 'board is-playable' : 'board'} viewBox={`0 0 ${WIDTH} ${layout.height}`} role="group" aria-label={label} {...handlers}>
           <rect className="board-surface" width={WIDTH} height={layout.height} />
+          <rect className="ridge" x={6 * COLUMN + 1} y={LABEL_HEIGHT} width={COLUMN - 2} height={layout.height - 2 * LABEL_HEIGHT} />
           {[...POINTS, BAR].map((point) => (
             <PointView key={point} board={board} point={point} choices={choices} trail={trail} arriving={arriving} isHeld={held !== null} />
           ))}
           <g className="on-bar">
             <CheckerStack side={ENGINE_SIDE} count={theirsOnBar} spot={barSpot(false)} ringed={0} />
-            {mineOnBar > 0 && <CapturedLabel isMine />}
-            {theirsOnBar > 0 && <CapturedLabel isMine={false} />}
+            {theirsOnBar + mineOnBar > 0 && <CapturedLabel below={mineOnBar + cameBack} />}
           </g>
           {roll && <DiceOnBoard {...roll} />}
           {move && <SlidingCheckers move={move} />}
@@ -78,12 +80,13 @@ export function BoardView({ board, label, roll, choices, trail = NO_TRAIL, move,
   );
 }
 
-/** Says why checkers wait between the two halves of the board. */
-function CapturedLabel({ isMine }: { isMine: boolean }) {
+/** Says why checkers wait on the ridge. It is written along the ridge, above them. */
+function CapturedLabel({ below }: { below: number }) {
   const layout = useBoardLayout();
-  const spot = barSpot(isMine);
+  const spot = barSpot(true);
+  const top = below > 0 ? layout.checkerY(spot, below - 1) - CHECKER_RADIUS : layout.middle;
   return (
-    <text className="hit-label" x={spot.x - CHECKER_RADIUS - 5} y={layout.checkerY(spot, 0) + 4}>
+    <text className="captured-label" transform={`translate(${spot.x + 4} ${top - 8}) rotate(-90)`}>
       captured
     </text>
   );
@@ -204,7 +207,8 @@ interface CheckerStackProps {
 
 function CheckerStack({ side, count, spot, ringed, dot = 0 }: CheckerStackProps) {
   const layout = useBoardLayout();
-  const shown = Math.min(count, layout.maxStack);
+  const maxShown = layout.maxShown(spot);
+  const shown = Math.min(count, maxShown);
   return (
     <>
       {Array.from({ length: shown }, (_, index) => (
@@ -215,8 +219,8 @@ function CheckerStack({ side, count, spot, ringed, dot = 0 }: CheckerStackProps)
         />
       ))}
       {dot > 0 && shown > 0 && <circle className="pick" {...checkerCircle(layout, spot, shown - 1)} r={dot} />}
-      {count > layout.maxStack && (
-        <text className={`checker-count ${side}`} x={spot.x} y={layout.checkerY(spot, layout.maxStack - 1) + 5}>
+      {count > maxShown && (
+        <text className={`checker-count ${side}`} x={spot.x} y={layout.checkerY(spot, maxShown - 1) + 5}>
           {count}
         </text>
       )}
