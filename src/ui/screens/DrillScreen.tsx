@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { type DrillState, isFixed, isMissed, summarizeDrill } from '../../application/drill-session';
+import { reportHabits } from '../../application/habits';
 import { isMistake } from '../../application/mistake-analyzer';
 import type { DailyDrill, DailyDrillItem } from '../../application/records';
 import { Board } from '../../domain/board';
@@ -8,7 +9,9 @@ import { PlayComparison } from '../board/PlayComparison';
 import { TurnInput } from '../board/TurnInput';
 import { Failure } from '../Failure';
 import { SOURCE_TEXT, THEME_TEXT } from '../format';
+import { HabitNote } from '../HabitNote';
 import { Headline } from '../Headline';
+import { useLoaded } from '../hooks/use-loaded';
 import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
 
@@ -93,14 +96,21 @@ function DrillContent({ state }: { state: DrillState }) {
       );
     }
     case 'done':
-      return (
-        <BoardScene
-          title={`${summarizeDrill(state.drill).correct} of ${state.drill.items.length} correct`}
-          note={describeDay(state.drill)}
-          board={Board.initial()}
-        />
-      );
+      return <Done drill={state.drill} />;
   }
+}
+
+function Done({ drill }: { drill: DailyDrill }) {
+  const { storage } = useServices();
+  const habits = useLoaded(async () => reportHabits(await storage.listDecisions()));
+  return (
+    <BoardScene
+      title={`${summarizeDrill(drill).correct} of ${drill.items.length} correct`}
+      note={describeDay(drill)}
+      board={Board.initial()}
+      actions={habits.status === 'loaded' && <HabitNote report={habits.value} />}
+    />
+  );
 }
 
 const QUESTION_TEXT = {

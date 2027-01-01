@@ -20,6 +20,8 @@ export const config = {
     positionsPerDay: 10,
     /** How many opening rolls may fill places that no due position needs. The starter set fills the rest. */
     openingsPerDay: 3,
+    /** The cost of a missed position that was saved before costs were kept. */
+    unknownCost: 0.1,
     /** Days until the next repetition after each correct answer. */
     intervalsInDays: [1, 3, 7, 14, 30],
     /** How many of the day's positions may be variations of saved mistakes. */
@@ -30,6 +32,16 @@ export const config = {
     variationAttempts: 10,
     /** At least this share of the plays that follow a lesson must be good, or it says too little. */
     lessonMinShare: 0.34,
+  },
+  habits: {
+    /** Habits are read from this many of the latest decisions with a lesson. */
+    window: 150,
+    /** A habit must have cost me this many mistakes before it is named. */
+    minMisses: 3,
+    /** To say that I am improving, each half of a habit's decisions needs this many. */
+    minPerHalf: 6,
+    /** And the share of good ones must have risen by this much from one half to the next. */
+    minGain: 0.2,
   },
   progress: {
     /** A theme needs this many decisions before it can be named the costliest. */

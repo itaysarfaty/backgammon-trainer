@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DrillScheduler } from '../../src/application/drill-scheduler';
+import { reportHabits } from '../../src/application/habits';
 import type { DrillCard } from '../../src/application/records';
 import { loadStarterSet } from '../../src/application/starter-set';
 import { config } from '../../src/config';
@@ -10,6 +11,7 @@ import { type Theme, ThemeClassifier } from '../../src/domain/theme';
 import { SeededRandom } from '../support/seeded-random';
 
 const TODAY = 20_000;
+const NO_HABITS = reportHabits([]);
 const scheduler = new DrillScheduler(new ThemeClassifier(), new SeededRandom(1), loadStarterSet());
 const opening = new Position(Board.initial(), 'white', new Dice(3, 1));
 
@@ -38,6 +40,13 @@ describe('repetition', () => {
     expect(scheduler.review(card, 0.049, TODAY).schedule).toEqual({ stage: 4, dueDay: TODAY + 30 });
   });
 
+  it('adds up what the misses cost', () => {
+    const once = scheduler.review(scheduler.newCard(opening, 'starter'), 0.2, TODAY);
+    const right = scheduler.review(once, 0, TODAY + 1);
+    expect(right.cost).toBe(0.2);
+    expect(scheduler.review(right, 0.1, TODAY + 4).cost).toBeCloseTo(0.3);
+  });
+
   it('schedules an opening only once it has been missed', () => {
     const card = scheduler.newCard(opening, 'opening');
     expect(scheduler.review(card, 0, TODAY)).toMatchObject({ schedule: null, lastSeenDay: TODAY });
@@ -47,7 +56,7 @@ describe('repetition', () => {
 
 describe('the daily pick', () => {
   it('starts with a few opening rolls and then a starter for each of several lessons', () => {
-    const picked = scheduler.pickDaily([], TODAY);
+    const picked = scheduler.pickDaily([], TODAY, NO_HABITS);
     expect(new Set(picked.map(({ id }) => id)).size).toBe(10);
     const openings = picked.filter(({ source }) => source === 'opening');
     const starters = picked.filter(({ source }) => source === 'starter');
@@ -63,15 +72,33 @@ describe('the daily pick', () => {
       dueCard('prime 1', 'priming', TODAY),
       dueCard('later', 'holding', TODAY + 1),
     ];
-    const ids = scheduler.pickDaily(cards, TODAY).map(({ id }) => id);
+    const ids = scheduler.pickDaily(cards, TODAY, NO_HABITS).map(({ id }) => id);
     expect(ids.slice(0, 3)).toEqual(['race 1', 'prime 1', 'race 2']);
     expect(ids).toHaveLength(10);
     expect(ids).not.toContain('later');
   });
 
+  it('takes the costliest when more are due than fit, whenever they were due', () => {
+    const small = Array.from({ length: 12 }, (_, i) => ({ ...dueCard(`small ${i}`, 'race', TODAY - 9), cost: 0.05 }));
+    const big = { ...dueCard('big', 'priming', TODAY), cost: 0.4 };
+    const ids = scheduler.pickDaily([...small, big], TODAY, NO_HABITS).map(({ id }) => id);
+    expect(ids).toHaveLength(10);
+    expect(ids).toContain('big');
+  });
+
+  it('puts a costly habit before others of the same size, in mistakes and in new positions', () => {
+    const habits = { ...NO_HABITS, costShares: { ...NO_HABITS.costShares, hitting: 0.7, leaving: 0.3 } };
+    const others = Array.from({ length: 12 }, (_, i) => ({ ...dueCard(`other ${i}`, 'race', TODAY - 9), cost: 0.1 }));
+    const hit: DrillCard = { ...dueCard('hit', 'race', TODAY), cost: 0.1, lesson: 'hit' };
+    expect(scheduler.pickDaily([...others, hit], TODAY, habits).map(({ id }) => id)).toContain('hit');
+
+    const starters = scheduler.pickDaily([], TODAY, habits).filter(({ source }) => source === 'starter');
+    expect(starters.slice(0, 2).map(({ lesson }) => lesson).sort()).toEqual(['hit', 'hold fire']);
+  });
+
   it('asks those that get a new board last', () => {
     const fixed = (id: string) => ({ ...dueCard(id, 'race', TODAY - 5), schedule: { stage: 1, dueDay: TODAY - 5 } });
-    const picked = scheduler.pickDaily([fixed('a'), dueCard('new', 'race', TODAY), fixed('b')], TODAY);
+    const picked = scheduler.pickDaily([fixed('a'), dueCard('new', 'race', TODAY), fixed('b')], TODAY, NO_HABITS);
     expect(picked).toHaveLength(10);
     expect(picked[0]?.id).toBe('new');
     expect(picked.slice(-2).map(({ id }) => id)).toEqual(['a', 'b']);
@@ -82,7 +109,7 @@ describe('the daily pick', () => {
     const count = (source: string) => [...seen.values()].filter((card) => card.source === source).length;
     for (let day = TODAY; count('starter') < loadStarterSet().length; day++) {
       const isOpeningNew = count('opening') < 15;
-      for (const card of scheduler.pickDaily([...seen.values()], day)) {
+      for (const card of scheduler.pickDaily([...seen.values()], day, NO_HABITS)) {
         if (card.source === 'opening' ? isOpeningNew : count('starter') < loadStarterSet().length) {
           expect(seen.has(card.id)).toBe(false);
         }
@@ -94,7 +121,7 @@ describe('the daily pick', () => {
 
   it('still offers ten positions when everything else is scheduled for later', () => {
     const few = new DrillScheduler(new ThemeClassifier(), new SeededRandom(1), loadStarterSet().slice(0, 9));
-    const missed = few.pickDaily([], TODAY).map((card) => few.review(card, 0.5, TODAY));
-    expect(few.pickDaily(missed, TODAY)).toHaveLength(10);
+    const missed = few.pickDaily([], TODAY, NO_HABITS).map((card) => few.review(card, 0.5, TODAY));
+    expect(few.pickDaily(missed, TODAY, NO_HABITS)).toHaveLength(10);
   });
 });

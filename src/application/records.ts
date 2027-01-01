@@ -89,6 +89,8 @@ const drillCard = z
     /** The index into the repetition intervals, and the next day. Null until the position has been missed. */
     schedule: z.object({ stage: whole, dueDay: whole }).readonly().nullable(),
     lastSeenDay: whole.nullable(),
+    /** What my misses of it have cost so far. Left out of cards made before this was kept. */
+    cost: z.number().min(0).optional(),
   })
   .readonly();
 export type DrillCard = z.infer<typeof drillCard>;

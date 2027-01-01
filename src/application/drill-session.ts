@@ -4,6 +4,7 @@ import { Position } from '../domain/position';
 import type { Clock } from './clock';
 import { type DrillScheduler, needsNewBoard } from './drill-scheduler';
 import { hintFor } from './explanation';
+import { reportHabits } from './habits';
 import { isMistake, type MistakeAnalyzer } from './mistake-analyzer';
 import type { DailyDrill, DailyDrillItem, GradedPlay } from './records';
 import { type FailedState, runStep, Store } from './store';
@@ -65,7 +66,8 @@ export class DrillSession {
         this.showNext();
         return;
       }
-      const cards = this.deps.scheduler.pickDaily(await this.deps.storage.listCards(), today);
+      const habits = reportHabits(await this.deps.storage.listDecisions());
+      const cards = this.deps.scheduler.pickDaily(await this.deps.storage.listCards(), today, habits);
       const drill = { day: today, items: cards.map((card) => ({ card, loss: null })) };
       await this.deps.storage.saveDailyDrill(drill);
       this.drill = drill;

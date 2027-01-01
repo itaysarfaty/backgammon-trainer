@@ -1,7 +1,9 @@
 import { config } from '../config';
 import { followsLesson, type Lesson, LESSONS } from '../domain/lesson';
-import type { Position } from '../domain/position';
+import { Play } from '../domain/play';
+import { Position } from '../domain/position';
 import type { RankedPlay } from './engine';
+import type { GradedPlay } from './records';
 
 /**
  * Finds what the good plays of a position have in common and the best of the
@@ -27,4 +29,13 @@ export function findLesson(position: Position, ranked: readonly RankedPlay[]): L
     return isShared && isTelling ? [{ lesson, share }] : [];
   });
   return fitting.sort((a, b) => b.share - a.share)[0]?.lesson ?? null;
+}
+
+/** The position's lesson, if my move was good and followed it, or was a mistake and ignored it. */
+export function learnedLesson({ lesson, position: data, played, loss }: GradedPlay): Lesson | null {
+  if (!lesson) return null;
+  const position = Position.fromData(data);
+  const isFollowed = followsLesson(lesson, position, Play.from(position.board, position.side, played.steps));
+  const isGood = loss < config.feedback.mistakeLoss;
+  return isFollowed === isGood ? lesson : null;
 }

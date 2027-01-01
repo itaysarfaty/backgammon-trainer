@@ -58,6 +58,7 @@ Smaller choices made while building version 1, with the reasons.
 
 ## Progress
 - Averages count decisions from games only. Drill positions are picked for being hard, so they would distort the trend.
+- Once a habit can be named, it takes the place of the costliest theme, so that the app gives one piece of advice.
 - A theme needs 5 decisions before it can be named the costliest. Mixed positions are never named, because there is no one thing to practice.
 
 ## Data and offline
