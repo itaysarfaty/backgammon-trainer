@@ -65,6 +65,6 @@ function Slide({ className, from, to, delay, duration }: SlideProps) {
 /** Where a side's top checker lies, or the one that comes on top of it. The point is in the side's own numbering. */
 function topOf(layout: BoardLayout, board: Board, side: Side, point: number, above = 0): Place {
   const isMine = side === MY_SIDE;
-  const { x, isTop } = point === BAR ? barSpot(isMine) : spotOf(isMine ? point : opposite(point));
-  return { x, y: layout.checkerY(isTop, Math.max(0, board.count(side, point) - 1 + above)) };
+  const spot = point === BAR ? barSpot(isMine) : spotOf(isMine ? point : opposite(point));
+  return { x: spot.x, y: layout.checkerY(spot, Math.max(0, board.count(side, point) - 1 + above)) };
 }

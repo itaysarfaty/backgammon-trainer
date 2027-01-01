@@ -103,6 +103,17 @@
   outline: none;
 }
 
+.hit-label {
+  text-anchor: middle;
+  font-family: var(--mono);
+  font-size: 12px;
+  fill: var(--fg);
+}
+
+.on-bar {
+  pointer-events: none;
+}
+
 /* A dot marks a checker that can move, and a larger one the checker I chose. */
 .pick {
   fill: var(--checker-dark);

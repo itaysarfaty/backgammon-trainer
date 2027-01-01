@@ -29,6 +29,7 @@ Smaller choices made while building version 1, with the reasons.
 - Buttons appear only when they work. Ink always means "you can do this", and green and red only mean right and wrong.
 - Nothing shows which checkers can move until I tap one. Tapping one shows where it can go, or says that it can't move. A setting under Progress marks the movable ones in advance; it is off at first and stays on the device, outside backups.
 - The computer's turn is shown in steps: its roll, then each checker sliding to its place. A hit is named and rests longer. The times are in `config.ts`.
+- Hit checkers wait near the middle of the bar, mine above the word "hit" and the computer's below it, each beside the quarter where they come back in. At the edge of the bar they looked like any other stack.
 - A double shows two dice. Each stands for two moves and fades in two steps.
 - Gold marks the computer's last move and any checker of mine that it hit.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.

@@ -13,10 +13,14 @@ const MAX_HEIGHT = 520;
 const MIDDLE = 20;
 
 const BAR_COLUMN = 6;
+/** Room for a word between the hit checkers of the two sides. */
+const BAR_GAP = 10;
 
 export interface Spot {
   readonly x: number;
   readonly isTop: boolean;
+  /** Stacks there grow from the middle of the board, not from its edge. */
+  readonly isBar?: boolean;
 }
 
 /** Where one of my points is drawn. */
@@ -27,9 +31,12 @@ export function spotOf(point: number): Spot {
   return { x: (column + 0.5) * COLUMN, isTop };
 }
 
-/** My checkers on the bar wait in the lower half, and the engine's in the upper half. */
+/**
+ * Hit checkers wait on the bar beside the quarter where they have to come back in: mine in the upper half,
+ * and the engine's in the lower half.
+ */
 export function barSpot(isMine: boolean): Spot {
-  return { x: (BAR_COLUMN + 0.5) * COLUMN, isTop: !isMine };
+  return { x: (BAR_COLUMN + 0.5) * COLUMN, isTop: isMine, isBar: true };
 }
 
 /** Everything that depends on how tall the board is. */
@@ -49,19 +56,21 @@ export class BoardLayout {
     return new BoardLayout(Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, fitting))));
   }
 
-  /** The point drawn here, or null beside the board and at the computer's end of the bar. */
+  /** The point drawn here, or null beside the board. */
   pointAt({ x, y }: { readonly x: number; readonly y: number }): number | null {
     if (x < 0 || x >= WIDTH || y < 0 || y >= this.height) return null;
     const column = Math.floor(x / COLUMN);
     const isTop = y < this.middle;
-    if (column === BAR_COLUMN) return isTop ? null : BAR;
+    if (column === BAR_COLUMN) return BAR;
     const fromLeft = column > BAR_COLUMN ? column - 1 : column;
     return isTop ? 13 + fromLeft : 12 - fromLeft;
   }
 
-  /** The height of the nth checker of a stack, counted from the edge. */
-  checkerY(isTop: boolean, index: number): number {
-    const fromEdge = LABEL_HEIGHT + CHECKER_RADIUS + 1 + Math.min(index, this.maxStack - 1) * CHECKER_RADIUS * 2;
+  /** The height of the nth checker of a stack, counted from the edge, or from the middle on the bar. */
+  checkerY({ isTop, isBar = false }: Spot, index: number): number {
+    const inStack = CHECKER_RADIUS + 1 + Math.min(index, this.maxStack - 1) * CHECKER_RADIUS * 2;
+    if (isBar) return this.middle + (isTop ? -1 : 1) * (BAR_GAP + inStack);
+    const fromEdge = LABEL_HEIGHT + inStack;
     return isTop ? fromEdge : this.height - fromEdge;
   }
 }

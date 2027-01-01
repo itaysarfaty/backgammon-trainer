@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BoardLayout, WIDTH } from '../../src/ui/board/geometry';
+import { BAR } from '../../src/domain/board';
+import { barSpot, BoardLayout, spotOf, WIDTH } from '../../src/ui/board/geometry';
 
 describe('BoardLayout', () => {
   it('fills a tall space, and shows more checkers of a stack there', () => {
@@ -18,8 +19,19 @@ describe('BoardLayout', () => {
   it.each([364, 450, 520])('finds the point under every checker on a board %i high', (height) => {
     const layout = new BoardLayout(height);
     for (let index = 0; index < layout.maxStack; index++) {
-      expect(layout.pointAt({ x: 15, y: layout.checkerY(true, index) })).toBe(13);
-      expect(layout.pointAt({ x: 15, y: layout.checkerY(false, index) })).toBe(12);
+      expect(layout.pointAt({ x: 15, y: layout.checkerY(spotOf(13), index) })).toBe(13);
+      expect(layout.pointAt({ x: 15, y: layout.checkerY(spotOf(12), index) })).toBe(12);
+    }
+  });
+
+  it.each([364, 520])('keeps hit checkers on their own half of a board %i high', (height) => {
+    const layout = new BoardLayout(height);
+    for (let index = 0; index < layout.maxStack; index++) {
+      const mine = layout.checkerY(barSpot(true), index);
+      expect(mine).toBeGreaterThan(14);
+      expect(mine).toBeLessThan(height / 2 - 14);
+      expect(layout.checkerY(barSpot(false), index)).toBe(height - mine);
+      expect(layout.pointAt({ x: barSpot(true).x, y: mine })).toBe(BAR);
     }
   });
 });

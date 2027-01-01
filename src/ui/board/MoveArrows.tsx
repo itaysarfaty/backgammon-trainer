@@ -113,5 +113,5 @@ function placeOn(layout: BoardLayout, point: number, index: number): Place {
   // Off the board is past the right edge, in the gap between the two halves.
   if (point === OFF) return { x: WIDTH - 4, y: layout.middle - 12 + index * 2 * HEAD_HALF_WIDTH };
   const spot = point === BAR ? barSpot(true) : spotOf(point);
-  return { x: spot.x, y: layout.checkerY(spot.isTop, Math.max(0, index)) };
+  return { x: spot.x, y: layout.checkerY(spot, Math.max(0, index)) };
 }
