@@ -1,17 +1,19 @@
 import type { ReactNode } from 'react';
-import type { GameState } from '../../application/game-session';
+import type { GameSession, GameState } from '../../application/game-session';
 import { MY_SIDE } from '../../application/players';
-import { Board, OFF, opposite } from '../../domain/board';
+import { Board } from '../../domain/board';
 import { Dice } from '../../domain/dice';
-import type { Game, Turn } from '../../domain/game';
+import type { Game } from '../../domain/game';
 import { formatPlay } from '../../domain/play';
-import { BoardView } from '../board/BoardView';
-import { DiceView } from '../board/DiceView';
+import { BoardScene } from '../board/BoardScene';
+import type { Roll } from '../board/Dice';
+import { TravelArrow } from '../board/MoveArrows';
 import { PlayComparison } from '../board/PlayComparison';
-import { ScoreLine } from '../board/ScoreLine';
+import { NO_TRAIL, trailOf } from '../board/trail';
 import { TurnInput } from '../board/TurnInput';
 import { Failure } from '../Failure';
-import { formatResult } from '../format';
+import { formatResult, gradeName } from '../format';
+import { Headline } from '../Headline';
 import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
 
@@ -21,125 +23,112 @@ export function PlayScreen({ onReview }: { onReview: () => void }) {
   return <section aria-label="Play">{renderState(state, session, onReview)}</section>;
 }
 
-type Session = ReturnType<typeof useServices>['game'];
-
-function renderState(state: GameState, session: Session, onReview: () => void): ReactNode {
+function renderState(state: GameState, session: GameSession, onReview: () => void): ReactNode {
   switch (state.phase) {
     case 'loading':
-      return <p role="status">Loading…</p>;
+      return <Headline title="Loading…" />;
     case 'failed':
       return <Failure message={state.message} onRetry={() => void session.retry()} />;
     case 'no-game':
       return (
-        <StillBoard board={Board.initial()}>
-          <p>You move the light checkers from the top right around to the bottom right.</p>
-          <NewGameButton session={session} />
-        </StillBoard>
+        <BoardScene
+          title="Play a game"
+          note="You have the light checkers. Bring them home along the arrow."
+          board={Board.initial()}
+          actions={<NewGameButton session={session} isPrimary />}
+        >
+          <TravelArrow />
+        </BoardScene>
       );
     case 'my-turn':
       return (
-        <>
-          <LastTurn game={state.game} />
-          <TurnInput
-            key={`${state.game.id}:${state.game.turns.length}`}
-            position={state.position}
-            marked={engineLandings(state.game.lastTurn)}
-            onConfirm={(play) => void session.confirm(play)}
-          />
-        </>
+        <TurnInput
+          key={`${state.game.id}:${state.game.turns.length}`}
+          position={state.position}
+          title="Your turn. Tap a checker"
+          note={describeLastTurn(state.game)}
+          trail={computersTrail(state.game)}
+          onConfirm={(play) => void session.confirm(play)}
+        />
       );
     case 'cannot-move':
       return (
-        <>
-          <LastTurn game={state.game} />
-          <StillBoard board={state.game.board} marked={engineLandings(state.game.lastTurn)}>
-            <p role="status">
-              {state.game.dice && <DiceView dice={state.game.dice} />} You have no legal move.
-            </p>
+        <BoardScene
+          title="You can’t move this turn"
+          note={describeLastTurn(state.game)}
+          board={state.game.board}
+          roll={rollOf(state.game)}
+          trail={computersTrail(state.game)}
+          actions={
             <button type="button" className="primary" onClick={() => void session.pass()}>
               Skip turn
             </button>
-          </StillBoard>
-        </>
+          }
+        />
       );
     case 'grading':
-      return (
-        <StillBoard board={state.game.board}>
-          <p role="status">Checking your move…</p>
-        </StillBoard>
-      );
+      return <BoardScene title="Checking your move…" board={state.game.board} />;
     case 'engine-turn':
-      return (
-        <StillBoard board={state.game.board}>
-          <p role="status">
-            {state.game.dice && <DiceView dice={state.game.dice} />} The engine is thinking…
-          </p>
-        </StillBoard>
-      );
+      return <BoardScene title="Computer’s turn…" board={state.game.board} roll={rollOf(state.game)} />;
     case 'feedback':
       return (
-        <>
-          <h2>A costly move</h2>
-          <PlayComparison graded={state.graded} />
-          <button type="button" className="primary sticky" onClick={() => void session.continue()}>
-            Continue game
-          </button>
-        </>
-      );
-    case 'finished':
-      return (
-        <StillBoard board={state.game.board}>
-          <h2>{state.game.result && formatResult(state.game.result)}</h2>
-          <div className="button-row">
-            <button type="button" onClick={onReview}>
-              Review mistakes
+        <PlayComparison
+          graded={state.graded}
+          title={gradeName(state.graded.loss)}
+          tone="bad"
+          actions={
+            <button type="button" className="primary" onClick={() => void session.continue()}>
+              Continue game
             </button>
-            <NewGameButton session={session} />
-          </div>
-        </StillBoard>
+          }
+        />
       );
+    case 'finished': {
+      const result = state.game.result && formatResult(state.game.result);
+      return (
+        <BoardScene
+          title={result?.title ?? 'Game over'}
+          note={result?.detail}
+          board={state.game.board}
+          actions={
+            <>
+              <NewGameButton session={session} />
+              <button type="button" className="primary" onClick={onReview}>
+                Review mistakes
+              </button>
+            </>
+          }
+        />
+      );
+    }
   }
 }
 
-function NewGameButton({ session }: { session: Session }) {
+function NewGameButton({ session, isPrimary = false }: { session: GameSession; isPrimary?: boolean }) {
   return (
-    <button type="button" className="primary" onClick={() => void session.startGame()}>
+    <button type="button" className={isPrimary ? 'primary' : undefined} onClick={() => void session.startGame()}>
       New game
     </button>
   );
 }
 
-interface StillBoardProps {
-  readonly board: Board;
-  readonly marked?: readonly number[];
-  readonly children: ReactNode;
+function rollOf(game: Game): Roll | undefined {
+  return game.dice ? { dice: game.dice, isMine: game.sideToMove === MY_SIDE } : undefined;
 }
 
-function StillBoard({ board, marked = [], children }: StillBoardProps) {
+function computersTrail({ lastTurn }: Game) {
+  return lastTurn && lastTurn.side !== MY_SIDE ? trailOf(lastTurn) : NO_TRAIL;
+}
+
+/** Says what the computer just did. */
+function describeLastTurn(game: Game): ReactNode {
+  const turn = game.lastTurn;
+  if (!turn) return 'You won the opening roll, so you go first.';
+  const roll = new Dice(...turn.dice).toString();
+  if (turn.steps.length === 0) return `Computer rolled ${roll} and couldn’t move.`;
   return (
     <>
-      <ScoreLine board={board} />
-      <BoardView board={board} label="Board" marked={marked} />
-      {children}
+      Computer rolled {roll} and played <strong>{formatPlay(game.boardBeforeLastTurn, turn.side, turn.steps)}</strong>
     </>
   );
-}
-
-/** Says what the engine just did. */
-function LastTurn({ game }: { game: Game }) {
-  const turn = game.lastTurn;
-  if (!turn) return <p className="last-turn">You won the opening roll.</p>;
-  const action =
-    turn.steps.length > 0 ? formatPlay(game.boardBeforeLastTurn, turn.side, turn.steps) : 'no legal move';
-  return (
-    <p className="last-turn">
-      Engine rolled {new Dice(...turn.dice).toString()}: <strong>{action}</strong>
-    </p>
-  );
-}
-
-/** Where the engine's checkers landed, in my point numbers. */
-function engineLandings(turn: Turn | null): number[] {
-  if (!turn || turn.side === MY_SIDE) return [];
-  return turn.steps.filter(({ to }) => to !== OFF).map(({ to }) => opposite(to));
 }

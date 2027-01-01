@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useStore } from './hooks/use-store';
+import { Icon } from './Icon';
 import { DrillScreen } from './screens/DrillScreen';
 import { PlayScreen } from './screens/PlayScreen';
 import { ProgressScreen } from './screens/ProgressScreen';
@@ -11,7 +12,7 @@ type Screen = (typeof SCREENS)[number];
 
 export function App() {
   const { lifecycle } = useServices();
-  const { engine } = useStore(lifecycle.status);
+  const { engine, isUpdateReady } = useStore(lifecycle.status);
   const [screen, setScreen] = useState<Screen>('Play');
   return (
     <>
@@ -30,7 +31,20 @@ export function App() {
       </main>
       {engine === 'loading' && (
         <p className="engine-status" role="status">
-          Loading the engine. The first time takes a while.
+          Loading the computer player…
+        </p>
+      )}
+      {engine === 'failed' && (
+        <p className="engine-status" role="alert">
+          The computer player could not load.{' '}
+          <button
+            type="button"
+            onClick={() => {
+              lifecycle.reload();
+            }}
+          >
+            Restart the app
+          </button>
         </p>
       )}
       <nav aria-label="Screens">
@@ -44,7 +58,13 @@ export function App() {
               window.scrollTo(0, 0);
             }}
           >
+            <Icon name={name} />
             {name}
+            {name === 'Progress' && isUpdateReady && (
+              <span className="badge">
+                <span className="visually-hidden">, update ready</span>
+              </span>
+            )}
           </button>
         ))}
       </nav>

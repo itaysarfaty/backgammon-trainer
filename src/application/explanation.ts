@@ -9,41 +9,37 @@ interface Difference {
 }
 
 /**
- * Compares the best play with mine in one sentence, from engine numbers only,
- * such as "The best play has 4% more wins, but 9% more gammons lost."
+ * Compares the best move with mine in one sentence of at most two facts, from engine numbers only,
+ * such as "The best move wins 4% more games, but loses 9% more gammons."
  */
 export function explain({ played, best, loss }: GradedPlay): string {
-  if (loss === 0) return 'You found the best play.';
+  if (loss === 0) return 'You found the best move.';
   const differences = compare(best.evaluation, played.evaluation);
-  const gains = differences.filter(({ isGain }) => isGain).map(({ text }) => text);
-  const costs = differences.filter(({ isGain }) => !isGain).map(({ text }) => text);
-  if (gains.length === 0) return 'The two plays have nearly the same winning and gammon chances.';
-  const sentence = `The best play has ${joinList(gains)}`;
-  return costs.length > 0 ? `${sentence}, but ${joinList(costs)}.` : `${sentence}.`;
+  const main = differences.find(({ isGain }) => isGain);
+  if (!main) return 'No single chance stands out. The best move is a little better overall.';
+  const second = differences.find((difference) => difference !== main);
+  const rest = second ? `${second.isGain ? ' and' : ', but'} ${second.text}` : '';
+  return `The best move ${main.text}${rest}.`;
 }
 
+/** The differences big enough to mention, biggest first. */
 function compare(best: Evaluation, played: Evaluation): Difference[] {
   return [
-    difference('wins', best.win - played.win, true),
-    difference('gammons won', best.winGammon - played.winGammon, true),
-    difference('gammons lost', best.loseGammon - played.loseGammon, false),
-    difference('backgammons won', best.winBackgammon - played.winBackgammon, true),
-    difference('backgammons lost', best.loseBackgammon - played.loseBackgammon, false),
+    difference('wins', 'games', best.win - played.win),
+    difference('wins', 'gammons', best.winGammon - played.winGammon),
+    difference('loses', 'gammons', best.loseGammon - played.loseGammon),
+    difference('wins', 'backgammons', best.winBackgammon - played.winBackgammon),
+    difference('loses', 'backgammons', best.loseBackgammon - played.loseBackgammon),
   ]
     .filter(({ size }) => size >= config.feedback.explainMinChange)
     .sort((a, b) => b.size - a.size);
 }
 
-function difference(name: string, change: number, moreIsBetter: boolean): Difference {
+function difference(verb: 'wins' | 'loses', noun: string, change: number): Difference {
   const size = Math.round(Math.abs(change) * 1000) / 1000;
-  const percent = (size * 100).toFixed(1).replace(/\.0$/, '');
   return {
-    text: `${percent}% ${change > 0 ? 'more' : 'fewer'} ${name}`,
-    isGain: change > 0 === moreIsBetter,
+    text: `${verb} ${Math.round(size * 100)}% ${change > 0 ? 'more' : 'fewer'} ${noun}`,
+    isGain: change > 0 === (verb === 'wins'),
     size,
   };
-}
-
-function joinList(items: readonly string[]): string {
-  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1) ?? ''}`;
 }

@@ -71,24 +71,24 @@ describe('explanations', () => {
 
   it('names gains first and then costs', () => {
     expect(against({ win: 0.54, winGammon: 0.14, loseGammon: 0.23 })).toBe(
-      'The best play has 4% more wins, but 9% more gammons lost.',
+      'The best move wins 4% more games, but loses 9% more gammons.',
     );
   });
 
   it('lists several gains by size and leaves out tiny changes', () => {
     expect(against({ win: 0.525, winGammon: 0.143, loseGammon: 0.1 })).toBe(
-      'The best play has 4% fewer gammons lost and 2.5% more wins.',
+      'The best move loses 4% fewer gammons and wins 3% more games.',
     );
   });
 
   it('mentions backgammons when they make the difference', () => {
     expect(against({ win: 0.5, winGammon: 0.14, loseGammon: 0.04, winBackgammon: 0.3 })).toBe(
-      'The best play has 30% more backgammons won and 10% fewer gammons lost.',
+      'The best move wins 30% more backgammons and loses 10% fewer gammons.',
     );
   });
 
   it('says so when nothing stands out', () => {
-    expect(against({ win: 0.501, winGammon: 0.14, loseGammon: 0.14 })).toContain('nearly the same');
-    expect(explain({ ...graded, best: graded.played, loss: 0 })).toBe('You found the best play.');
+    expect(against({ win: 0.501, winGammon: 0.14, loseGammon: 0.14 })).toContain('No single chance stands out');
+    expect(explain({ ...graded, best: graded.played, loss: 0 })).toBe('You found the best move.');
   });
 });

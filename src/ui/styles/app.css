@@ -1,15 +1,18 @@
 /* Layout and controls. All colors are variables, so a theme can replace them. */
 :root {
-  --ink: #1c1c1a;
-  --ink-soft: #55534d;
-  --paper: #faf9f5;
-  --panel: #ffffff;
-  --line: #8a877d;
-  --accent: #0b5d4b;
-  --on-accent: #ffffff;
-  --notice: #fff3cf;
+  --ink: #17232b;
+  --ink-soft: #52616b;
+  --paper: #ffffff;
+  --panel: #eef3f1;
+  --line: #c3cfca;
+  /* One color means "you can do this". Green and red only ever mean right and wrong. */
+  --action: #1b4fd1;
+  --on-action: #ffffff;
+  --good: #0a6b3b;
+  --bad: #b3261e;
+  --nav-height: 60px;
   color-scheme: light;
-  font: 16px/1.45 system-ui, sans-serif;
+  font: 16px/1.4 ui-rounded, system-ui, sans-serif;
   color: var(--ink);
   background: var(--paper);
 }
@@ -23,19 +26,10 @@ body {
 }
 
 main {
-  max-width: 34rem;
+  max-width: 32rem;
   margin: 0 auto;
-  padding: calc(0.5rem + env(safe-area-inset-top)) 0.5rem calc(5rem + env(safe-area-inset-bottom));
-}
-
-h2 {
-  font-size: 1.25rem;
-  margin: 0.5rem 0;
-}
-
-h3 {
-  font-size: 1.05rem;
-  margin: 1.25rem 0 0.25rem;
+  padding: calc(0.5rem + env(safe-area-inset-top)) 0.625rem
+    calc(var(--nav-height) + 1rem + env(safe-area-inset-bottom));
 }
 
 p {
@@ -43,7 +37,44 @@ p {
 }
 
 a {
-  color: var(--accent);
+  color: var(--action);
+}
+
+small,
+.soft {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+/* The one thing to read on a screen. */
+.headline {
+  /* A title and two lines. */
+  min-height: 5.125rem;
+}
+
+.headline h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.headline p {
+  margin: 0.125rem 0 0.25rem;
+  color: var(--ink-soft);
+}
+
+.headline p strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.headline.good h2 {
+  color: var(--good);
+}
+
+.headline.bad h2 {
+  color: var(--bad);
 }
 
 button,
@@ -51,27 +82,22 @@ button,
 select {
   min-height: 48px;
   padding: 0.5rem 1rem;
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  border: 0;
+  border-radius: 12px;
   background: var(--panel);
   color: var(--ink);
   font: inherit;
+  font-weight: 600;
   touch-action: manipulation;
 }
 
-button:disabled {
-  opacity: 0.45;
-}
-
 .primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-  font-weight: 600;
+  background: var(--action);
+  color: var(--on-action);
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--action);
   outline-offset: 2px;
 }
 
@@ -89,67 +115,86 @@ button:disabled {
 }
 
 .button:focus-within {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--action);
 }
 
-.button-row {
+.button-row,
+.actions {
   display: flex;
   gap: 0.5rem;
-  margin: 0.5rem 0;
 }
 
-.button-row > * {
+.button-row > *,
+.actions > .primary {
   flex: 1;
 }
 
-.sticky {
+/* Always the same place and height, and never below the fold. */
+.actions {
   position: sticky;
-  bottom: calc(4.5rem + env(safe-area-inset-bottom));
-  width: 100%;
+  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  min-height: 64px;
+  padding: 0.5rem 0;
+  background: var(--paper);
 }
 
-.field {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.actions > * {
+  min-width: 6rem;
 }
 
 .field select {
-  flex: 1;
+  width: 100%;
+  margin-bottom: 0.5rem;
 }
 
-.notice {
-  background: var(--notice);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 0.5rem 0.75rem;
+.notice,
+.focus {
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  background: var(--panel);
 }
 
-.tag {
-  display: inline-block;
-  padding: 0 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
+.notice p:first-child {
+  margin-top: 0;
+}
+
+.offline {
+  color: var(--ink-soft);
   font-size: 0.875rem;
+  margin: 0 0 0.5rem;
+}
+
+.offline.is-ready::before {
+  content: '✓ ';
+  color: var(--good);
+  font-weight: 700;
+}
+
+details {
+  border-top: 1px solid var(--line);
+}
+
+details[open] {
+  padding-bottom: 0.75rem;
+}
+
+summary {
+  min-height: 48px;
+  padding: 0.75rem 0;
+  font-weight: 600;
+  cursor: pointer;
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  margin: 0.75rem 0;
-}
-
-caption {
-  text-align: left;
-  color: var(--ink-soft);
-  font-size: 0.875rem;
 }
 
 th,
 td {
-  padding: 0.35rem 0.5rem;
-  border-bottom: 1px solid var(--line);
+  padding: 0.5rem;
   text-align: right;
+  vertical-align: top;
   font-variant-numeric: tabular-nums;
 }
 
@@ -157,22 +202,46 @@ th:first-child {
   text-align: left;
 }
 
+thead th {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+tbody tr {
+  border-top: 1px solid var(--line);
+}
+
 tbody th {
+  font-weight: 600;
+}
+
+.themes {
+  margin-bottom: 1rem;
+}
+
+.themes td {
+  font-weight: 600;
+}
+
+.themes small {
+  display: block;
   font-weight: 400;
 }
 
 .is-highlighted > * {
-  background: var(--notice);
-  font-weight: 600;
+  background: var(--panel);
 }
 
 /* Floats above the navigation, so that the board doesn't move when it goes away. */
 .engine-status {
   position: fixed;
-  inset: auto 0 calc(57px + env(safe-area-inset-bottom));
+  inset: auto 0 calc(var(--nav-height) + env(safe-area-inset-bottom));
   margin: 0;
-  padding: 0.25rem 0.5rem;
-  background: var(--notice);
+  padding: 0.375rem 0.5rem;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.875rem;
   text-align: center;
 }
 
@@ -180,23 +249,50 @@ nav {
   position: fixed;
   inset: auto 0 0;
   display: flex;
-  background: var(--panel);
+  justify-content: center;
+  background: var(--paper);
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
 nav button {
+  position: relative;
   flex: 1;
-  min-height: 56px;
-  padding: 0;
-  border: 0;
+  max-width: 8rem;
+  min-height: calc(var(--nav-height) - 1px);
+  padding: 0.25rem 0;
   border-radius: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
 nav button[aria-current] {
-  color: var(--accent);
+  color: var(--action);
   font-weight: 700;
-  box-shadow: inset 0 3px var(--accent);
+}
+
+.icon {
+  display: block;
+  width: 26px;
+  height: 26px;
+  margin: 0 auto 1px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.badge {
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 12px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--action);
 }
 
 .visually-hidden {
@@ -205,4 +301,82 @@ nav button[aria-current] {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+/* The drill's ten positions. */
+.drill-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.drill-progress ol {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drill-progress li {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--line);
+}
+
+.drill-progress .is-right {
+  background: var(--good);
+}
+
+.drill-progress .is-wrong {
+  background: var(--bad);
+}
+
+.drill-progress .is-current {
+  background: var(--action);
+}
+
+/* My move or the best move, on the same board. */
+.switch {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0.25rem;
+  border-radius: 14px;
+  background: var(--panel);
+}
+
+.switch button {
+  flex: 1;
+  padding: 0.25rem;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.switch strong {
+  display: block;
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.switch button[aria-pressed='true'] {
+  background: var(--paper);
+  box-shadow: 0 0 0 2px var(--bad);
+  color: var(--bad);
+}
+
+.switch button.best[aria-pressed='true'],
+.switch button:only-child {
+  box-shadow: 0 0 0 2px var(--good);
+  color: var(--good);
 }

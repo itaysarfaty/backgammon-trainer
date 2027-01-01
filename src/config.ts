@@ -5,6 +5,8 @@ export const config = {
     interruptLoss: 0.1,
     /** A play that loses at least this much is a mistake: it is saved for drilling, and wrong as a drill answer. */
     mistakeLoss: 0.05,
+    /** From this loss on, a mistake is called big. */
+    bigMistakeLoss: 0.2,
     /** Number of mistakes shown in the review after a game. */
     reviewSize: 3,
     /** Changes in win and gammon chances below this are left out of explanations. */

@@ -1,8 +1,11 @@
 import { type ProgressReport, reportProgress } from '../../application/progress-report';
-import { count, formatLoss } from '../format';
+import { config } from '../../config';
+import { count, formatPoints, THEME_TEXT } from '../format';
+import { Headline } from '../Headline';
 import { useLoaded } from '../hooks/use-loaded';
 import { useServices } from '../services';
 import { AboutApp } from './AboutApp';
+import { AppNotices } from './AppNotices';
 import { DataControls } from './DataControls';
 
 export function ProgressScreen() {
@@ -10,9 +13,9 @@ export function ProgressScreen() {
   const loaded = useLoaded(async () => reportProgress(await storage.listDecisions()));
   return (
     <section aria-label="Progress">
-      <h2>Progress</h2>
-      {loaded.status === 'loading' && <p role="status">Loading…</p>}
-      {loaded.status === 'failed' && <p role="alert">Your progress could not be loaded.</p>}
+      <AppNotices />
+      {loaded.status === 'loading' && <Headline title="Loading…" />}
+      {loaded.status === 'failed' && <Headline title="Your progress could not be loaded" tone="bad" />}
       {loaded.status === 'loaded' && <Report report={loaded.value} />}
       <DataControls />
       <AboutApp />
@@ -20,37 +23,44 @@ export function ProgressScreen() {
   );
 }
 
-function Report({ report }: { report: ProgressReport }) {
-  const { overall, themes, costliest } = report;
-  if (overall.averageLoss === null) return <p>Play a game to see how much your decisions cost you.</p>;
+function Report({ report: { overall, themes, costliest } }: { report: ProgressReport }) {
+  if (overall.averageLoss === null) {
+    return <Headline title="Nothing to show yet" note="Play a few moves to see how much they cost you." />;
+  }
   return (
     <>
-      <p>
-        You lose <strong>{formatLoss(overall.averageLoss)}</strong> points per decision, over{' '}
-        {count(overall.decisions, 'decision')} in games. Lower is better, and forced moves don&apos;t count.
+      <Headline
+        title={`You lose ${formatPoints(overall.averageLoss)} points per move`}
+        note={`Lower is better. Based on ${count(overall.decisions, 'move')} in games where you had a choice.`}
+      />
+      <p className="focus">
+        {costliest ? (
+          <>
+            Work on <strong>{THEME_TEXT[costliest].name}</strong>. Of the types you’ve met at least
+            {` ${config.progress.minDecisionsToHighlight} times`}, it costs you the most.
+          </>
+        ) : (
+          `After ${config.progress.minDecisionsToHighlight} moves of one type, you’ll see what to work on.`
+        )}
       </p>
-      {costliest ? (
-        <p className="notice">
-          Your costliest theme is <strong>{costliest}</strong>.
-        </p>
-      ) : (
-        <p>There are too few decisions to name your costliest theme.</p>
-      )}
-      <table>
-        <caption>Average points lost per decision</caption>
+      <table className="themes">
         <thead>
           <tr>
-            <th scope="col">Theme</th>
-            <th scope="col">Lost</th>
-            <th scope="col">Decisions</th>
+            <th scope="col">Type of position</th>
+            <th scope="col">Points lost per move</th>
           </tr>
         </thead>
         <tbody>
           {themes.map(({ theme, averageLoss, decisions }) => (
             <tr key={theme} className={theme === costliest ? 'is-highlighted' : undefined}>
-              <th scope="row">{theme}</th>
-              <td>{averageLoss !== null && formatLoss(averageLoss)}</td>
-              <td>{decisions}</td>
+              <th scope="row">
+                {THEME_TEXT[theme].name}
+                <small>{THEME_TEXT[theme].meaning}</small>
+              </th>
+              <td>
+                {averageLoss !== null && formatPoints(averageLoss)}
+                <small>{count(decisions, 'move')}</small>
+              </td>
             </tr>
           ))}
         </tbody>

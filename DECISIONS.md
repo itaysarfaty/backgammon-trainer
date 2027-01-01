@@ -14,11 +14,19 @@ Smaller choices made while building version 1, with the reasons.
 - A tap just beside a usable point counts for it, because the board's columns are narrower than a fingertip on a phone.
 - With no legal move, the app shows the roll and waits for me to skip the turn.
 
+## Interface
+- Each screen opens with one sentence that says what is going on or what to do next. The board keeps its place below it.
+- Buttons appear only when they work. Blue always means "you can do this", and green and red only mean right and wrong.
+- After a pick, only that checker and the places it can go stand out. Orange marks the computer's last move.
+- My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
+- A loss has a name, such as "Mistake" or "Big mistake", next to its points. The engine's chances are under "See the numbers".
+- On screen the engine is called the computer, and each theme has a plain name with a short meaning. Both texts are in `src/ui/format.ts`.
+
 ## Feedback
 - A play is forced when there is at most one possible final board. Forced plays are neither graded nor counted.
 - If a deeper search shows that my play beats the engine's first choice, the loss is zero.
 - The review shows only plays that lost at least 0.05, so it may show fewer than three.
-- Explanations leave out differences under half a percentage point.
+- Explanations name the biggest gain and the next biggest difference, rounded to whole percentages. They leave out differences under half a percentage point.
 
 ## Drill
 - A new mistake is first due the next day. After the 30-day step a position keeps returning every 30 days.

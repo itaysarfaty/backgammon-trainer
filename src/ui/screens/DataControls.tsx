@@ -3,11 +3,13 @@ import type { TrainingData } from '../../application/records';
 import { messageOf } from '../../message-of';
 import { shareOrDownload } from '../file-export';
 import { count } from '../format';
+import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
 
 /** Exports all data to a file, and imports it after showing what will be replaced. */
 export function DataControls() {
   const { backup, lifecycle } = useServices();
+  const { isStoragePersistent } = useStore(lifecycle.status);
   const [pending, setPending] = useState<TrainingData | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,9 +45,12 @@ export function DataControls() {
     });
 
   return (
-    <>
-      <h3>Your data</h3>
-      <p>Everything is stored on this device only. Export it now and then to keep a copy.</p>
+    <details>
+      <summary>Back up your data</summary>
+      <p>Your games are stored only on this device. Export them now and then to keep a copy.</p>
+      {isStoragePersistent === false && (
+        <p>The browser may clear them when space runs low. Adding the app to your Home Screen helps.</p>
+      )}
       <div className="button-row">
         <button type="button" onClick={() => void exportData()}>
           Export
@@ -60,7 +65,7 @@ export function DataControls() {
         <div className="notice" role="alertdialog" aria-label="Confirm import">
           <p>
             This file has {count(pending.finishedGames.length, 'finished game')},{' '}
-            {count(pending.decisions.length, 'decision')} and {count(pending.cards.length, 'drill position')}.
+            {count(pending.decisions.length, 'graded move')} and {count(pending.cards.length, 'drill position')}.
             Importing it replaces everything on this device, including a game in progress.
           </p>
           <div className="button-row">
@@ -78,6 +83,6 @@ export function DataControls() {
           </div>
         </div>
       )}
-    </>
+    </details>
   );
 }
