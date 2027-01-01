@@ -16,7 +16,11 @@ export function useTurn(position: Position) {
   const [move, setMove] = useState<CheckerMove | undefined>();
 
   const { sources } = turn;
-  const destinations = selected === null ? [] : turn.destinationsFrom(selected);
+  /** Where the chosen checker can go, each with the dice that it takes. */
+  const destinations = new Map(
+    selected === null ? [] : turn.destinationsFrom(selected).map((to) => [to, turn.diceTo(selected, to)] as const),
+  );
+  const resolveDestination = (point: number) => resolveTap(point, [...destinations.keys()]);
 
   const show = (next: TurnBuilder, nextSelected: number | null = null, blocked = false) => {
     setTurn(next);
@@ -43,7 +47,7 @@ export function useTurn(position: Position) {
   };
 
   const tap = (point: number) => {
-    const destination = resolveTap(point, destinations);
+    const destination = resolveDestination(point);
     // A checker of mine that can move comes before a place beside it.
     if (destination !== null && (destination === point || !sources.includes(point))) {
       moveTo(destination);
@@ -58,7 +62,7 @@ export function useTurn(position: Position) {
 
   /** Lets go of a dragged checker. It stays picked if it can't go there. */
   const drop = (point: number) => {
-    const destination = resolveTap(point, destinations);
+    const destination = resolveDestination(point);
     if (destination !== null) moveTo(destination);
   };
 

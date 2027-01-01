@@ -39,6 +39,12 @@ export function formatRoll({ high, low, isDouble }: Dice): string {
   return isDouble ? `double ${high}` : `${high} and ${low}`;
 }
 
+/** Names the dice that a move takes. With a double there are up to four. */
+export function nameDice(dice: readonly number[]): string {
+  if (dice.length === 1) return `the ${dice.join()}`;
+  return new Set(dice).size > 1 ? 'both dice' : `${dice.length} moves`;
+}
+
 /** Names a loss in words, so that the number isn't needed to understand it. */
 export function gradeName(loss: number): string {
   const { mistakeLoss, interruptLoss, bigMistakeLoss } = config.feedback;

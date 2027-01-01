@@ -3,7 +3,7 @@ import { MY_SIDE } from '../../application/players';
 import { BAR, OFF } from '../../domain/board';
 import type { Play } from '../../domain/play';
 import type { Position } from '../../domain/position';
-import { count } from '../format';
+import { count, nameDice } from '../format';
 import { useRestartHold } from '../hooks/use-restart-hold';
 import { useStore } from '../hooks/use-store';
 import { useTurn } from '../hooks/use-turn';
@@ -33,11 +33,11 @@ export function TurnInput({ position, title, isTitleVital = false, note, noteAct
   const hasMoved = turn.steps.length > 0;
   // The moves of an unfinished turn aren't saved.
   useRestartHold(hasMoved || keepsOpen);
-  const canBearOff = destinations.includes(OFF);
+  const diceToBearOff = destinations.get(OFF);
 
   const prompt = () => {
     if (turn.isComplete) return 'Happy with this move?';
-    if (canBearOff && destinations.length === 1) return 'This checker can leave the board';
+    if (diceToBearOff && destinations.size === 1) return 'This checker can leave the board';
     if (selected === BAR) return 'Tap where it gets in';
     if (selected !== null) return 'Tap where it goes';
     const isOnBar = turn.board.count(MY_SIDE, BAR) > 0;
@@ -66,7 +66,7 @@ export function TurnInput({ position, title, isTitleVital = false, note, noteAct
               Undo
             </button>
           )}
-          {canBearOff && (
+          {diceToBearOff && (
             <button
               type="button"
               className="primary"
@@ -74,7 +74,7 @@ export function TurnInput({ position, title, isTitleVital = false, note, noteAct
                 moveTo(OFF);
               }}
             >
-              Take it off
+              Take it off{diceToBearOff.length > 1 && ` (${nameDice(diceToBearOff)})`}
             </button>
           )}
           {turn.isComplete && (

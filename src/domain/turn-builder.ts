@@ -31,6 +31,12 @@ export class TurnBuilder {
     return [...this.routesFrom(from).keys()];
   }
 
+  /** The dice that moving the checker there uses up. */
+  diceTo(from: number, to: number): readonly number[] {
+    const left = this.move(from, to).remainingDice;
+    return left.reduce(without, this.remainingDice);
+  }
+
   /** Whether no further step is possible, so that the turn can be confirmed. */
   get isComplete(): boolean {
     return this.next.length === 0;
