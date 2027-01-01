@@ -1,0 +1,4 @@
+# Pinned upstream engine source. Changing either value requires re-running scripts/build-engine.sh.
+UPSTREAM_REPO=https://github.com/foochu/bgweb-api.git
+UPSTREAM_COMMIT=57fe5159e12d871a990add7865962a8cfd04481a
+GO_VERSION=go1.27.5
