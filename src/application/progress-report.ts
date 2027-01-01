@@ -24,19 +24,19 @@ export interface ProgressReport {
 export function reportProgress(decisions: readonly Decision[]): ProgressReport {
   const themes = THEMES.map((theme) => ({
     theme,
-    ...average(decisions.filter((decision) => decision.theme === theme)),
+    ...averageLoss(decisions.filter((decision) => decision.theme === theme)),
   }))
     .filter((progress) => progress.decisions > 0)
     .sort((a, b) => (b.averageLoss ?? 0) - (a.averageLoss ?? 0));
   const costliest = themes.find((progress) => progress.decisions >= config.progress.minDecisionsToHighlight);
   return {
-    overall: average(decisions),
+    overall: averageLoss(decisions),
     themes,
     costliest: costliest?.averageLoss ? costliest.theme : null,
   };
 }
 
-function average(decisions: readonly Decision[]): LossAverage {
+export function averageLoss(decisions: readonly Decision[]): LossAverage {
   const total = decisions.reduce((sum, { loss }) => sum + loss, 0);
   return { decisions: decisions.length, averageLoss: decisions.length > 0 ? total / decisions.length : null };
 }

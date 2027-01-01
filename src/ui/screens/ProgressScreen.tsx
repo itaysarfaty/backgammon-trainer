@@ -6,8 +6,8 @@ import { AboutApp } from './AboutApp';
 import { DataControls } from './DataControls';
 
 export function ProgressScreen() {
-  const { mistakes } = useServices();
-  const loaded = useLoaded(async () => reportProgress(await mistakes.listDecisions()));
+  const { storage } = useServices();
+  const loaded = useLoaded(async () => reportProgress(await storage.listDecisions()));
   return (
     <section aria-label="Progress">
       <h2>Progress</h2>

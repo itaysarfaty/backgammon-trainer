@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { type GameState, MY_SIDE } from '../../application/game-session';
-import { BAR, Board, OFF } from '../../domain/board';
+import type { GameState } from '../../application/game-session';
+import { MY_SIDE } from '../../application/players';
+import { Board, OFF, opposite } from '../../domain/board';
+import { Dice } from '../../domain/dice';
 import type { Game, Turn } from '../../domain/game';
 import { formatPlay } from '../../domain/play';
 import { BoardView } from '../board/BoardView';
@@ -127,12 +129,11 @@ function StillBoard({ board, marked = [], children }: StillBoardProps) {
 function LastTurn({ game }: { game: Game }) {
   const turn = game.lastTurn;
   if (!turn) return <p className="last-turn">You won the opening roll.</p>;
-  const roll = `${turn.dice[0]}-${turn.dice[1]}`;
   const action =
     turn.steps.length > 0 ? formatPlay(game.boardBeforeLastTurn, turn.side, turn.steps) : 'no legal move';
   return (
     <p className="last-turn">
-      Engine rolled {roll}: <strong>{action}</strong>
+      Engine rolled {new Dice(...turn.dice).toString()}: <strong>{action}</strong>
     </p>
   );
 }
@@ -140,5 +141,5 @@ function LastTurn({ game }: { game: Game }) {
 /** Where the engine's checkers landed, in my point numbers. */
 function engineLandings(turn: Turn | null): number[] {
   if (!turn || turn.side === MY_SIDE) return [];
-  return turn.steps.filter(({ to }) => to !== OFF).map(({ to }) => BAR - to);
+  return turn.steps.filter(({ to }) => to !== OFF).map(({ to }) => opposite(to));
 }

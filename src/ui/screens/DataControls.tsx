@@ -1,5 +1,6 @@
 import { type ChangeEvent, useState } from 'react';
 import type { TrainingData } from '../../application/records';
+import { messageOf } from '../../message-of';
 import { shareOrDownload } from '../file-export';
 import { count } from '../format';
 import { useServices } from '../services';
@@ -15,13 +16,13 @@ export function DataControls() {
     try {
       await action();
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : 'That did not work.');
+      setError(messageOf(problem));
     }
   };
 
   const exportData = () =>
     attempt(async () => {
-      const date = new Date().toISOString().slice(0, 10);
+      const date = new Intl.DateTimeFormat('en-CA').format();
       await shareOrDownload(`backgammon-trainer-${date}.json`, await backup.export());
     });
 

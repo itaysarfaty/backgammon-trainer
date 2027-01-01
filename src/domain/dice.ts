@@ -1,8 +1,9 @@
 import { type RandomSource, randomInt } from './random';
+import type { Side } from './side';
 
 export type DiceData = readonly [number, number];
 
-export function rollDie(random: RandomSource): number {
+function rollDie(random: RandomSource): number {
   return 1 + randomInt(random, 6);
 }
 
@@ -21,6 +22,15 @@ export class Dice {
 
   static roll(random: RandomSource): Dice {
     return new Dice(rollDie(random), rollDie(random));
+  }
+
+  /** One die for each side, rolled again until they differ. */
+  static rollOpening(random: RandomSource): Record<Side, number> {
+    for (;;) {
+      const white = rollDie(random);
+      const black = rollDie(random);
+      if (white !== black) return { white, black };
+    }
   }
 
   /** The 21 distinct rolls. */

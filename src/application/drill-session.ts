@@ -3,11 +3,10 @@ import type { Play } from '../domain/play';
 import { Position } from '../domain/position';
 import type { Clock } from './clock';
 import type { DrillScheduler } from './drill-scheduler';
-import type { BackgammonEngine, RankedPlay } from './engine';
-import type { MistakeAnalyzer } from './mistake-analyzer';
+import { isMistake, type MistakeAnalyzer } from './mistake-analyzer';
 import type { DailyDrill, DailyDrillItem, GradedPlay } from './records';
-import type { DrillRepository, MistakeRepository } from './repositories';
-import { Store } from './store';
+import { type FailedState, runStep, Store } from './store';
+import type { TrainingStorage } from './training-storage';
 import type { VariationGenerator } from './variation-generator';
 
 interface DrillProgress {
@@ -19,17 +18,15 @@ interface DrillProgress {
 export type DrillState =
   | { readonly phase: 'loading' }
   | (DrillProgress & { readonly phase: 'question' | 'grading'; readonly position: Position })
-  | (DrillProgress & { readonly phase: 'answer'; readonly graded: GradedPlay; readonly isCorrect: boolean })
-  | { readonly phase: 'done'; readonly drill: DailyDrill; readonly correct: number }
-  | { readonly phase: 'failed'; readonly message: string };
+  | (DrillProgress & { readonly phase: 'answer'; readonly graded: GradedPlay })
+  | { readonly phase: 'done'; readonly drill: DailyDrill }
+  | FailedState;
 
 export interface DrillSessionDependencies {
-  readonly engine: BackgammonEngine;
   readonly analyzer: MistakeAnalyzer;
   readonly scheduler: DrillScheduler;
   readonly variations: VariationGenerator;
-  readonly mistakes: MistakeRepository;
-  readonly drills: DrillRepository;
+  readonly storage: TrainingStorage;
   readonly clock: Clock;
 }
 
@@ -38,7 +35,6 @@ export class DrillSession {
   readonly state = new Store<DrillState>({ phase: 'loading' });
   private drill: DailyDrill | null = null;
   private opening: Promise<void> | undefined;
-  private ranking: Promise<readonly RankedPlay[]> | undefined;
 
   constructor(private readonly deps: DrillSessionDependencies) {}
 
@@ -54,17 +50,17 @@ export class DrillSession {
     const { phase } = this.state.get();
     if (this.drill?.day === this.deps.clock.today() && phase !== 'failed') return;
     this.state.set({ phase: 'loading' });
-    await this.attempt(async () => {
+    await runStep(this.state, async () => {
       const today = this.deps.clock.today();
-      const saved = await this.deps.drills.loadDaily();
+      const saved = await this.deps.storage.loadDailyDrill();
       if (saved?.day === today) {
         this.drill = saved;
         this.showNext();
         return;
       }
-      const cards = this.deps.scheduler.pickDaily(await this.deps.mistakes.listCards(), today);
+      const cards = this.deps.scheduler.pickDaily(await this.deps.storage.listCards(), today);
       const drill = { day: today, items: cards.map((card) => ({ card, loss: null })) };
-      await this.deps.drills.saveDaily(drill);
+      await this.deps.storage.saveDailyDrill(drill);
       this.drill = drill;
       this.showNext();
       // A drill is complete without variations, so a failure here is harmless.
@@ -77,11 +73,10 @@ export class DrillSession {
     if (current.phase !== 'question') return;
     const { index, position } = current;
     this.state.set({ ...current, phase: 'grading' });
-    await this.attempt(async () => {
-      const graded = await this.deps.analyzer.grade(position, play, this.ranking);
+    await runStep(this.state, async () => {
+      const graded = await this.deps.analyzer.grade(position, play);
       const drill = await this.recordAnswer(index, graded.loss);
-      const isCorrect = this.deps.scheduler.isCorrect(graded.loss);
-      this.state.set({ phase: 'answer', drill, index, graded, isCorrect });
+      this.state.set({ phase: 'answer', drill, index, graded });
     });
   }
 
@@ -90,15 +85,16 @@ export class DrillSession {
   }
 
   private async recordAnswer(index: number, loss: number): Promise<DailyDrill> {
+    const cards = await this.deps.storage.listCards();
+    // No waiting from here to the save, or a variation added meanwhile would be lost.
     const drill = this.requireDrill();
     const item = drill.items[index];
     if (!item) throw new Error('There is no such position in the drill');
     const updated = replaceItem(drill, index, { card: item.card, loss });
     this.drill = updated;
     // The same position may have been missed in a game since the drill was made.
-    const stored = (await this.deps.mistakes.listCards()).find(({ id }) => id === item.card.id);
-    const card = this.deps.scheduler.review(stored ?? item.card, loss, this.deps.clock.today());
-    await this.deps.drills.recordAnswer(updated, card);
+    const card = cards.find(({ id }) => id === item.card.id) ?? item.card;
+    await this.deps.storage.recordAnswer(updated, this.deps.scheduler.review(card, loss, this.deps.clock.today()));
     return updated;
   }
 
@@ -107,13 +103,11 @@ export class DrillSession {
     const index = drill.items.findIndex(({ loss }) => loss === null);
     const item = drill.items[index];
     if (!item) {
-      const correct = drill.items.filter(({ loss }) => this.deps.scheduler.isCorrect(loss ?? 0)).length;
-      this.state.set({ phase: 'done', drill, correct });
+      this.state.set({ phase: 'done', drill });
       return;
     }
     const position = Position.fromData(item.card.position);
-    this.ranking = this.deps.engine.rankPlays(position);
-    this.ranking.catch(() => undefined);
+    this.deps.analyzer.prepare(position);
     this.state.set({ phase: 'question', drill, index, position });
   }
 
@@ -133,7 +127,7 @@ export class DrillSession {
       if (!variation || drill.items.some((item) => item.card.id === variation.key)) continue;
       const item = { card: this.deps.scheduler.newCard(variation, 'variation'), loss: null };
       this.drill = replaceItem(drill, index, item);
-      await this.deps.drills.saveDaily(this.drill);
+      await this.deps.storage.saveDailyDrill(this.drill);
     }
   }
 
@@ -141,16 +135,12 @@ export class DrillSession {
     if (!this.drill) throw new Error('The drill is not loaded');
     return this.drill;
   }
-
-  private async attempt(step: () => Promise<void>): Promise<void> {
-    try {
-      await step();
-    } catch (error) {
-      this.state.set({ phase: 'failed', message: error instanceof Error ? error.message : String(error) });
-    }
-  }
 }
 
 function replaceItem(drill: DailyDrill, index: number, item: DailyDrillItem): DailyDrill {
   return { ...drill, items: drill.items.with(index, item) };
+}
+
+export function countCorrect({ items }: DailyDrill): number {
+  return items.filter(({ loss }) => loss !== null && !isMistake(loss)).length;
 }

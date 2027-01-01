@@ -3,13 +3,12 @@ import type { AppLifecycle } from '../application/app-status';
 import type { BackupService } from '../application/backup-service';
 import type { DrillSession } from '../application/drill-session';
 import type { GameSession } from '../application/game-session';
-import type { GameRepository, MistakeRepository } from '../application/repositories';
+import type { TrainingStorage } from '../application/training-storage';
 
 export interface Services {
   readonly game: GameSession;
   readonly drill: DrillSession;
-  readonly games: GameRepository;
-  readonly mistakes: MistakeRepository;
+  readonly storage: TrainingStorage;
   readonly backup: BackupService;
   readonly lifecycle: AppLifecycle;
 }

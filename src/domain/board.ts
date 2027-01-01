@@ -1,9 +1,15 @@
-import { opponentOf, type Side } from './side';
+import { opponentOf, type Side, SIDES } from './side';
 
 export const OFF = 0;
 export const BAR = 25;
 export const CHECKERS_PER_SIDE = 15;
-const HOME_TOP = 6;
+/** A side's home board is its points from 1 up to here. */
+export const HOME_TOP = 6;
+
+/** The same point, in the other side's numbering. */
+export function opposite(point: number): number {
+  return BAR - point;
+}
 
 /** One checker moved by one die, in the mover's own point numbers. */
 export interface Step {
@@ -38,7 +44,7 @@ export class Board {
   }
 
   static fromData(data: BoardData): Board {
-    for (const counts of [data.white, data.black]) {
+    for (const counts of SIDES.map((side) => data[side])) {
       const isValid =
         counts.length === BAR + 1 &&
         counts.every((count) => Number.isInteger(count) && count >= 0) &&
@@ -46,7 +52,7 @@ export class Board {
       if (!isValid) throw new Error('A side must have exactly 15 checkers');
     }
     for (let point = 1; point < BAR; point++) {
-      if (data.white[point] && data.black[BAR - point]) {
+      if (data.white[point] && data.black[opposite(point)]) {
         throw new Error(`Both sides occupy white's ${point} point`);
       }
     }
@@ -59,6 +65,11 @@ export class Board {
 
   count(side: Side, point: number): number {
     return this.checkers[side][point] ?? 0;
+  }
+
+  /** Whether the side has made this point, so that the other side can't land there. */
+  holds(side: Side, point: number): boolean {
+    return this.count(side, point) >= 2;
   }
 
   /** Points and bar where the side has checkers, highest first. */
@@ -97,7 +108,7 @@ export class Board {
     if (this.count(side, from) === 0) return false;
     if (from !== BAR && this.count(side, BAR) > 0) return false;
     const to = from - die;
-    if (to > OFF) return this.count(opponentOf(side), BAR - to) < 2;
+    if (to > OFF) return !this.holds(opponentOf(side), opposite(to));
     return this.allHome(side) && (to === OFF || from === this.rearmost(side));
   }
 
@@ -109,10 +120,10 @@ export class Board {
     mine[from]--;
     mine[to] = (mine[to] ?? 0) + 1;
     if (to !== OFF) {
-      const defenders = theirs[BAR - to] ?? 0;
+      const defenders = theirs[opposite(to)] ?? 0;
       if (defenders > 1) throw new Error(`Point ${to} is blocked`);
       if (defenders === 1) {
-        theirs[BAR - to] = 0;
+        theirs[opposite(to)] = 0;
         theirs[BAR] = (theirs[BAR] ?? 0) + 1;
       }
     }
@@ -120,7 +131,7 @@ export class Board {
   }
 
   hits(side: Side, to: number): boolean {
-    return to !== OFF && this.count(opponentOf(side), BAR - to) === 1;
+    return to !== OFF && this.count(opponentOf(side), opposite(to)) === 1;
   }
 
   equals(other: Board): boolean {

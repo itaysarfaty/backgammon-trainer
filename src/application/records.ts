@@ -1,75 +1,128 @@
+import { z } from 'zod';
 import type { Step } from '../domain/board';
-import type { GameData } from '../domain/game';
-import type { PositionData } from '../domain/position';
-import type { Theme } from '../domain/theme';
+import { Game, type GameData } from '../domain/game';
+import { Play } from '../domain/play';
+import { Position, type PositionData } from '../domain/position';
+import { SIDES } from '../domain/side';
+import { THEMES } from '../domain/theme';
 import type { Evaluation } from './engine';
 
-/** Plain records, as stored and exported. */
+/**
+ * Everything the app stores and exports. Each record is described once, as a
+ * schema that checks imported data, and its type is taken from that schema.
+ */
 
-export interface EvaluatedPlay {
-  readonly steps: readonly Step[];
-  readonly evaluation: Evaluation;
-}
+const whole = z.number().int().nonnegative();
+const id = z.string().min(1);
+const probability = z.number().min(0).max(1);
+const loss = z.number().min(0).max(6);
+const side = z.enum(SIDES);
+const theme = z.enum(THEMES);
+const die = z.number().int().min(1).max(6);
+const dice = z.tuple([die, die]).readonly();
+const board = z.object({ white: z.array(whole), black: z.array(whole) });
+const steps = z.array(z.object({ from: whole, to: whole }).readonly()).readonly();
+
+const position: z.ZodType<PositionData> = z
+  .object({ board, side, dice })
+  .refine(works((data: PositionData) => Position.fromData(data)), 'Impossible position');
+
+const game: z.ZodType<GameData> = z
+  .object({
+    id,
+    startBoard: board,
+    firstSide: side,
+    turns: z.array(z.object({ side, dice, steps })),
+    /** The roll still to be played, if any. */
+    dice: dice.nullable(),
+  })
+  .refine(works((data: GameData) => Game.fromData(data)), 'Impossible game');
+
+const evaluation: z.ZodType<Evaluation> = z.object({
+  equity: z.number().min(-3).max(3),
+  win: probability,
+  winGammon: probability,
+  winBackgammon: probability,
+  loseGammon: probability,
+  loseBackgammon: probability,
+});
+
+const evaluatedPlay = z.object({ steps, evaluation }).readonly();
 
 /** One play of mine compared with the engine's best. */
-export interface GradedPlay {
-  readonly position: PositionData;
-  readonly theme: Theme;
-  readonly played: EvaluatedPlay;
-  readonly best: EvaluatedPlay;
-  /** Equity lost against the best play; never negative. */
-  readonly loss: number;
-}
+const gradedPlay = z.object({
+  position,
+  theme,
+  played: evaluatedPlay,
+  best: evaluatedPlay,
+  /** Equity lost against the best play. */
+  loss,
+});
+export type GradedPlay = Readonly<z.infer<typeof gradedPlay>>;
 
 /** A graded play from a game. */
-export interface Decision extends GradedPlay {
-  readonly id: string;
-  readonly gameId: string;
-  readonly turnIndex: number;
-  readonly decidedAt: number;
-}
+const decision = gradedPlay
+  .extend({ id, gameId: id, turnIndex: whole, decidedAt: whole })
+  .refine(
+    works((data: GradedPlay) => [data.played, data.best].map((play) => replay(data.position, play.steps))),
+    'Impossible play',
+  )
+  .readonly();
+export type Decision = z.infer<typeof decision>;
 
-export interface FinishedGame {
-  readonly game: GameData;
-  readonly finishedAt: number;
-}
-
-export type DrillSource = 'mistake' | 'opening' | 'variation';
-
-export interface DrillSchedule {
-  /** Index into the repetition intervals. */
-  readonly stage: number;
-  readonly dueDay: number;
-}
+const finishedGame = z.object({ game, finishedAt: whole }).readonly();
+export type FinishedGame = z.infer<typeof finishedGame>;
 
 /** A position to drill. */
-export interface DrillCard {
-  /** The position's key, so that the same mistake is saved only once. */
-  readonly id: string;
-  readonly position: PositionData;
-  readonly theme: Theme;
-  readonly source: DrillSource;
-  /** Null until the position has been missed once. */
-  readonly schedule: DrillSchedule | null;
-  readonly lastSeenDay: number | null;
+const drillCard = z
+  .object({
+    /** The position's key, so that the same mistake is saved only once. */
+    id,
+    position,
+    theme,
+    source: z.enum(['mistake', 'opening', 'variation']),
+    /** The index into the repetition intervals, and the next day. Null until the position has been missed. */
+    schedule: z.object({ stage: whole, dueDay: whole }).readonly().nullable(),
+    lastSeenDay: whole.nullable(),
+  })
+  .readonly();
+export type DrillCard = z.infer<typeof drillCard>;
+export type DrillSource = DrillCard['source'];
+
+const dailyDrill = z
+  .object({
+    day: whole,
+    /** The loss is that of my answer, or null before I answer. */
+    items: z.array(z.object({ card: drillCard, loss: loss.nullable() }).readonly()).readonly(),
+  })
+  .readonly();
+export type DailyDrill = z.infer<typeof dailyDrill>;
+export type DailyDrillItem = DailyDrill['items'][number];
+
+export const trainingData = z
+  .object({
+    activeGame: game.nullable(),
+    finishedGames: z.array(finishedGame).readonly(),
+    decisions: z.array(decision).readonly(),
+    cards: z.array(drillCard).readonly(),
+    dailyDrill: dailyDrill.nullable(),
+  })
+  .readonly();
+export type TrainingData = z.infer<typeof trainingData>;
+
+function replay(data: PositionData, taken: readonly Step[]): Play {
+  const { board: start, side: mover } = Position.fromData(data);
+  return Play.from(start, mover, taken);
 }
 
-export interface DailyDrillItem {
-  readonly card: DrillCard;
-  /** The equity lost by my answer, or null before I answer. */
-  readonly loss: number | null;
-}
-
-export interface DailyDrill {
-  readonly day: number;
-  readonly items: readonly DailyDrillItem[];
-}
-
-/** Everything the app stores. */
-export interface TrainingData {
-  readonly activeGame: GameData | null;
-  readonly finishedGames: readonly FinishedGame[];
-  readonly decisions: readonly Decision[];
-  readonly cards: readonly DrillCard[];
-  readonly dailyDrill: DailyDrill | null;
+/** Lets the domain decide: data is good when loading it doesn't throw. */
+function works<T>(load: (data: T) => unknown): (data: T) => boolean {
+  return (data) => {
+    try {
+      load(data);
+      return true;
+    } catch {
+      return false;
+    }
+  };
 }

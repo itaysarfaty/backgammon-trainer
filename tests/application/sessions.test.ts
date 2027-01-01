@@ -1,34 +1,34 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BackupService } from '../../src/application/backup-service';
 import { DrillScheduler } from '../../src/application/drill-scheduler';
-import { DrillSession } from '../../src/application/drill-session';
+import { countCorrect, DrillSession } from '../../src/application/drill-session';
 import { GameSession } from '../../src/application/game-session';
 import { MistakeAnalyzer } from '../../src/application/mistake-analyzer';
 import { VariationGenerator } from '../../src/application/variation-generator';
 import { config } from '../../src/config';
+import { Board } from '../../src/domain/board';
+import { Dice } from '../../src/domain/dice';
 import type { Play } from '../../src/domain/play';
-import type { Position } from '../../src/domain/position';
+import { Position } from '../../src/domain/position';
 import { ThemeClassifier } from '../../src/domain/theme';
-import { openDatabase, type TrainerDatabase } from '../../src/infrastructure/storage/database';
-import {
-  IndexedDbBackupRepository,
-  IndexedDbDrillRepository,
-  IndexedDbGameRepository,
-  IndexedDbMistakeRepository,
-} from '../../src/infrastructure/storage/repositories';
+import { IndexedDbStorage } from '../../src/infrastructure/indexed-db-storage';
 import { FakeClock, FakeEngine } from '../support/fakes';
 import { SeededRandom } from '../support/seeded-random';
 
 let databases = 0;
-let database: TrainerDatabase;
+let storage: IndexedDbStorage;
 let engine: FakeEngine;
 let clock: FakeClock;
 
 beforeEach(async () => {
-  database = await openDatabase(`test-${databases++}`);
+  storage = await IndexedDbStorage.open(`test-${databases++}`);
   engine = new FakeEngine();
   clock = new FakeClock();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 /** Wires up the services as the app does, over the same database each time. */
@@ -37,19 +37,13 @@ function createSessions(seed = 1) {
   const random = new SeededRandom(seed);
   const analyzer = new MistakeAnalyzer(engine, classifier);
   const scheduler = new DrillScheduler(classifier, random);
-  const games = new IndexedDbGameRepository(database);
-  const mistakes = new IndexedDbMistakeRepository(database);
-  const drills = new IndexedDbDrillRepository(database);
   const variations = new VariationGenerator(engine, classifier, random);
   const newId = () => `game-${seed}`;
   const wait = () => Promise.resolve();
   return {
-    games,
-    mistakes,
-    drills,
-    backup: new BackupService(new IndexedDbBackupRepository(database)),
-    game: new GameSession({ engine, analyzer, scheduler, games, mistakes, random, clock, newId, wait }),
-    drill: new DrillSession({ engine, analyzer, scheduler, variations, mistakes, drills, clock }),
+    backup: new BackupService(storage),
+    game: new GameSession({ engine, analyzer, scheduler, storage, random, clock, newId, wait }),
+    drill: new DrillSession({ analyzer, scheduler, variations, storage, clock }),
   };
 }
 
@@ -86,27 +80,27 @@ async function playToTheEnd(session: GameSession, choose: (position: Position) =
 
 describe('a game', () => {
   it('plays to the end and grades every decision that was not forced', async () => {
-    const { game, games, mistakes } = createSessions();
+    const { game } = createSessions();
     await game.resume();
     await game.startGame();
     const { decisions, interruptions } = await playToTheEnd(game, worstPlay);
 
-    const graded = await mistakes.listDecisions();
+    const graded = await storage.listDecisions();
     expect(graded).toHaveLength(decisions);
     expect(interruptions).toBe(graded.filter(({ loss }) => loss >= 0.1).length);
     expect(interruptions).toBeGreaterThan(0);
-    const mistakeIds = new Set((await mistakes.listCards()).map(({ id }) => id));
+    const mistakeIds = new Set((await storage.listCards()).map(({ id }) => id));
     expect(mistakeIds.size).toBeGreaterThan(0);
-    expect(await games.loadActive()).toBeNull();
-    expect(await games.listFinished()).toHaveLength(1);
+    expect(await storage.loadActiveGame()).toBeNull();
+    expect(await storage.listFinishedGames()).toHaveLength(1);
   });
 
   it('is never interrupted when I find the best plays', async () => {
-    const { game, mistakes } = createSessions(2);
+    const { game } = createSessions(2);
     await game.resume();
     await game.startGame();
     expect((await playToTheEnd(game, bestPlay)).interruptions).toBe(0);
-    expect(await mistakes.listCards()).toEqual([]);
+    expect(await storage.listCards()).toEqual([]);
   });
 
   it('resumes with the same roll after a reload', async () => {
@@ -123,7 +117,7 @@ describe('a game', () => {
   });
 
   it('can be retried after the engine fails, without losing the turn', async () => {
-    const { game, mistakes } = createSessions(4);
+    const { game } = createSessions(4);
     await game.resume();
     engine.failNext = true;
     await game.startGame();
@@ -133,7 +127,7 @@ describe('a game', () => {
       state = game.state.get();
     }
     expect(state).toEqual({ phase: 'failed', message: 'The engine stopped' });
-    expect(await mistakes.listDecisions()).toEqual([]);
+    expect(await storage.listDecisions()).toEqual([]);
     await game.retry();
     expect(['my-turn', 'cannot-move']).toContain(game.state.get().phase);
   });
@@ -152,13 +146,13 @@ describe('the daily drill', () => {
   }
 
   it('asks ten positions once a day and repeats the missed ones', async () => {
-    const { drill, mistakes } = createSessions();
+    const { drill } = createSessions();
     await drill.open();
     const day = await answerAll(drill, worstPlay);
     expect(day.drill.items).toHaveLength(10);
     const missed = day.drill.items.filter(({ loss }) => (loss ?? 0) >= 0.05);
-    expect(day.correct).toBe(10 - missed.length);
-    expect((await mistakes.listCards()).filter(({ schedule }) => schedule)).toHaveLength(missed.length);
+    expect(countCorrect(day.drill)).toBe(10 - missed.length);
+    expect((await storage.listCards()).filter(({ schedule }) => schedule)).toHaveLength(missed.length);
 
     await drill.open();
     expect(drill.state.get().phase).toBe('done');
@@ -185,17 +179,42 @@ describe('the daily drill', () => {
   });
 
   it('adds labeled variations of my mistakes', async () => {
-    const { game, drill, drills } = createSessions();
+    const { game, drill } = createSessions();
     await game.resume();
     await game.startGame();
     await playToTheEnd(game, worstPlay);
     clock.day++;
     await drill.open();
     await expect
-      .poll(async () => (await drills.loadDaily())?.items.some(({ card }) => card.source === 'variation'))
+      .poll(async () => (await storage.loadDailyDrill())?.items.some(({ card }) => card.source === 'variation'))
       .toBe(true);
     expect((await answerAll(drill, bestPlay)).drill.items).toHaveLength(10);
   });
+});
+
+it('keeps a variation that is found while an answer is being saved', async () => {
+  const { game, drill } = createSessions();
+  await game.resume();
+  await game.startGame();
+  await playToTheEnd(game, worstPlay);
+  clock.day++;
+  const found = Promise.withResolvers<Position | null>();
+  const other = new Position(Board.initial(), 'black', new Dice(6, 6));
+  vi.spyOn(VariationGenerator.prototype, 'generate').mockReturnValueOnce(found.promise).mockResolvedValue(null);
+  await drill.open();
+  const question = drill.state.get();
+  if (question.phase !== 'question') throw new Error('No question');
+
+  const listCards = storage.listCards.bind(storage);
+  vi.spyOn(storage, 'listCards').mockImplementationOnce(async () => {
+    found.resolve(other);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return listCards();
+  });
+  await drill.answer(await bestPlay(question.position));
+  const saved = await storage.loadDailyDrill();
+  expect(saved?.items[0]?.loss).not.toBeNull();
+  expect(saved?.items.at(-1)?.card.source).toBe('variation');
 });
 
 describe('backups', () => {
@@ -208,7 +227,7 @@ describe('backups', () => {
     await drill.open();
     const json = await backup.export();
 
-    database = await openDatabase(`test-${databases++}`);
+    storage = await IndexedDbStorage.open(`test-${databases++}`);
     const restored = createSessions().backup;
     await restored.restore(restored.parse(json));
     expect(JSON.parse(await restored.export())).toEqual(JSON.parse(json));
@@ -229,5 +248,17 @@ describe('backups', () => {
     const json = await backup.export();
     expect(() => backup.parse(json)).not.toThrow();
     expect(() => backup.parse(json.replace('"white":[0,', '"white":[1,'))).toThrow('Impossible game');
+  });
+
+  it('reject plays that could not be shown', async () => {
+    const { game, backup } = createSessions();
+    await game.resume();
+    await game.startGame();
+    await playToTheEnd(game, worstPlay);
+    const json = await backup.export();
+    expect(() => backup.parse(json)).not.toThrow();
+    const broken = json.replace('"played":{"steps":[{"from":', '"played":{"steps":[{"from":2');
+    expect(() => backup.parse(broken)).toThrow('Impossible play');
+    expect(() => backup.parse(json.replace('"dice":[', '"dice":[9,'))).toThrow();
   });
 });

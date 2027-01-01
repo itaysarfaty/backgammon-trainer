@@ -39,6 +39,11 @@ Smaller choices made while building version 1, with the reasons.
 - A new version waits until I press "Update now" under Progress or next start the app. Nothing reloads by itself.
 - On the first visit the engine waits for the service worker to save it. That avoids downloading 11 MB twice, and in testing two downloads at once could make the browser drop the saved copy.
 
+## Code
+- Stored records are described once, as `zod` schemas in `records.ts`. Their types and the checks on imported files both come from there.
+- All storage sits behind one `TrainingStorage`, so that changes that belong together are saved together.
+- "Mistake" and "wrong drill answer" are the same test, `isMistake`, with one threshold in `config.ts`.
+
 ## Tools
 - TypeScript 6.0, because typescript-eslint doesn't support 7 yet.
 - `zod` checks backups and engine output, and `idb` wraps IndexedDB in promises.

@@ -3,7 +3,7 @@ export const config = {
   feedback: {
     /** Interrupt the game when a play loses at least this much. */
     interruptLoss: 0.1,
-    /** Save a play for drilling when it loses at least this much. */
+    /** A play that loses at least this much is a mistake: it is saved for drilling, and wrong as a drill answer. */
     mistakeLoss: 0.05,
     /** Number of mistakes shown in the review after a game. */
     reviewSize: 3,
@@ -14,8 +14,6 @@ export const config = {
     positionsPerDay: 10,
     /** Days until the next repetition after each correct answer. */
     intervalsInDays: [1, 3, 7, 14, 30],
-    /** An answer is correct when it loses less than this. */
-    correctBelowLoss: 0.05,
     /** How many of the day's positions may be variations of saved mistakes. */
     variationsPerDay: 2,
     /** A variation's best play must beat the second best by at least this much. */

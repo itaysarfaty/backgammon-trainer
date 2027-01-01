@@ -1,5 +1,5 @@
 import type { GameResult } from '../domain/game';
-import { MY_SIDE } from '../application/game-session';
+import { MY_SIDE } from '../application/players';
 
 export function formatLoss(loss: number): string {
   return loss.toFixed(3);

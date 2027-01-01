@@ -1,6 +1,6 @@
-import { BAR, Board } from './board';
+import { BAR, Board, HOME_TOP, opposite } from './board';
 import type { Position } from './position';
-import { opponentOf, type Side } from './side';
+import { opponentOf, type Side, SIDES } from './side';
 
 export const THEMES = [
   'opening',
@@ -21,7 +21,7 @@ const BLITZ_ZONE_TOP = 8;
 const BLITZ_MIN_ATTACKERS = 10;
 const PRIME_LENGTH = 4;
 const PRIME_HIGHEST_POINT = 12;
-const ENEMY_HOME_BOTTOM = 19;
+const ENEMY_HOME_BOTTOM = opposite(HOME_TOP);
 const HOLDING_ANCHORS = [18, 20, 21];
 
 /**
@@ -55,7 +55,7 @@ function checkersMoved(board: Board, side: Side): number {
 function anchors(board: Board, side: Side): number[] {
   return board
     .occupiedPoints(side)
-    .filter((point) => point >= ENEMY_HOME_BOTTOM && point < BAR && board.count(side, point) >= 2);
+    .filter((point) => point >= ENEMY_HOME_BOTTOM && point < BAR && board.holds(side, point));
 }
 
 /** Two or more anchors while well behind in the race. */
@@ -79,8 +79,8 @@ function isBlitzing(board: Board, side: Side): boolean {
 function isPriming(board: Board, side: Side): boolean {
   let length = 0;
   for (let point = PRIME_HIGHEST_POINT; point >= 1; point--) {
-    length = board.count(side, point) >= 2 ? length + 1 : 0;
-    const enemyIsBehind = board.rearmost(opponentOf(side)) > BAR - point;
+    length = board.holds(side, point) ? length + 1 : 0;
+    const enemyIsBehind = board.rearmost(opponentOf(side)) > opposite(point);
     if (length >= PRIME_LENGTH && enemyIsBehind) return true;
   }
   return false;
@@ -88,11 +88,11 @@ function isPriming(board: Board, side: Side): boolean {
 
 /** All back checkers on either side sit on advanced anchors, and at least one side has one. */
 function isHolding(board: Board): boolean {
-  const backPoints = (['white', 'black'] as const).flatMap((side) =>
+  const backPoints = SIDES.flatMap((side) =>
     board
       .occupiedPoints(side)
       .filter((point) => point >= Math.min(...HOLDING_ANCHORS))
-      .map((point) => ({ point, isMade: board.count(side, point) >= 2 })),
+      .map((point) => ({ point, isMade: board.holds(side, point) })),
   );
   return (
     backPoints.length > 0 && backPoints.every(({ point, isMade }) => isMade && HOLDING_ANCHORS.includes(point))

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
-import type { DrillState } from '../../application/drill-session';
+import { countCorrect, type DrillState } from '../../application/drill-session';
+import { isMistake } from '../../application/mistake-analyzer';
 import type { DailyDrillItem, DrillSource } from '../../application/records';
 import { PlayComparison } from '../board/PlayComparison';
 import { TurnInput } from '../board/TurnInput';
@@ -66,7 +67,7 @@ function DrillContent({ state }: { state: DrillState }) {
       return (
         <>
           <DrillHeader items={state.drill.items} index={state.index} />
-          <h3>{state.isCorrect ? 'Correct' : 'Incorrect'}</h3>
+          <h3>{isMistake(state.graded.loss) ? 'Incorrect' : 'Correct'}</h3>
           <PlayComparison graded={state.graded} />
           <button
             type="button"
@@ -82,7 +83,7 @@ function DrillContent({ state }: { state: DrillState }) {
     case 'done':
       return (
         <p role="status">
-          Drill complete: {state.correct} of {state.drill.items.length} correct. Come back tomorrow for the next
+          Drill complete: {countCorrect(state.drill)} of {state.drill.items.length} correct. Come back tomorrow for the next
           one.
         </p>
       );

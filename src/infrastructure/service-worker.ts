@@ -1,23 +1,30 @@
 import { registerSW } from 'virtual:pwa-register';
+import type { AppStatus } from '../application/app-status';
 
-export type OfflineState = 'ready' | 'failed' | 'unavailable';
+type OfflineState = Exclude<AppStatus['offline'], 'preparing'>;
 
 export interface ServiceWorkerHandle {
   /** Settles when every file is saved on the device, or when that turns out to be impossible. */
   readonly saved: Promise<OfflineState>;
+  /** Settles when a new version is waiting. */
+  readonly updateReady: Promise<unknown>;
   /** Switches to a waiting new version and reloads the page. */
   applyUpdate(): Promise<void>;
 }
 
-export function startServiceWorker(onUpdateReady: () => void): ServiceWorkerHandle {
+export function startServiceWorker(): ServiceWorkerHandle {
+  const { promise: saved, resolve } = Promise.withResolvers<OfflineState>();
+  const { promise: updateReady, resolve: announceUpdate } = Promise.withResolvers<undefined>();
   // The development server has no service worker.
   if (import.meta.env.DEV || !('serviceWorker' in navigator)) {
-    return { saved: Promise.resolve('unavailable'), applyUpdate: () => Promise.resolve() };
+    resolve('unavailable');
+    return { saved, updateReady, applyUpdate: () => Promise.resolve() };
   }
-  const { promise: saved, resolve } = Promise.withResolvers<OfflineState>();
   const applyUpdate = registerSW({
     immediate: true,
-    onNeedRefresh: onUpdateReady,
+    onNeedRefresh: () => {
+      announceUpdate(undefined);
+    },
     onRegisteredSW: (_url, registration) => {
       if (registration) void waitUntilSaved(registration).then(resolve);
       else resolve('failed');
@@ -26,7 +33,7 @@ export function startServiceWorker(onUpdateReady: () => void): ServiceWorkerHand
       resolve('failed');
     },
   });
-  return { saved, applyUpdate: () => applyUpdate() };
+  return { saved, updateReady, applyUpdate: () => applyUpdate() };
 }
 
 /** A service worker installs only after it has saved every file, and is dropped if one fails. */

@@ -1,4 +1,5 @@
-import { BAR, type Board, type Step } from '../../domain/board';
+import { ENGINE_SIDE, MY_SIDE } from '../../application/players';
+import { BAR, type Board, opposite, type Step } from '../../domain/board';
 import type { Side } from '../../domain/side';
 import {
   barSpot,
@@ -51,7 +52,7 @@ export function BoardView(props: BoardViewProps) {
           onTap={onTap}
         />
       ))}
-      <CheckerStack side="black" count={board.count('black', BAR)} spot={barSpot(false)} />
+      <CheckerStack side={ENGINE_SIDE} count={board.count(ENGINE_SIDE, BAR)} spot={barSpot(false)} />
       {arrows && <MoveArrows board={board} steps={arrows} />}
     </svg>
   );
@@ -70,8 +71,8 @@ interface PointViewProps {
 function PointView({ board, point, isSource, isDestination, isSelected, isMarked, onTap }: PointViewProps) {
   const isBar = point === BAR;
   const spot = isBar ? barSpot(true) : spotOf(point);
-  const mine = board.count('white', point);
-  const theirs = isBar ? 0 : board.count('black', BAR - point);
+  const mine = board.count(MY_SIDE, point);
+  const theirs = isBar ? 0 : board.count(ENGINE_SIDE, opposite(point));
   const isUsable = Boolean(onTap) && (isSource || isDestination);
   const states = [
     'point',
@@ -107,8 +108,8 @@ function PointView({ board, point, isSource, isDestination, isSelected, isMarked
           {point}
         </text>
       )}
-      <CheckerStack side="white" count={mine} spot={spot} />
-      <CheckerStack side="black" count={theirs} spot={spot} />
+      <CheckerStack side={MY_SIDE} count={mine} spot={spot} />
+      <CheckerStack side={ENGINE_SIDE} count={theirs} spot={spot} />
       {isDestination && (
         <circle
           className="destination-dot"

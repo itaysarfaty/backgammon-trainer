@@ -1,8 +1,9 @@
 import { config } from '../config';
-import { BAR, Board, type BoardData, OFF } from '../domain/board';
+import { BAR, Board, type BoardData, OFF, opposite } from '../domain/board';
 import { Dice } from '../domain/dice';
 import { Position } from '../domain/position';
 import { type RandomSource, shuffled } from '../domain/random';
+import { opponentOf, SIDES } from '../domain/side';
 import type { ThemeClassifier } from '../domain/theme';
 import type { BackgammonEngine } from './engine';
 
@@ -44,15 +45,14 @@ function otherRolls({ board, side, dice }: Position): Position[] {
 
 /** Every position with one checker of either side moved to a neighboring point. */
 function shiftedCheckers({ board, side, dice }: Position): Position[] {
-  return (['white', 'black'] as const).flatMap((mover) =>
+  return SIDES.flatMap((mover) =>
     board
       .occupiedPoints(mover)
       .filter((from) => from !== BAR)
       .flatMap((from) => [from - 1, from + 1].map((to) => ({ from, to })))
       .filter(({ to }) => to > OFF && to < BAR)
       .flatMap(({ from, to }) => {
-        const other = mover === 'white' ? 'black' : 'white';
-        if (board.count(other, BAR - to) > 0) return [];
+        if (board.count(opponentOf(mover), opposite(to)) > 0) return [];
         const counts = board.toData()[mover].map(
           (count, point) => count + Number(point === to) - Number(point === from),
         );

@@ -31,11 +31,10 @@ export class BrowserLifecycle implements AppLifecycle {
     void this.serviceWorker.saved.then((offline) => {
       this.update({ offline });
     });
+    void this.serviceWorker.updateReady.then(() => {
+      this.update({ isUpdateReady: true });
+    });
     this.requestPersistentStorage().catch(() => undefined);
-  }
-
-  announceUpdate(): void {
-    this.update({ isUpdateReady: true });
   }
 
   applyUpdate(): void {

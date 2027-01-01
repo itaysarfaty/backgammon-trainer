@@ -10,14 +10,8 @@ import { ThemeClassifier } from './domain/theme';
 import { BrowserLifecycle } from './infrastructure/browser-lifecycle';
 import { GnubgEngine } from './infrastructure/engine/gnubg-engine';
 import { WorkerTransport } from './infrastructure/engine/worker-transport';
+import { IndexedDbStorage } from './infrastructure/indexed-db-storage';
 import { startServiceWorker } from './infrastructure/service-worker';
-import { openDatabase } from './infrastructure/storage/database';
-import {
-  IndexedDbBackupRepository,
-  IndexedDbDrillRepository,
-  IndexedDbGameRepository,
-  IndexedDbMistakeRepository,
-} from './infrastructure/storage/repositories';
 import { SystemClock, SystemRandom, wait } from './infrastructure/system';
 import { App } from './ui/App';
 import { type Services, ServicesContext } from './ui/services';
@@ -26,15 +20,8 @@ import './ui/styles/board.css';
 
 /** Creates every object in the app and connects them. */
 async function createServices(): Promise<Services> {
-  const database = await openDatabase();
-  const games = new IndexedDbGameRepository(database);
-  const mistakes = new IndexedDbMistakeRepository(database);
-  const drills = new IndexedDbDrillRepository(database);
-  const backup = new BackupService(new IndexedDbBackupRepository(database));
-
-  const serviceWorker = startServiceWorker(() => {
-    lifecycle.announceUpdate();
-  });
+  const storage = await IndexedDbStorage.open();
+  const serviceWorker = startServiceWorker();
   const engine = new GnubgEngine(new WorkerTransport(serviceWorker.saved));
   const clock = new SystemClock();
   const random = new SystemRandom();
@@ -44,13 +31,13 @@ async function createServices(): Promise<Services> {
   const variations = new VariationGenerator(engine, classifier, random);
 
   const newId = () => crypto.randomUUID();
-  const game = new GameSession({ engine, analyzer, scheduler, games, mistakes, random, clock, newId, wait });
-  const drill = new DrillSession({ engine, analyzer, scheduler, variations, mistakes, drills, clock });
+  const game = new GameSession({ engine, analyzer, scheduler, storage, random, clock, newId, wait });
+  const drill = new DrillSession({ analyzer, scheduler, variations, storage, clock });
 
   const lifecycle = new BrowserLifecycle(engine, serviceWorker);
   lifecycle.start();
   void game.resume();
-  return { game, drill, games, mistakes, backup, lifecycle };
+  return { game, drill, storage, backup: new BackupService(storage), lifecycle };
 }
 
 const container = document.getElementById('root');

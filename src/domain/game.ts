@@ -1,8 +1,8 @@
-import { BAR, Board, type BoardData, OFF, type Step } from './board';
+import { Board, type BoardData, HOME_TOP, OFF, opposite, type Step } from './board';
 import { Dice, type DiceData } from './dice';
 import { Play } from './play';
 import { Position } from './position';
-import { opponentOf, type Side } from './side';
+import { opponentOf, type Side, SIDES } from './side';
 
 export type WinKind = 'single' | 'gammon' | 'backgammon';
 
@@ -89,7 +89,7 @@ export class Game {
   }
 
   get result(): GameResult | null {
-    const winner = (['white', 'black'] as const).find((side) => this.board.isFinished(side));
+    const winner = SIDES.find((side) => this.board.isFinished(side));
     return winner ? { winner, kind: winKind(this.board, opponentOf(winner)) } : null;
   }
 
@@ -134,7 +134,6 @@ export class Game {
 /** Gammon: the loser bore off nothing. Backgammon: and still has a checker in the winner's home or on the bar. */
 function winKind(board: Board, loser: Side): WinKind {
   if (board.count(loser, OFF) > 0) return 'single';
-  const winnersHomeStarts = BAR - 6;
-  const isStranded = board.rearmost(loser) >= winnersHomeStarts;
+  const isStranded = board.rearmost(loser) >= opposite(HOME_TOP);
   return isStranded ? 'backgammon' : 'gammon';
 }

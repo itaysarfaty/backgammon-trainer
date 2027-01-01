@@ -1,4 +1,5 @@
 import wasmUrl from '../../../engine/build/gnubg.wasm?url';
+import { messageOf } from '../../message-of';
 import { GnubgRuntime } from './gnubg-runtime';
 import type { EngineMethod } from './transport';
 
@@ -23,7 +24,7 @@ async function respond({ id, method, input }: EngineRequest): Promise<EngineResp
   try {
     return { id, output: (await runtime).call(method, input) };
   } catch (error) {
-    return { id, error: error instanceof Error ? error.message : String(error) };
+    return { id, error: messageOf(error) };
   }
 }
 

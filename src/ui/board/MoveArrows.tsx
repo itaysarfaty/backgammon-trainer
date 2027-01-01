@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { MY_SIDE } from '../../application/players';
 import { BAR, type Board, OFF, type Step } from '../../domain/board';
 import { barSpot, checkerY, HEIGHT, spotOf, WIDTH } from './geometry';
 
@@ -33,9 +34,9 @@ export function MoveArrows({ board, steps }: { board: Board; steps: readonly Ste
 function traceSteps(board: Board, steps: readonly Step[]) {
   let current = board;
   return steps.map((step) => {
-    const start = checkerPlace(step.from, current.count('white', step.from) - 1);
-    current = current.step('white', step);
-    return { start, end: checkerPlace(step.to, current.count('white', step.to) - 1) };
+    const start = checkerPlace(step.from, current.count(MY_SIDE, step.from) - 1);
+    current = current.step(MY_SIDE, step);
+    return { start, end: checkerPlace(step.to, current.count(MY_SIDE, step.to) - 1) };
   });
 }
 
