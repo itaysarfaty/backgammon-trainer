@@ -1,8 +1,8 @@
 import { type MoveSummary, type ProgressReport, reportProgress, type ThemeProgress } from '../../application/progress-report';
-import { type HabitReport, reportHabits } from '../../application/habits';
+import { type Advice, adviseOn } from '../../application/advice';
 import { config } from '../../config';
-import type { Theme } from '../../domain/theme';
-import { count, formatPoints, HABIT_TEXT, THEME_TEXT } from '../format';
+import { count, formatPoints, THEME_TEXT } from '../format';
+import { AdviceNote } from '../AdviceNote';
 import { Headline } from '../Headline';
 import { useLoaded } from '../hooks/use-loaded';
 import { useServices } from '../services';
@@ -11,7 +11,7 @@ export function ProgressScreen() {
   const { storage } = useServices();
   const loaded = useLoaded(async () => {
     const decisions = await storage.listDecisions();
-    return { progress: reportProgress(decisions), habits: reportHabits(decisions) };
+    return { progress: reportProgress(decisions), advice: adviseOn(decisions) };
   });
   return (
     <section aria-label="Progress">
@@ -23,7 +23,7 @@ export function ProgressScreen() {
 }
 
 /** Three steps, each answering one question: how am I doing, what should I work on, and where does it go wrong? */
-function Report({ progress, habits }: { progress: ProgressReport; habits: HabitReport }) {
+function Report({ progress, advice }: { progress: ProgressReport; advice: Advice }) {
   const { overall, themes } = progress;
   if (overall.averageLoss === null) {
     return <Headline title="Nothing to show yet" note="Play a few moves to see how many of them are good." />;
@@ -37,7 +37,13 @@ function Report({ progress, habits }: { progress: ProgressReport; habits: HabitR
         title={`${shareOfGood(overall)} good moves`}
         note={`Out of ${count(overall.decisions, 'move')} where you had a choice. A good move is the best one or close to it.`}
       />
-      <Advice habits={habits} costliest={progress.costliest} />
+      <AdviceNote advice={advice} />
+      {!advice.next && (
+        <section className="group advice" aria-label="Work on next">
+          <h3>Work on next</h3>
+          <p>Nothing stands out yet. After a few mistakes of the same kind, you’ll see here what to work on and how.</p>
+        </section>
+      )}
       <section className="group" aria-labelledby="themes">
         <h3 id="themes">Good moves by situation</h3>
         {inOrder.map((progressOfTheme) => (
@@ -45,36 +51,6 @@ function Report({ progress, habits }: { progress: ProgressReport; habits: HabitR
         ))}
       </section>
       <Numbers overall={overall.averageLoss} themes={themes} />
-    </>
-  );
-}
-
-/** What to work on next, and what is going better. */
-function Advice({ habits: { focus, improving }, costliest }: { habits: HabitReport; costliest: Theme | null }) {
-  // A habit says more about what to do than a kind of position, so it comes first.
-  const nextHabit = focus === improving ? null : focus;
-  const next = nextHabit ? HABIT_TEXT[nextHabit] : !improving && costliest && THEME_TEXT[costliest].name;
-  return (
-    <>
-      {next && (
-        <section className="group advice" aria-labelledby="next">
-          <h3 id="next">Work on next</h3>
-          <p>{next}</p>
-          <small>This costs you the most in your games.</small>
-        </section>
-      )}
-      {improving && (
-        <section className="group advice" aria-labelledby="improving">
-          <h3 id="improving">Getting better at</h3>
-          <p>{HABIT_TEXT[improving]}</p>
-        </section>
-      )}
-      {!next && !improving && (
-        <section className="group advice" aria-labelledby="next">
-          <h3 id="next">Work on next</h3>
-          <small>After {config.progress.minDecisionsToHighlight} moves in one situation, you’ll see what to work on.</small>
-        </section>
-      )}
     </>
   );
 }
@@ -93,7 +69,7 @@ function ThemeRow({ theme, ...summary }: ThemeProgress) {
         <span>{share}</span>
       </summary>
       <p className="soft">
-        {meaning}. {summary.good} of {count(summary.decisions, 'move')} {summary.good === 1 || summary.decisions === 1 ? 'was' : 'were'} good.
+        {meaning} {summary.good} of {count(summary.decisions, 'move')} {summary.good === 1 || summary.decisions === 1 ? 'was' : 'were'} good.
       </p>
     </details>
   );

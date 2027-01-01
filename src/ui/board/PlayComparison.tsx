@@ -144,7 +144,7 @@ function Numbers({ graded, isBest }: { graded: GradedPlay; isBest: boolean }) {
         lose per game from here{isBest ? '' : `, and your move cost you ${formatPoints(graded.loss)}`}.
       </p>
       <p className="soft">
-        This kind of position: {name}. {meaning}.
+        This kind of position: {name}. {meaning}
       </p>
     </>
   );

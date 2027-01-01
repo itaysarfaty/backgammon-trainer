@@ -75,8 +75,10 @@ Smaller choices made while building version 1, with the reasons.
 - The page answers one question at a time: how many of my moves are good, what to work on next, and how I do in each situation. What a situation means and how many moves were counted show after a tap, because all of it at once was too much to take in.
 - Settings, backups and the version have a page of their own, so Progress is only about how I play.
 - Averages count decisions from games only. Drill positions are picked for being hard, so they would distort the trend.
-- Once a habit can be named, it takes the place of the costliest theme, so that the app gives one piece of advice.
-- A theme needs 5 decisions before it can be named the costliest. Mixed positions are never named, because there is no one thing to practice.
+- Once a habit can be named, it takes the place of the costliest theme, so that the app gives one piece of advice. Progress and the end of a drill take it from the same place, so they can't disagree.
+- Advice says right there what the thing is, what to do, and why it came up. A name alone, such as "Waiting for a chance", told me nothing.
+- The costliest theme is the one whose mistakes cost the most. Small losses in good moves used to count, so a theme with only good moves could be named.
+- A theme needs 5 decisions and 2 mistakes before it can be named the costliest. Mixed positions are never named, because there is no one thing to practice.
 
 ## Data and offline
 - Importing replaces all data, after showing what the file holds. Merging two histories would need rules that nobody has asked for.
