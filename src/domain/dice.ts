@@ -2,6 +2,10 @@ import { type RandomSource, randomInt } from './random';
 
 export type DiceData = readonly [number, number];
 
+export function rollDie(random: RandomSource): number {
+  return 1 + randomInt(random, 6);
+}
+
 /** A roll of two dice. The higher die always comes first. */
 export class Dice {
   readonly high: number;
@@ -16,7 +20,7 @@ export class Dice {
   }
 
   static roll(random: RandomSource): Dice {
-    return new Dice(1 + randomInt(random, 6), 1 + randomInt(random, 6));
+    return new Dice(rollDie(random), rollDie(random));
   }
 
   /** The 21 distinct rolls. */

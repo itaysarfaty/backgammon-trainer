@@ -129,10 +129,17 @@ export class Board {
 
   /** Identifies the board as the given side sees it. */
   key(side: Side): string {
-    return [this.checkers[side], this.checkers[opponentOf(side)]]
-      .map((counts) => counts.slice(1).map((count) => count.toString(16)).join(''))
-      .join(':');
+    return `${digits(this.checkers[side])}:${digits(this.checkers[opponentOf(side)])}`;
   }
+}
+
+const DIGITS = '0123456789abcdef';
+
+/** One digit for each point and the bar. */
+function digits(counts: readonly number[]): string {
+  let text = '';
+  for (let point = 1; point <= BAR; point++) text += DIGITS[counts[point] ?? 0] ?? '';
+  return text;
 }
 
 function toCounts(points: PointCounts): number[] {

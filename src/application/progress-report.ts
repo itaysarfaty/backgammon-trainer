@@ -1,0 +1,36 @@
+import { THEMES, type Theme } from '../domain/theme';
+import type { Decision } from './records';
+
+export interface LossAverage {
+  readonly decisions: number;
+  /** Average equity lost per decision, or null without decisions. */
+  readonly averageLoss: number | null;
+}
+
+export interface ThemeProgress extends LossAverage {
+  readonly theme: Theme;
+}
+
+export interface ProgressReport {
+  readonly overall: LossAverage;
+  /** Themes with at least one decision, costliest first. */
+  readonly themes: readonly ThemeProgress[];
+}
+
+/** Summarizes graded plays from games. Forced moves are never graded, so they don't count. */
+export function reportProgress(decisions: readonly Decision[]): ProgressReport {
+  return {
+    overall: average(decisions),
+    themes: THEMES.map((theme) => ({
+      theme,
+      ...average(decisions.filter((decision) => decision.theme === theme)),
+    }))
+      .filter((progress) => progress.decisions > 0)
+      .sort((a, b) => (b.averageLoss ?? 0) - (a.averageLoss ?? 0)),
+  };
+}
+
+function average(decisions: readonly Decision[]): LossAverage {
+  const total = decisions.reduce((sum, { loss }) => sum + loss, 0);
+  return { decisions: decisions.length, averageLoss: decisions.length > 0 ? total / decisions.length : null };
+}
