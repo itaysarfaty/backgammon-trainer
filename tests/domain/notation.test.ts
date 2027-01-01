@@ -11,6 +11,7 @@ it.each<[string, Board, Step[]]>([
   ['bar/22 6/off', Board.of({ 25: 1, 6: 1 }, { 1: 15 }), [step(25, 22), step(6, 0)]],
   ['13/7*/5', Board.of({ 13: 1 }, { 18: 1 }), [step(13, 7), step(7, 5)]],
   ['13/5*', Board.of({ 13: 1 }, { 20: 1 }), [step(13, 7), step(7, 5)]],
+  ['6/2*(2)', Board.of({ 6: 2 }, { 23: 1 }), [step(6, 2), step(6, 2)]],
 ])('writes %s', (notation, board, steps) => {
   expect(formatPlay(board, 'white', steps)).toBe(notation);
 });

@@ -17,7 +17,6 @@ export function App() {
     <>
       <main>
         <h1 className="visually-hidden">Backgammon Trainer</h1>
-        {engine === 'loading' && <p role="status">Loading the engine. The first time takes a while.</p>}
         {screen === 'Play' && (
           <PlayScreen
             onReview={() => {
@@ -29,6 +28,11 @@ export function App() {
         {screen === 'Drill' && <DrillScreen />}
         {screen === 'Progress' && <ProgressScreen />}
       </main>
+      {engine === 'loading' && (
+        <p className="engine-status" role="status">
+          Loading the engine. The first time takes a while.
+        </p>
+      )}
       <nav aria-label="Screens">
         {SCREENS.map((name) => (
           <button

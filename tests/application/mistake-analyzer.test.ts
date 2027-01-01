@@ -81,6 +81,12 @@ describe('explanations', () => {
     );
   });
 
+  it('mentions backgammons when they make the difference', () => {
+    expect(against({ win: 0.5, winGammon: 0.14, loseGammon: 0.04, winBackgammon: 0.3 })).toBe(
+      'The best play has 30% more backgammons won and 10% fewer gammons lost.',
+    );
+  });
+
   it('says so when nothing stands out', () => {
     expect(against({ win: 0.501, winGammon: 0.14, loseGammon: 0.14 })).toContain('nearly the same');
     expect(explain({ ...graded, best: graded.played, loss: 0 })).toBe('You found the best play.');

@@ -27,6 +27,8 @@ function compare(best: Evaluation, played: Evaluation): Difference[] {
     difference('wins', best.win - played.win, true),
     difference('gammons won', best.winGammon - played.winGammon, true),
     difference('gammons lost', best.loseGammon - played.loseGammon, false),
+    difference('backgammons won', best.winBackgammon - played.winBackgammon, true),
+    difference('backgammons lost', best.loseBackgammon - played.loseBackgammon, false),
   ]
     .filter(({ size }) => size >= config.feedback.explainMinChange)
     .sort((a, b) => b.size - a.size);

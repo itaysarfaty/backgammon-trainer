@@ -40,11 +40,14 @@ export function formatPlay(board: Board, side: Side, steps: readonly Step[]): st
     current = current.step(side, step);
   }
 
-  const counts = new Map<string, number>();
+  const groups = new Map<string, { path: string; count: number }>();
   for (const { path } of moves.sort((a, b) => b.from - a.from || b.to - a.to)) {
-    counts.set(path, (counts.get(path) ?? 0) + 1);
+    // Only the first checker to arrive hits, but "6/2*(2)" covers both.
+    const route = path.replaceAll('*', '');
+    const group = groups.get(route);
+    groups.set(route, { path: group?.path ?? path, count: (group?.count ?? 0) + 1 });
   }
-  return [...counts].map(([path, count]) => (count > 1 ? `${path}(${count})` : path)).join(' ');
+  return [...groups.values()].map(({ path, count }) => (count > 1 ? `${path}(${count})` : path)).join(' ');
 }
 
 function pointName(point: number): string {
