@@ -38,7 +38,7 @@ test('works offline from a cold start: resume, play, drill and progress', async 
   await page.goto(url);
 
   // The game that was started online is still there, with its roll.
-  const myTurn = page.getByText('Your turn. Tap a checker').or(page.getByText(/Tap where/));
+  const myTurn = page.getByText(/Tap (a|your) checker/);
   await expect(myTurn).toBeVisible();
   await playAnyMove(page);
   const continueGame = page.getByRole('button', { name: 'Continue game' });

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import type { GameSession, GameState } from '../../application/game-session';
-import { MY_SIDE } from '../../application/players';
+import { countHits, type GameSession, type GameState } from '../../application/game-session';
+import { ENGINE_SIDE, MY_SIDE } from '../../application/players';
 import { Board } from '../../domain/board';
 import { Dice } from '../../domain/dice';
 import type { Game } from '../../domain/game';
@@ -9,7 +9,7 @@ import { BoardScene } from '../board/BoardScene';
 import type { Roll } from '../board/Dice';
 import { TravelArrow } from '../board/MoveArrows';
 import { PlayComparison } from '../board/PlayComparison';
-import { NO_TRAIL, trailOf } from '../board/trail';
+import { trailOf } from '../board/trail';
 import { TurnInput } from '../board/TurnInput';
 import { Failure } from '../Failure';
 import { formatResult, gradeName } from '../format';
@@ -43,11 +43,11 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
     case 'my-turn':
       return (
         <TurnInput
-          key={`${state.game.id}:${state.game.turns.length}`}
+          key={turnKey(state.game)}
           position={state.position}
           title="Your turn. Tap a checker"
           note={describeLastTurn(state.game)}
-          trail={computersTrail(state.game)}
+          trail={trailOf(state.game)}
           onConfirm={(play) => void session.confirm(play)}
         />
       );
@@ -58,7 +58,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
           note={describeLastTurn(state.game)}
           board={state.game.board}
           roll={rollOf(state.game)}
-          trail={computersTrail(state.game)}
+          trail={trailOf(state.game)}
           actions={
             <button type="button" className="primary" onClick={() => void session.pass()}>
               Skip turn
@@ -68,8 +68,28 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
       );
     case 'grading':
       return <BoardScene title="Checking your move…" board={state.game.board} />;
-    case 'engine-turn':
-      return <BoardScene title="Computer’s turn…" board={state.game.board} roll={rollOf(state.game)} />;
+    case 'engine-roll':
+      return (
+        <BoardScene
+          key={turnKey(state.game)}
+          title={state.canMove ? `Computer rolled ${state.game.dice?.toString() ?? ''}` : 'Computer can’t move'}
+          board={state.game.board}
+          roll={rollOf(state.game)}
+        />
+      );
+    case 'engine-move': {
+      const { steps, before, after } = state.move;
+      return (
+        <BoardScene
+          key={turnKey(state.game)}
+          title={countHits(before, after) > 0 ? 'Computer hit your checker' : 'Computer moves'}
+          note={<strong>{formatPlay(before, ENGINE_SIDE, steps)}</strong>}
+          board={after}
+          roll={rollOf(state.game)}
+          move={state.move}
+        />
+      );
+    }
     case 'feedback':
       return (
         <PlayComparison
@@ -113,11 +133,12 @@ function NewGameButton({ session, isPrimary = false }: { session: GameSession; i
 }
 
 function rollOf(game: Game): Roll | undefined {
-  return game.dice ? { dice: game.dice, isMine: game.sideToMove === MY_SIDE } : undefined;
+  return game.dice ? { dice: game.dice, isMine: game.sideToMove === MY_SIDE, isThrown: true } : undefined;
 }
 
-function computersTrail({ lastTurn }: Game) {
-  return lastTurn && lastTurn.side !== MY_SIDE ? trailOf(lastTurn) : NO_TRAIL;
+/** The same through a turn, so that its dice are thrown only once. */
+function turnKey(game: Game): string {
+  return `${game.id}:${game.turns.length}`;
 }
 
 /** Says what the computer just did. */
@@ -126,9 +147,10 @@ function describeLastTurn(game: Game): ReactNode {
   if (!turn) return 'You won the opening roll, so you go first.';
   const roll = new Dice(...turn.dice).toString();
   if (turn.steps.length === 0) return `Computer rolled ${roll} and couldn’t move.`;
+  const hasHit = countHits(game.boardBeforeLastTurn, game.board) > 0;
   return (
     <>
-      Computer rolled {roll} and played <strong>{formatPlay(game.boardBeforeLastTurn, turn.side, turn.steps)}</strong>
+      Computer rolled {roll} and {hasHit ? 'hit you' : 'played'} <strong>{formatPlay(game.boardBeforeLastTurn, turn.side, turn.steps)}</strong>
     </>
   );
 }

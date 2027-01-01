@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BackupService } from '../../src/application/backup-service';
 import { DrillScheduler } from '../../src/application/drill-scheduler';
 import { countCorrect, DrillSession } from '../../src/application/drill-session';
-import { GameSession } from '../../src/application/game-session';
+import { countHits, GameSession, type GameState } from '../../src/application/game-session';
 import { MistakeAnalyzer } from '../../src/application/mistake-analyzer';
 import { VariationGenerator } from '../../src/application/variation-generator';
 import { config } from '../../src/config';
@@ -101,6 +101,29 @@ describe('a game', () => {
     await game.startGame();
     expect((await playToTheEnd(game, bestPlay)).interruptions).toBe(0);
     expect(await storage.listCards()).toEqual([]);
+  });
+
+  it("shows the computer's roll, then each of its checkers, up to the board I play from", async () => {
+    const { game } = createSessions();
+    const seen: GameState[] = [];
+    game.state.subscribe(() => seen.push(game.state.get()));
+    await game.resume();
+    await game.startGame();
+    await playToTheEnd(game, worstPlay);
+
+    let hits = 0;
+    let moves = 0;
+    for (const [index, state] of seen.entries()) {
+      const next = seen[index + 1];
+      if (state.phase === 'engine-roll' && state.canMove) expect(next?.phase).not.toBe('my-turn');
+      if (state.phase !== 'engine-move') continue;
+      moves++;
+      hits += countHits(state.move.before, state.move.after);
+      const shown = next?.phase === 'engine-move' ? next.move.before : next && 'game' in next ? next.game.board : null;
+      expect(shown?.equals(state.move.after)).toBe(true);
+    }
+    expect(moves).toBeGreaterThan(20);
+    expect(hits).toBeGreaterThan(0);
   });
 
   it('resumes with the same roll after a reload', async () => {

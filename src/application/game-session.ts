@@ -1,7 +1,8 @@
 import { config } from '../config';
+import { BAR, type Board, type Step } from '../domain/board';
 import { Dice } from '../domain/dice';
 import { Game } from '../domain/game';
-import type { Play } from '../domain/play';
+import { type Play, stepsByChecker } from '../domain/play';
 import type { Position } from '../domain/position';
 import type { RandomSource } from '../domain/random';
 import type { Clock } from './clock';
@@ -13,10 +14,20 @@ import type { Decision, GradedPlay } from './records';
 import { type FailedState, runStep, Store } from './store';
 import type { TrainingStorage } from './training-storage';
 
+/** One checker of the computer's on its way, with the board before and after. */
+export interface CheckerMove {
+  readonly steps: readonly Step[];
+  readonly before: Board;
+  readonly after: Board;
+}
+
 export type GameState =
   | { readonly phase: 'loading' | 'no-game' }
   | { readonly phase: 'my-turn'; readonly game: Game; readonly position: Position }
-  | { readonly phase: 'cannot-move' | 'grading' | 'engine-turn' | 'finished'; readonly game: Game }
+  | { readonly phase: 'cannot-move' | 'grading' | 'finished'; readonly game: Game }
+  /** The computer's roll, before it moves or when it can't. */
+  | { readonly phase: 'engine-roll'; readonly game: Game; readonly canMove: boolean }
+  | { readonly phase: 'engine-move'; readonly game: Game; readonly move: CheckerMove }
   | { readonly phase: 'feedback'; readonly game: Game; readonly graded: GradedPlay }
   | FailedState;
 
@@ -136,7 +147,6 @@ export class GameSession {
         return;
       }
       game = await this.playEngineTurn(game);
-      await this.deps.storage.saveActiveGame(game.toData());
     }
   }
 
@@ -153,11 +163,35 @@ export class GameSession {
   private async playEngineTurn(game: Game): Promise<Game> {
     const { position } = game;
     if (!position) throw new Error('The engine has no roll to play');
-    this.state.set({ phase: 'engine-turn', game });
-    const [ranked] = await Promise.all([
-      this.deps.engine.rankPlays(position),
-      this.deps.wait(config.play.engineMinThinkMs),
-    ]);
-    return ranked[0] ? game.play(ranked[0].play) : game.pass();
+    const { showRollMs, afterHitMs } = config.play;
+    this.state.set({ phase: 'engine-roll', game, canMove: true });
+    const [ranked] = await Promise.all([this.deps.engine.rankPlays(position), this.deps.wait(showRollMs)]);
+    const play = ranked[0]?.play;
+    const next = play ? game.play(play) : game.pass();
+    await this.deps.storage.saveActiveGame(next.toData());
+    if (play) await this.showEnginePlay(game, play);
+    else {
+      this.state.set({ phase: 'engine-roll', game, canMove: false });
+      await this.deps.wait(afterHitMs);
+    }
+    return next;
   }
+
+  /** Moves the computer's checkers one at a time, resting longer when one of mine is hit. */
+  private async showEnginePlay(game: Game, play: Play): Promise<void> {
+    const { slideMs, afterMoveMs, afterHitMs } = config.play;
+    let before = game.board;
+    for (const steps of stepsByChecker(play.steps)) {
+      const after = steps.reduce((board, step) => board.step(game.sideToMove, step), before);
+      const move = { steps, before, after };
+      this.state.set({ phase: 'engine-move', game, move });
+      await this.deps.wait(slideMs + (countHits(before, after) > 0 ? afterHitMs : afterMoveMs));
+      before = after;
+    }
+  }
+}
+
+/** How many of my checkers went to the bar between two boards. */
+export function countHits(before: Board, after: Board): number {
+  return after.count(MY_SIDE, BAR) - before.count(MY_SIDE, BAR);
 }

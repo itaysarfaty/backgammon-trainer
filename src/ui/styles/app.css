@@ -185,6 +185,25 @@ summary {
   cursor: pointer;
 }
 
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 48px;
+}
+
+.setting small {
+  display: block;
+}
+
+.setting input {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  accent-color: var(--action);
+}
+
 table {
   width: 100%;
   border-collapse: collapse;

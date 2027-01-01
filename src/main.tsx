@@ -11,6 +11,7 @@ import { BrowserLifecycle } from './infrastructure/browser-lifecycle';
 import { GnubgEngine } from './infrastructure/engine/gnubg-engine';
 import { WorkerTransport } from './infrastructure/engine/worker-transport';
 import { IndexedDbStorage } from './infrastructure/indexed-db-storage';
+import { LocalPreferences } from './infrastructure/local-preferences';
 import { startServiceWorker } from './infrastructure/service-worker';
 import { SystemClock, SystemRandom, wait } from './infrastructure/system';
 import { App } from './ui/App';
@@ -37,7 +38,7 @@ async function createServices(): Promise<Services> {
   const lifecycle = new BrowserLifecycle(engine, serviceWorker);
   lifecycle.start();
   void game.resume();
-  return { game, drill, storage, backup: new BackupService(storage), lifecycle };
+  return { game, drill, storage, preferences: new LocalPreferences(), backup: new BackupService(storage), lifecycle };
 }
 
 const container = document.getElementById('root');

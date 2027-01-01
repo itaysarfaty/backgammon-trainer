@@ -7,6 +7,7 @@ import { useServices } from '../services';
 import { AboutApp } from './AboutApp';
 import { AppNotices } from './AppNotices';
 import { DataControls } from './DataControls';
+import { Settings } from './Settings';
 
 export function ProgressScreen() {
   const { storage } = useServices();
@@ -17,6 +18,7 @@ export function ProgressScreen() {
       {loaded.status === 'loading' && <Headline title="Loading…" />}
       {loaded.status === 'failed' && <Headline title="Your progress could not be loaded" tone="bad" />}
       {loaded.status === 'loaded' && <Report report={loaded.value} />}
+      <Settings />
       <DataControls />
       <AboutApp />
     </section>

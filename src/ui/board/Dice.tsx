@@ -18,34 +18,43 @@ const FACES: Record<number, readonly (readonly [number, number])[]> = {
 export interface Roll {
   readonly dice: Dice;
   readonly isMine: boolean;
-  /** The dice still to play; all of them if left out. */
+  /** The moves still to play; all of them if left out. */
   readonly remaining?: readonly number[];
+  /** Throws the dice onto the board when they first appear. */
+  readonly isThrown?: boolean;
 }
 
-/** The roll, lying on the board: mine in the right half, the computer's in the left. Used dice fade. */
-export function DiceOnBoard({ dice, isMine, remaining = dice.pips }: Roll) {
-  const unused = [...remaining];
-  const shown = dice.pips.map((die) => {
-    const index = unused.indexOf(die);
-    if (index >= 0) unused.splice(index, 1);
-    return { die, isUsed: index < 0 };
-  });
-  const center = (isMine ? 10 : 3) * COLUMN;
-  const left = center - (shown.length * (SIZE + GAP) - GAP) / 2;
+/** The two dice, lying on the board: mine in the right half, the computer's in the left. Used dice fade. */
+export function DiceOnBoard({ dice, isMine, remaining = dice.pips, isThrown = false }: Roll) {
+  const left = (isMine ? 10 : 3) * COLUMN - SIZE - GAP / 2;
+  const shown = [
+    { die: dice.high, use: useOfDie(dice, remaining, 0) },
+    { die: dice.low, use: useOfDie(dice, remaining, 1) },
+  ];
   return (
-    <g className={isMine ? 'dice mine' : 'dice'} role="img" aria-label={`Dice: ${dice.toString()}`}>
-      {shown.map(({ die, isUsed }, index) => (
-        <g
-          key={index}
-          className={isUsed ? 'is-used' : undefined}
-          transform={`translate(${left + index * (SIZE + GAP)} ${(HEIGHT - SIZE) / 2})`}
-        >
-          <rect width={SIZE} height={SIZE} rx={7} />
-          {FACES[die]?.map(([x, y]) => (
-            <circle key={`${x}${y}`} cx={SIZE / 2 + x * 9} cy={SIZE / 2 + y * 9} r={3.2} />
-          ))}
+    <g
+      className={['dice', isMine && 'mine', isThrown && 'is-thrown'].filter(Boolean).join(' ')}
+      role="img"
+      aria-label={`Dice: ${dice.toString()}`}
+    >
+      {shown.map(({ die, use }, index) => (
+        <g key={index} transform={`translate(${left + index * (SIZE + GAP)} ${(HEIGHT - SIZE) / 2})`}>
+          <g className={`die ${use}`}>
+            <rect width={SIZE} height={SIZE} rx={7} />
+            {FACES[die]?.map(([x, y]) => (
+              <circle key={`${x}${y}`} cx={SIZE / 2 + x * 9} cy={SIZE / 2 + y * 9} r={3.2} />
+            ))}
+          </g>
         </g>
       ))}
     </g>
   );
+}
+
+/** With a double, each die stands for two moves, so it can also be half used. */
+function useOfDie(dice: Dice, remaining: readonly number[], index: 0 | 1): 'is-unused' | 'is-half-used' | 'is-used' {
+  if (!dice.isDouble) return remaining.includes(index === 0 ? dice.high : dice.low) ? 'is-unused' : 'is-used';
+  const movesLeft = index === 0 ? remaining.length - 2 : remaining.length;
+  if (movesLeft <= 0) return 'is-used';
+  return movesLeft === 1 ? 'is-half-used' : 'is-unused';
 }

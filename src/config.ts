@@ -28,7 +28,13 @@ export const config = {
     minDecisionsToHighlight: 5,
   },
   play: {
-    /** Shortest time the engine appears to think, so that its turn can be followed. */
-    engineMinThinkMs: 600,
+    /** The computer's turn is shown in steps, so that it can be followed. First its roll, for this long. */
+    showRollMs: 1100,
+    /** Then each checker slides to its place, one after the other. */
+    slideMs: 600,
+    /** The rest after a checker has moved. */
+    afterMoveMs: 400,
+    /** The rest after a checker has hit one of mine, which also slides to the bar. */
+    afterHitMs: 1500,
   },
 } as const;

@@ -145,8 +145,69 @@
   fill: var(--checker-dark);
 }
 
-.dice .is-used {
+.die.is-used {
   opacity: 0.25;
+}
+
+.die.is-half-used {
+  opacity: 0.6;
+}
+
+/* The dice tumble in. */
+.is-thrown .die {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: throw 550ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes throw {
+  from {
+    opacity: 0;
+    transform: translate(-60px, 30px) rotate(-400deg) scale(1.5);
+  }
+}
+
+/* A checker moves from its old place to the one it is drawn at. */
+.is-sliding {
+  animation: slide ease-in-out backwards;
+}
+
+.is-leaving {
+  animation-name: slide, leave;
+  animation-fill-mode: both;
+}
+
+@keyframes slide {
+  from {
+    transform: translate(var(--from-x), var(--from-y));
+  }
+}
+
+@keyframes leave {
+  80% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+.checker.is-hit,
+.was-hit .checker.white.is-ringed {
+  stroke: var(--trail);
+  stroke-width: 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-thrown .die,
+  .is-sliding {
+    animation: none;
+  }
+
+  .is-leaving {
+    opacity: 0;
+  }
 }
 
 .shows-played {
