@@ -25,7 +25,7 @@ export function TurnInput({ position, title, note, trail = NO_TRAIL, onConfirm }
   const prompt = () => {
     if (turn.isComplete) return 'Happy with this move?';
     if (canBearOff && destinations.length === 1) return 'Bear this checker off';
-    if (selected === BAR) return 'You were hit. Tap where to enter';
+    if (selected === BAR) return 'Tap where to enter';
     if (selected !== null) return 'Tap where it goes';
     return hasMoved ? 'Tap your next checker' : title;
   };
