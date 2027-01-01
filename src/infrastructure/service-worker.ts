@@ -38,14 +38,29 @@ export function startServiceWorker(): ServiceWorkerHandle {
 function waitForNewController(): Promise<void> {
   const { serviceWorker } = navigator;
   return new Promise((resolve) => {
-    // It may have happened while the app was still loading. The script in index.html watches from the start.
-    if (document.documentElement.dataset.isOutdated !== undefined) resolve();
     let hasController = serviceWorker.controller !== null;
     serviceWorker.addEventListener('controllerchange', () => {
       if (hasController) resolve();
       hasController = true;
     });
+    // It may have happened while this page was still loading, even before any script could listen.
+    if (hasController) {
+      isPageOutdated().then(
+        (isOutdated) => {
+          if (isOutdated) resolve();
+        },
+        () => undefined,
+      );
+    }
   });
+}
+
+/** Whether the saved page starts another script than this one did. Each build gives the script a new name. */
+async function isPageOutdated(): Promise<boolean> {
+  const script = document.querySelector('script[type="module"]')?.getAttribute('src');
+  // The service worker answers this with the page that it would open next.
+  const response = await fetch('/index.html');
+  return response.ok && !!script && !(await response.text()).includes(script);
 }
 
 async function waitUntilSaved({ active, installing, waiting }: ServiceWorkerRegistration): Promise<OfflineState> {

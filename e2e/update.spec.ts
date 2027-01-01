@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rename, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
@@ -20,15 +20,21 @@ test.beforeEach(async () => {
 
 test.afterEach(() => server.close());
 
-/** Publishes a version that differs only in the page's title. */
+/** Publishes a version with another title and, as in every build, another name for the script. */
 async function publish(title: string): Promise<void> {
   const page = join(folder, 'index.html');
-  await writeFile(page, (await readFile(page, 'utf8')).replace(/<title>.*<\/title>/, `<title>${title}</title>`));
+  const html = await readFile(page, 'utf8');
+  const script = /assets\/index-[^"]*\.js/.exec(html)?.[0] ?? '';
+  const newScript = `assets/index-${title}.js`;
   const worker = join(folder, 'sw.js');
   const revision = /(url:"index\.html",revision:")[^"]*/;
-  const script = await readFile(worker, 'utf8');
-  expect(script).toMatch(revision);
-  await writeFile(worker, script.replace(revision, `$1${title}`));
+  const files = await readFile(worker, 'utf8');
+  expect(files).toMatch(revision);
+  expect(files).toContain(`"${script}"`);
+
+  await rename(join(folder, script), join(folder, newScript));
+  await writeFile(page, html.replace(script, newScript).replace(/<title>.*<\/title>/, `<title>${title}</title>`));
+  await writeFile(worker, files.replace(script, newScript).replace(revision, `$1${title}`));
 }
 
 /** Installs the app and starts a game. */
