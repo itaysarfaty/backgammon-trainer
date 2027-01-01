@@ -29,15 +29,16 @@ Smaller choices made while building version 1, with the reasons.
 - Buttons appear only when they work. Ink always means "you can do this", and green and red only mean right and wrong.
 - Nothing shows which checkers can move until I tap one. Tapping one shows where it can go, or says that it can't move. A setting marks the movable ones in advance; it is off at first and stays on the device, outside backups.
 - The computer's turn is shown in steps: its roll, then each checker sliding to its place. A hit is named and rests longer. The times are in `config.ts`.
-- Hit checkers wait near the middle of the bar, mine above the word "hit" and the computer's below it, each beside the quarter where they come back in. At the edge of the bar they looked like any other stack.
+- Hit checkers wait near the middle of the bar, mine above the word "captured" and the computer's below it, each beside the quarter where they come back in. At the edge of the bar they looked like any other stack.
 - Each place where a checker can go shows the dice that the move takes. A single die has a ring and a shaded column. Several dice have neither. When all places looked alike, a move with both dice couldn't be told from one with a single die.
 - A double shows two dice. Each stands for two moves and fades in two steps.
 - The board in my turn shows only how things are now. "Show its move" plays the computer's last turn again, and then leaves it marked in gold until I go back. Marks that stayed on the board by themselves were confusing. The link goes away once I move a checker.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
 - That board is the one after the move, so a hit checker is gone from its place. Before, each view mixed the start and the end.
 - Both views show the whole turn, in one color. With arrows only for the part that differs, the best move looked unfinished.
-- Each of the two moves has one short sentence, such as "The computer can hit you on almost every roll" and "The computer can hit you less often". Percentages, games out of 100 and marks on checkers were too much at once. The exact numbers are under "See the numbers".
+- Each of the two moves has one short sentence, such as "You can be captured on almost every roll" and "You’re harder to capture". Percentages, games out of 100 and marks on checkers were too much at once. The exact numbers are under "See the numbers".
 - Arrows are straight, one for each die. With a double it's one for each checker, from where it starts to where it ends, because four dice would be too many. The start is a faded outline and the end a solid checker.
+- On screen a checker is captured, never "hit". That is a backgammon term, and its label beside a checker in the middle said nothing to me. The code and these notes say hit.
 - Nothing outside "See the numbers" uses backgammon terms, notation or points. Moves are shown with arrows, a gammon is a "double win", and progress is the share of good moves.
 - My own checkers slide too, but faster than the computer's.
 - The Home Screen app on an iPhone starts 36px below the status bar, because the blur there reaches past the bar. The distance was measured on a real screenshot.

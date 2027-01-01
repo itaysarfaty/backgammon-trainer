@@ -45,7 +45,7 @@ test('shows the share of good moves first, and the details of a situation after 
   await expect(page.getByRole('region', { name: 'Work on next' })).toContainText('Being attacked');
   await expect(page.getByRole('region', { name: 'Work on next' })).toContainText('Make a pair in its home');
   await expect(page.getByText('5 mistakes in 11 moves')).toBeVisible();
-  const details = page.getByText('One side hits lone checkers near its home before they find a safe spot. 6 of 11 moves were good.');
+  const details = page.getByText('One side captures lone checkers near its home before they find a safe spot. 6 of 11 moves were good.');
   await expect(details).toBeHidden();
   await page.getByRole('region', { name: 'Good moves by situation' }).getByText('Attacking').click();
   await expect(details).toBeVisible();

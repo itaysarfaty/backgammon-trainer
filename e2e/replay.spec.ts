@@ -46,7 +46,7 @@ test("shows the computer's last move only when I ask", async ({ page }) => {
   await page.reload();
 
   const marks = page.locator('.left-behind, .checker.is-ringed');
-  await expect(page.getByText('Computer rolled 5 and 3 and hit you.')).toBeVisible();
+  await expect(page.getByText('Computer rolled 5 and 3 and captured a checker.')).toBeVisible();
   await expect(marks).toHaveCount(0);
 
   await page.evaluate(() => {
@@ -56,7 +56,7 @@ test("shows the computer's last move only when I ask", async ({ page }) => {
   });
   await page.getByRole('button', { name: 'Show its move' }).click();
   await expect(page.getByText('Computer moves')).toBeVisible();
-  await expect(page.getByText('Computer hit your checker')).toBeVisible();
+  await expect(page.getByText('Computer captured your checker')).toBeVisible();
   await expect(page.getByText('That was its move')).toBeVisible();
   // Both checkers slid, not only the first.
   expect((await page.locator('body').innerText()).match(/\[slid\]/g)).toHaveLength(2);
@@ -64,7 +64,7 @@ test("shows the computer's last move only when I ask", async ({ page }) => {
   await expect(marks).toHaveCount(5);
 
   await page.getByRole('button', { name: 'Back to my turn' }).click();
-  await expect(page.getByText('Tap your checker that was hit')).toBeVisible();
+  await expect(page.getByText('Bring back your captured checker')).toBeVisible();
   await expect(marks).toHaveCount(0);
 
   // The link would leave a half-made turn, so it goes away with the first move.

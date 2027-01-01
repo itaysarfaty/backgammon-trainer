@@ -41,8 +41,8 @@ export function TurnInput({ position, title, isTitleVital = false, note, noteAct
     if (selected === BAR) return 'Tap where it gets in';
     if (selected !== null) return 'Tap where it goes';
     const isOnBar = turn.board.count(MY_SIDE, BAR) > 0;
-    if (isBlocked) return isOnBar ? 'Bring back your hit checker first' : 'That checker can’t move';
-    if (isOnBar && (hasMoved || !isTitleVital)) return 'Tap your checker that was hit';
+    if (isBlocked) return isOnBar ? 'Bring back your captured checker first' : 'That checker can’t move';
+    if (isOnBar && (hasMoved || !isTitleVital)) return 'Bring back your captured checker';
     if (!hasMoved) return title;
     return position.dice.isDouble ? `Next checker, ${count(turn.remainingDice.length, 'move')} left` : 'Tap your next checker';
   };

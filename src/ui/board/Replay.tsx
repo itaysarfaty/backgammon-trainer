@@ -40,7 +40,7 @@ export function Replay({ game, turn, onClose }: ReplayProps) {
   const title = () => {
     if (isOver) return 'That was its move';
     if (!move) return `Computer rolled ${formatRoll(dice)}`;
-    return countHits(move.before, move.after) > 0 ? 'Computer hit your checker' : 'Computer moves';
+    return countHits(move.before, move.after) > 0 ? 'Computer captured your checker' : 'Computer moves';
   };
   return (
     <BoardScene

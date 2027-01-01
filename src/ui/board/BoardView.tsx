@@ -69,7 +69,7 @@ export function BoardView({ board, label, roll, choices, trail = NO_TRAIL, move,
             {/* Says why checkers wait here, between mine and the computer's. */}
             {theirsOnBar + mineOnBar > 0 && (
               <text className="hit-label" x={barSpot(true).x} y={layout.middle + 3.5}>
-                hit
+                captured
               </text>
             )}
           </g>
@@ -235,7 +235,7 @@ function describePoint(
   isSource: boolean,
   diceToHere: readonly number[] | undefined,
 ): string {
-  const name = point === BAR ? 'Hit checkers' : `Point ${point}`;
+  const name = point === BAR ? 'Captured checkers' : `Point ${point}`;
   const content = mine > 0 ? `${mine} of yours` : theirs > 0 ? `${theirs} of the computer's` : 'empty';
   const state = diceToHere ? `, legal destination with ${nameDice(diceToHere)}` : isSource ? ', can move' : '';
   return `${name}, ${content}${state}`;

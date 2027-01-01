@@ -129,7 +129,7 @@ function Numbers({ graded, risk, isBest }: NumbersProps) {
         <tbody>
           {risk.played + risk.best > 0 && (
             <tr>
-              <th scope="row">Rolls that can hit you</th>
+              <th scope="row">Rolls that can capture you</th>
               <td>{formatPercent(risk.played)}</td>
               {!isBest && <td>{formatPercent(risk.best)}</td>}
             </tr>

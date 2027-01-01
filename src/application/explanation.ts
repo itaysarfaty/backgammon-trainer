@@ -43,14 +43,14 @@ interface Reason extends Contrast {
 
 const LESSON_TEXT: Record<Lesson, Reason> = {
   hit: {
-    played: 'Misses a chance to hit.',
-    best: 'Hits a checker, so it has to start over.',
-    hint: 'You can hit a checker here.',
+    played: 'Misses a chance to capture.',
+    best: 'Captures a checker, so it has to start over.',
+    hint: 'You can capture a checker here.',
   },
   'hold fire': {
-    played: 'Hits, but it isn’t worth it here.',
-    best: 'Does something better than hitting.',
-    hint: 'Hitting isn’t the best idea here.',
+    played: 'Captures, but it isn’t worth it here.',
+    best: 'Does something better than capturing.',
+    hint: 'Capturing isn’t the best idea here.',
   },
   'pair up': {
     played: 'Misses a pair near your home.',
@@ -58,8 +58,8 @@ const LESSON_TEXT: Record<Lesson, Reason> = {
     hint: 'You can make a new pair near your home.',
   },
   'stay safe': {
-    played: 'Leaves a checker where it can be hit.',
-    best: 'Leaves no checker where it can be hit.',
+    played: 'Leaves a checker where it can be captured.',
+    best: 'Leaves no checker where it can be captured.',
     hint: 'You can move without leaving a checker alone.',
   },
   'be bold': {
@@ -90,7 +90,7 @@ const LESSON_TEXT: Record<Lesson, Reason> = {
 };
 
 /** The best move leaves me easier to hit, and nothing on the board shows what for. */
-const BOLDER: Contrast = { played: 'Safer, but it gives up too much.', best: 'Easier to hit, but worth the risk.' };
+const BOLDER: Contrast = { played: 'Safer, but it gives up too much.', best: 'Easier to capture, but worth the risk.' };
 
 /**
  * Points at what the best move does, without giving the move away. It is the
@@ -130,14 +130,14 @@ function findReason({ best, mine, hasContact }: BoardComparison): Reason | undef
     { applies: best.hits > mine.hits && mine.hits === 0, ...LESSON_TEXT.hit },
     {
       applies: best.hits > mine.hits,
-      played: 'Could hit one more checker.',
-      best: 'Hits one more checker.',
-      hint: 'You can hit more than one checker.',
+      played: 'Could capture one more checker.',
+      best: 'Captures one more checker.',
+      hint: 'You can capture more than one checker.',
     },
     {
       applies: mine.risk - best.risk >= config.feedback.explainMinRisk,
-      played: `The computer can hit you on ${nameShare(mine.risk)}.`,
-      best: best.risk === 0 ? 'The computer can’t hit you.' : 'The computer can hit you less often.',
+      played: `You can be captured on ${nameShare(mine.risk)}.`,
+      best: best.risk === 0 ? 'You can’t be captured.' : 'You’re harder to capture.',
       hint: 'You can leave your checkers safer than that.',
     },
     {
@@ -178,7 +178,7 @@ function findReason({ best, mine, hasContact }: BoardComparison): Reason | undef
 function nameShare(chance: number): string {
   if (chance >= 0.85) return 'almost every roll';
   if (chance >= 0.6) return 'most rolls';
-  if (chance >= 0.4) return 'about half its rolls';
+  if (chance >= 0.4) return 'about half the rolls';
   return chance >= 0.2 ? 'some rolls' : 'a few rolls';
 }
 
