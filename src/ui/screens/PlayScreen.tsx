@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { countHits, type GameSession, type GameState } from '../../application/game-session';
 import { MY_SIDE } from '../../application/players';
 import { BAR, Board } from '../../domain/board';
@@ -8,8 +8,8 @@ import { BoardScene } from '../board/BoardScene';
 import type { Roll } from '../board/Dice';
 import { TravelArrow } from '../board/MoveArrows';
 import { PlayComparison } from '../board/PlayComparison';
-import { trailOf } from '../board/trail';
 import { TurnInput } from '../board/TurnInput';
+import { Replay } from '../board/Replay';
 import { Failure } from '../Failure';
 import { formatResult, formatRoll, gradeName } from '../format';
 import { Headline } from '../Headline';
@@ -41,29 +41,39 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
       );
     case 'my-turn':
       return (
-        <TurnInput
-          key={turnKey(state.game)}
-          position={state.position}
-          title="Your turn. Tap a checker"
-          note={describeLastTurn(state.game)}
-          trail={trailOf(state.game)}
-          onConfirm={(play) => void session.confirm(play)}
-        />
+        <WithReplay key={turnKey(state.game)} game={state.game}>
+          {(replayLink) => (
+            <TurnInput
+              position={state.position}
+              title="Your turn. Tap a checker"
+              note={describeLastTurn(state.game)}
+              noteAction={replayLink}
+              onConfirm={(play) => void session.confirm(play)}
+            />
+          )}
+        </WithReplay>
       );
     case 'cannot-move':
       return (
-        <BoardScene
-          title={state.game.board.count(MY_SIDE, BAR) > 0 ? 'Your hit checker can’t get in' : 'You can’t move this turn'}
-          note={describeLastTurn(state.game)}
-          board={state.game.board}
-          roll={rollOf(state.game)}
-          trail={trailOf(state.game)}
-          actions={
-            <button type="button" className="primary" onClick={() => void session.pass()}>
-              Skip turn
-            </button>
-          }
-        />
+        <WithReplay key={turnKey(state.game)} game={state.game}>
+          {(replayLink) => (
+            <BoardScene
+              title={state.game.board.count(MY_SIDE, BAR) > 0 ? 'Your hit checker can’t get in' : 'You can’t move this turn'}
+              note={
+                <>
+                  {describeLastTurn(state.game)} {replayLink}
+                </>
+              }
+              board={state.game.board}
+              roll={rollOf(state.game)}
+              actions={
+                <button type="button" className="primary" onClick={() => void session.pass()}>
+                  Skip turn
+                </button>
+              }
+            />
+          )}
+        </WithReplay>
       );
     case 'grading':
       return <BoardScene isBrief title="Checking your move…" board={state.game.board} />;
@@ -122,6 +132,36 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
   }
 }
 
+/** My turn, with a link that shows the computer's last turn again in its place. */
+function WithReplay({ game, children }: { game: Game; children: (replayLink: ReactNode) => ReactNode }) {
+  const [isReplaying, setIsReplaying] = useState(false);
+  const turn = game.lastTurn;
+  if (turn && isReplaying) {
+    return (
+      <Replay
+        game={game}
+        turn={turn}
+        onClose={() => {
+          setIsReplaying(false);
+        }}
+      />
+    );
+  }
+  return children(
+    turn && turn.steps.length > 0 && (
+      <button
+        type="button"
+        className="in-text"
+        onClick={() => {
+          setIsReplaying(true);
+        }}
+      >
+        Show its move
+      </button>
+    ),
+  );
+}
+
 function NewGameButton({ session, isPrimary = false }: { session: GameSession; isPrimary?: boolean }) {
   return (
     <button type="button" className={isPrimary ? 'primary' : undefined} onClick={() => void session.startGame()}>
@@ -146,5 +186,5 @@ function describeLastTurn(game: Game): string {
   const rolled = `Computer rolled ${formatRoll(new Dice(...turn.dice))}`;
   if (turn.steps.length === 0) return `${rolled} and couldn’t move.`;
   const hasHit = countHits(game.boardBeforeLastTurn, game.board) > 0;
-  return `${rolled}${hasHit ? ' and hit you' : ''}. Its move is marked in gold.`;
+  return `${rolled}${hasHit ? ' and hit you' : ''}.`;
 }

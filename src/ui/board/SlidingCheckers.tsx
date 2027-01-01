@@ -21,8 +21,10 @@ export function SlidingCheckers({ move: { side, steps, before, after } }: { move
   const hitPoints = steps.map((step) => opposite(step.to)).filter((point) => before.count(other, point) === 1);
   const isMine = side === MY_SIDE;
   const duration = isMine ? config.play.mySlideMs : config.play.slideMs;
+  // Each move needs new circles, or the browser plays only the first slide. In a double two moves can have the same ends.
+  const key = `${from} ${to} ${before.count(side, from)}`;
   return (
-    <g className="sliding" aria-hidden="true">
+    <g key={key} className="sliding" aria-hidden="true">
       {hitPoints.slice(0, after.count(other, BAR) - before.count(other, BAR)).map((point, index) => (
         <Slide
           key={point}

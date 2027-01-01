@@ -181,16 +181,28 @@ export class GameSession {
 
   /** Moves the computer's checkers one at a time, resting longer when one of mine is hit. */
   private async showEnginePlay(game: Game, play: Play): Promise<void> {
-    const { slideMs, afterMoveMs, afterHitMs } = config.play;
-    let before = game.board;
-    for (const steps of stepsByChecker(play.steps)) {
-      const after = steps.reduce((board, step) => board.step(game.sideToMove, step), before);
-      const move = { side: game.sideToMove, steps, before, after };
+    for (const move of movesByChecker(game.board, game.sideToMove, play.steps)) {
       this.state.set({ phase: 'engine-move', game, move });
-      await this.deps.wait(slideMs + (countHits(before, after) > 0 ? afterHitMs : afterMoveMs));
-      before = after;
+      await this.deps.wait(showTimeOf(move));
     }
   }
+}
+
+/** A turn as it is shown, one checker after the other. */
+export function movesByChecker(board: Board, side: Side, steps: readonly Step[]): CheckerMove[] {
+  let before = board;
+  return stepsByChecker(steps).map((taken) => {
+    const after = taken.reduce((current, step) => current.step(side, step), before);
+    const move = { side, steps: taken, before, after };
+    before = after;
+    return move;
+  });
+}
+
+/** How long a move of the computer stays on the screen: longer when it hits. */
+export function showTimeOf({ before, after }: CheckerMove): number {
+  const { slideMs, afterMoveMs, afterHitMs } = config.play;
+  return slideMs + (countHits(before, after) > 0 ? afterHitMs : afterMoveMs);
 }
 
 /** How many of my checkers went to the bar between two boards. */
