@@ -64,6 +64,8 @@ test('works offline from a cold start: resume, play, drill and progress', async 
   await expect(continueGame.or(nextTurn)).toBeVisible();
   if (await continueGame.isVisible()) {
     await expect(page.getByRole('button', { name: /^Best move/ })).toBeVisible();
+    await page.getByRole('button', { name: 'Numbers' }).click();
+    await expect(page.getByRole('row', { name: /^You win \d/ })).toBeVisible();
     await continueGame.click();
   }
   await expect(nextTurn).toBeVisible();

@@ -163,6 +163,13 @@ export function formatPercent(probability: number): string {
   return `${(probability * 100).toFixed(1)}%`;
 }
 
+/** Whole percentages, which are easier to compare, unless that would hide a difference. */
+export function formatShares(shares: readonly number[]): string[] {
+  const whole = shares.map((share) => `${Math.round(share * 100)}%`);
+  const hidesDifference = new Set(whole).size < new Set(shares.map(formatPercent)).size;
+  return hidesDifference ? shares.map(formatPercent) : whole;
+}
+
 export function formatResult({ winner, kind }: GameResult): { title: string; detail: string } {
   const isMine = winner === MY_SIDE;
   const nobodyOff = isMine ? 'The computer hadn’t taken any checkers off yet' : 'You hadn’t taken any checkers off yet';
