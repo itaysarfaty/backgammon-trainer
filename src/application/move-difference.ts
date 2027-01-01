@@ -24,14 +24,15 @@ export function differenceOf(board: Board, side: Side, played: readonly Step[], 
   return differences.reduce((most, each) => (each.shared.length > most.shared.length ? each : most));
 }
 
-/** The die that the shared step took, if it was one of two different dice and it's clear which. */
-export function sharedDie({ shared, played }: MoveDifference, dice: Dice): number | null {
+/** The dice that the two plays used differently. All of them, if it isn't clear which. */
+export function diceInQuestion({ shared, played }: MoveDifference, dice: Dice): readonly number[] {
+  if (dice.isDouble) return dice.pips.slice(shared.length);
   const [step] = shared;
   const [other] = played;
-  if (dice.isDouble || shared.length !== 1 || !step || !other) return null;
-  if (step.to !== OFF) return step.from - step.to;
-  if (other.to !== OFF) return other.from - other.to === dice.high ? dice.low : dice.high;
-  return null;
+  if (shared.length !== 1 || !step || !other) return dice.pips;
+  if (step.to !== OFF) return [step.from - step.to === dice.high ? dice.low : dice.high];
+  if (other.to !== OFF) return [other.from - other.to];
+  return dice.pips;
 }
 
 function split(played: readonly Step[], best: readonly Step[]): MoveDifference {

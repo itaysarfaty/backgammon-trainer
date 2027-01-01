@@ -1,16 +1,15 @@
 import { type ReactNode, useMemo, useState } from 'react';
-import { explain } from '../../application/explanation';
-import { differenceOf, type MoveDifference, sharedDie } from '../../application/move-difference';
+import { explain, type Explanation } from '../../application/explanation';
+import { differenceOf, diceInQuestion } from '../../application/move-difference';
 import type { GradedPlay } from '../../application/records';
 import { Board } from '../../domain/board';
-import type { Dice } from '../../domain/dice';
 import { formatPlay, Play } from '../../domain/play';
 import { Position } from '../../domain/position';
 import { formatEquity, formatPercent, formatPoints, THEME_TEXT } from '../format';
 import { Headline } from '../Headline';
 import { useRestartHold } from '../hooks/use-restart-hold';
 import { BoardView } from './BoardView';
-import { MoveArrows, RiskMarks } from './MoveArrows';
+import { MoveArrows } from './MoveArrows';
 
 interface PlayComparisonProps {
   readonly graded: GradedPlay;
@@ -24,13 +23,16 @@ interface PlayComparisonProps {
 
 type Choice = 'played' | 'best';
 
-/** Shows my move and the best move on one board, a tap apart, with the reason in a sentence. */
+/**
+ * Shows my move and the best move on one board, a tap apart. Each has one sentence, and arrows only for what
+ * the other move does differently. All else waits among the numbers.
+ */
 export function PlayComparison({ graded, title, tone, actions, footnote }: PlayComparisonProps) {
   const isBest = graded.loss === 0;
   // After a restart, the game would go on without showing this again.
   useRestartHold(true);
   const [shown, setShown] = useState<Choice>(isBest ? 'played' : 'best');
-  const { lesson, reason, atRisk } = useMemo(() => explain(graded), [graded]);
+  const explanation = useMemo(() => explain(graded), [graded]);
   const position = Position.fromData(graded.position);
   const { board, side, dice } = position;
   const difference = isBest
@@ -45,16 +47,7 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
       ];
   return (
     <div className="scene comparison">
-      <Headline
-        title={title}
-        tone={tone}
-        note={
-          <>
-            {lesson && <strong>{lesson} </strong>}
-            {reason}
-          </>
-        }
-      />
+      <Headline title={title} tone={tone} />
       <div className="switch" role="group" aria-label="Move shown on the board">
         {choices.map(({ choice, name }) => (
           <button
@@ -70,15 +63,21 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
           </button>
         ))}
       </div>
-      {difference.shared.length > 0 && <p className="soft shared-note">{describeShared(difference, dice)}</p>}
+      {/* Both are laid out, so that the board stays put when the other one shows. */}
+      <div className="contrast" aria-live="polite">
+        {choices.map(({ choice }) => (
+          <p key={choice} className={shown === choice ? undefined : 'is-hidden'}>
+            {explanation[choice]}
+          </p>
+        ))}
+      </div>
       <div className={`shows-${isBest ? 'best' : shown}`}>
         <BoardView
           board={result}
           label={shown === 'best' ? 'The best move' : 'Your move'}
-          roll={{ dice, isMine: true }}
+          roll={{ dice, isMine: true, remaining: diceInQuestion(difference, dice) }}
         >
-          <MoveArrows result={result} shared={difference.shared} steps={difference[shown]} />
-          <RiskMarks points={atRisk[shown]} />
+          <MoveArrows result={result} steps={difference[shown]} />
         </BoardView>
       </div>
       <details
@@ -88,20 +87,12 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
         }}
       >
         <summary>See the numbers</summary>
-        <Numbers graded={graded} isBest={isBest} />
+        <Numbers graded={graded} risk={explanation.risk} isBest={isBest} />
       </details>
       {footnote && <p className="soft footnote">{footnote}</p>}
       <div className="actions">{actions}</div>
     </div>
   );
-}
-
-/** Says what I did right, and so why only a part of the move is in color. */
-function describeShared(difference: MoveDifference, dice: Dice): string {
-  const { shared, played } = difference;
-  const die = sharedDie(difference, dice);
-  if (die !== null) return `You played the ${die} right (gray). Only the ${die === dice.high ? dice.low : dice.high} differs.`;
-  return `You played ${shared.length} of ${shared.length + played.length} right (gray). Only the rest differs.`;
 }
 
 type Row = readonly [name: string, format: (move: GradedPlay['played'], graded: GradedPlay) => string];
@@ -117,7 +108,13 @@ const ROWS: readonly Row[] = [
   ],
 ];
 
-function Numbers({ graded, isBest }: { graded: GradedPlay; isBest: boolean }) {
+interface NumbersProps {
+  readonly graded: GradedPlay;
+  readonly risk: Explanation['risk'];
+  readonly isBest: boolean;
+}
+
+function Numbers({ graded, risk, isBest }: NumbersProps) {
   const { name, meaning } = THEME_TEXT[graded.theme];
   return (
     <>
@@ -130,6 +127,13 @@ function Numbers({ graded, isBest }: { graded: GradedPlay; isBest: boolean }) {
           </tr>
         </thead>
         <tbody>
+          {risk.played + risk.best > 0 && (
+            <tr>
+              <th scope="row">Rolls that can hit you</th>
+              <td>{formatPercent(risk.played)}</td>
+              {!isBest && <td>{formatPercent(risk.best)}</td>}
+            </tr>
+          )}
           {ROWS.map(([rowName, format]) => (
             <tr key={rowName}>
               <th scope="row">{rowName}</th>

@@ -35,10 +35,10 @@ Smaller choices made while building version 1, with the reasons.
 - The board in my turn shows only how things are now. "Show its move" plays the computer's last turn again, and then leaves it marked in gold until I go back. Marks that stayed on the board by themselves were confusing. The link goes away once I move a checker.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
 - That board is the one after the move, so a hit checker is gone from its place. Before, each view mixed the start and the end.
-- The part that my move and the best one share is gray, and a line says so, for example "You played the 4 right". Only the difference has a color. Without this I couldn't tell what I had done wrong.
-- When the reason is the risk of being hit, the checkers that the computer could hit are marked "!".
-- Arrows are straight, one for each checker from where it starts to where it ends, with no stops. The one exception is a checker whose first step was right and whose second wasn't, which has one arrow for each. The start is a faded outline and the end a solid checker.
-- Nothing outside "See the numbers" uses backgammon terms, notation or points. Moves are shown with arrows, a lost position costs games out of 100, a gammon is a "double win", and progress is the share of good moves.
+- Only what the two moves do differently has an arrow. The part they share is simply on the board already, and its die is faded. Drawn in gray, with a line to explain it, it was one more thing to work out.
+- Each of the two moves has one short sentence, such as "The computer can hit you on almost every roll" and "The computer can hit you less often". Percentages, games out of 100 and marks on checkers were too much at once. The exact numbers are under "See the numbers".
+- Arrows are straight, one for each checker from where it starts to where it ends, with no stops. The start is a faded outline and the end a solid checker.
+- Nothing outside "See the numbers" uses backgammon terms, notation or points. Moves are shown with arrows, a gammon is a "double win", and progress is the share of good moves.
 - My own checkers slide too, but faster than the computer's.
 - The Home Screen app on an iPhone starts 36px below the status bar, because the blur there reaches past the bar. The distance was measured on a real screenshot.
 - The page itself never scrolls. Only the area above the navigation does, and only when a screen is too tall for it. On an iPhone's Home Screen the whole page could slide under the status bar even when it fitted.
@@ -49,9 +49,9 @@ Smaller choices made while building version 1, with the reasons.
 - If a deeper search shows that my play beats the engine's first choice, the loss is zero.
 - The review shows only plays that lost at least 0.05, so it may show fewer than three.
 - A lesson is a claim about all plays of a position, not a reason from the engine, which gives none. It is named only when every good play does it, every play that doesn't is a mistake, and at least a third of the plays that do it are good. In 279 positions from simulated games, 100 had a lesson. Searching the best plays on both sides to full depth confirmed 99 of them, and the other missed the 0.05 line by 0.01.
-- A lesson is shown only when my move followed it and was good, or ignored it and was a mistake. It replaces the facts about the boards, so the text stays as short. Other positions show no lesson.
-- Without a lesson, an explanation first says what the best move does on the board that mine doesn't: a hit, fewer rolls that hit me, checkers off, a longer wall, a new pair near home, or a back checker on its way. These are facts about the two boards, picked in that order, and not a claim about what the engine valued most.
-- It then says what the move is worth in the engine's numbers: the biggest gain, and a cost if that is the next biggest difference. Differences under half a percentage point are left out.
+- A lesson is shown only when my move followed it and was good, or ignored it and was a mistake. It replaces the facts about the boards. Other positions show no lesson.
+- Without a lesson, an explanation names the first thing that the best move does on the board and mine doesn't: a hit, fewer rolls that hit me, checkers off, a longer wall, a new pair near home, or a back checker on its way. These are facts about the two boards, picked in that order, and not a claim about what the engine valued most.
+- Only when the boards show no difference does it turn to the engine's numbers, and names the biggest gain, such as "Wins more often". Differences under half a percentage point are left out.
 - The chance of being hit counts every roll that can hit any of my checkers, even one that has little to lose.
 
 ## Drill

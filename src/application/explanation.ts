@@ -1,111 +1,96 @@
 import { config } from '../config';
 import { BAR, type Board, HOME_TOP, OFF, opposite, type Step } from '../domain/board';
-import { hitChance, pointsAtRisk } from '../domain/hit-chance';
+import { hitChance } from '../domain/hit-chance';
 import type { Lesson } from '../domain/lesson';
 import { checkerMoves, Play } from '../domain/play';
 import { Position } from '../domain/position';
 import { opponentOf, type Side } from '../domain/side';
-import type { Evaluation } from './engine';
 import { learnedLesson } from './lesson-finder';
-import { isMistake } from './mistake-analyzer';
 import type { GradedPlay } from './records';
 
-export interface Explanation {
-  /** The rule to take away, when the position teaches one and my move followed it or should have. */
-  readonly lesson: string | null;
-  readonly reason: string;
-  /** My points to mark on the board after each move, when the reason speaks of checkers marked "!". */
-  readonly atRisk: { readonly played: readonly number[]; readonly best: readonly number[] };
+/** One short sentence about each move, so that the two can be compared at a glance. */
+interface Contrast {
+  readonly played: string;
+  readonly best: string;
+}
+
+export interface Explanation extends Contrast {
+  /** How likely the computer is to be able to hit with its next roll, after each move. */
+  readonly risk: { readonly played: number; readonly best: number };
 }
 
 /**
- * Says in everyday words how the best move differs from mine, in up to three short
- * sentences: what it does on the board, whether it takes more risk, and what that is
- * worth. The first two are facts about the two boards, and the last comes from the engine.
- * When there is a lesson, it takes the place of the facts about the boards.
+ * Names the one difference between my move and the best one that matters most to a learner: the lesson when
+ * the position teaches one, or else something seen on the two boards, or else what the engine's numbers say.
  */
 export function explain(graded: GradedPlay): Explanation {
-  const { played, best, loss } = graded;
-  const lesson = learnedLesson(graded);
-  const text = lesson && LESSON_TEXT[lesson];
   const comparison = compareBoards(graded);
-  const speaksOfRisk = loss > 0 && !text && (findReason(comparison)?.isRisk === true || isRiskier(comparison));
-  return {
-    lesson: text?.title ?? null,
-    reason: [
-      ...(loss === 0 ? (text ? [] : ['You found the best move.']) : isMistake(loss) ? [] : ['Almost as good as the best move.']),
-      ...(text ? [text.fact] : []),
-      ...(loss === 0
-        ? []
-        : compareMoves([
-            ...(text ? [] : describeBoards(comparison)),
-            describeOutlook(best.evaluation, played.evaluation),
-          ])),
-    ].join(' '),
-    atRisk: speaksOfRisk
-      ? { played: comparison.mine.atRisk(), best: comparison.best.atRisk() }
-      : { played: [], best: [] },
-  };
+  const risk = { played: comparison.mine.risk, best: comparison.best.risk };
+  const lesson = learnedLesson(graded);
+  if (graded.loss === 0) {
+    const praise = lesson ? LESSON_TEXT[lesson].best : 'You found the best move.';
+    return { played: praise, best: praise, risk };
+  }
+  const { played, best } = lesson
+    ? LESSON_TEXT[lesson]
+    : (findReason(comparison) ?? (isRiskier(comparison) ? BOLDER : compareOutlooks(graded)));
+  return { played, best, risk };
 }
 
-function compareMoves(sentences: readonly Sentence[]): string[] {
-  return sentences.map((says, index) => says(index === 0 ? 'The best move' : 'It'));
-}
-
-interface LessonText {
-  readonly title: string;
-  /** What the good moves have in common. */
-  readonly fact: string;
+interface Reason extends Contrast {
   readonly hint: string;
 }
 
-const LESSON_TEXT: Record<Lesson, LessonText> = {
+const LESSON_TEXT: Record<Lesson, Reason> = {
   hit: {
-    title: 'Hit when it counts.',
-    fact: 'Every good move here hits a computer checker and sends it all the way back.',
+    played: 'Misses a chance to hit.',
+    best: 'Hits a checker, so it has to start over.',
     hint: 'You can hit a checker here.',
   },
   'hold fire': {
-    title: 'You don’t have to hit.',
-    fact: 'You could hit here, but every good move does something else.',
+    played: 'Hits, but it isn’t worth it here.',
+    best: 'Does something better than hitting.',
     hint: 'Hitting isn’t the best idea here.',
   },
   'pair up': {
-    title: 'Make a pair.',
-    fact: 'Every good move here makes a new pair near your home, where the computer can’t land.',
+    played: 'Misses a pair near your home.',
+    best: 'Makes a safe pair near your home.',
     hint: 'You can make a new pair near your home.',
   },
   'stay safe': {
-    title: 'Stay safe.',
-    fact: 'Every good move here leaves no checker alone where it could be hit.',
+    played: 'Leaves a checker where it can be hit.',
+    best: 'Leaves no checker where it can be hit.',
     hint: 'You can move without leaving a checker alone.',
   },
   'be bold': {
-    title: 'Take the risk.',
-    fact: 'You could play it safe here, but every good move leaves a checker alone.',
+    played: 'Too careful. A risk pays off here.',
+    best: 'Takes a risk that pays off.',
     hint: 'Playing it safe isn’t the best idea here.',
   },
   run: {
-    title: 'Get out.',
-    fact: 'Every good move here gets a checker out of the computer’s home.',
+    played: 'Stays in the computer’s home too long.',
+    best: 'Gets out of the computer’s home.',
     hint: 'Look at your checkers in the computer’s home.',
   },
   wait: {
-    title: 'Stay put.',
-    fact: 'You could leave the computer’s home here, but every good move waits.',
+    played: 'Leaves the computer’s home too early.',
+    best: 'Waits in the computer’s home.',
     hint: 'Your checkers in the computer’s home can wait.',
   },
   'take off': {
-    title: 'Take checkers off.',
-    fact: 'Every good move here takes at least one off.',
+    played: 'Misses a chance to take a checker off.',
+    best: 'Takes a checker off.',
     hint: 'You can take a checker off.',
   },
   'come home': {
-    title: 'Bring them home.',
-    fact: 'Every good move here brings a checker into your home.',
+    played: 'Misses a chance to bring a checker home.',
+    best: 'Brings a checker home.',
     hint: 'You can bring a checker home.',
   },
 };
+
+/** The best move leaves me easier to hit, and nothing on the board shows what for. */
+const BOLDER: Contrast = { played: 'Safer, but it gives up too much.', best: 'Easier to hit, but worth the risk.' };
 
 /**
  * Points at what the best move does, without giving the move away. It is the
@@ -128,31 +113,11 @@ export function hintFor(graded: GradedPlay): string {
     : 'Try a different checker.';
 }
 
-/** A sentence, given its subject. */
-type Sentence = (subject: string) => string;
-
-/** Something that the best move does and mine doesn't. */
-interface Reason {
-  readonly applies: boolean;
-  /** Whether it is about the checkers marked "!". */
-  readonly isRisk?: boolean;
-  readonly says: Sentence;
-  readonly hint: string;
-}
-
 interface BoardComparison {
   readonly best: Outcome;
   readonly mine: Outcome;
   /** Whether the sides still have to pass each other after my move or the best one. */
   readonly hasContact: boolean;
-}
-
-function describeBoards(comparison: BoardComparison): Sentence[] {
-  const reason = findReason(comparison);
-  return [
-    ...(reason ? [reason.says] : []),
-    ...(isRiskier(comparison) ? [(it: string) => `${it} is easier to hit, at the checkers marked !, but worth the risk here.`] : []),
-  ];
 }
 
 function isRiskier({ best, mine }: BoardComparison): boolean {
@@ -161,48 +126,60 @@ function isRiskier({ best, mine }: BoardComparison): boolean {
 
 /** The first thing in this list that the best move does better. */
 function findReason({ best, mine, hasContact }: BoardComparison): Reason | undefined {
-  const reasons: readonly Reason[] = [
+  const reasons: readonly (Reason & { readonly applies: boolean })[] = [
+    { applies: best.hits > mine.hits && mine.hits === 0, ...LESSON_TEXT.hit },
     {
       applies: best.hits > mine.hits,
-      says: (it) => `${it} hits a computer checker, which has to start all over.`,
-      hint: mine.hits > 0 ? 'You can hit more than one checker.' : 'You can hit a checker here.',
+      played: 'Could hit one more checker.',
+      best: 'Hits one more checker.',
+      hint: 'You can hit more than one checker.',
     },
     {
       applies: mine.risk - best.risk >= config.feedback.explainMinRisk,
-      isRisk: true,
-      says: (it) =>
-        best.risk === 0
-          ? `${it} is safe from hits. After yours, the computer can hit a checker marked ! on ${percent(mine.risk)} of its rolls.`
-          : `${it} is safer: the computer can hit a checker marked ! on ${percent(best.risk)} of its rolls, not ${percent(mine.risk)}.`,
+      played: `The computer can hit you on ${nameShare(mine.risk)}.`,
+      best: best.risk === 0 ? 'The computer can’t hit you.' : 'The computer can hit you less often.',
       hint: 'You can leave your checkers safer than that.',
     },
     {
       applies: best.off > mine.off,
-      says: (it) => `${it} takes more of your checkers off.`,
+      played: 'Takes fewer checkers off.',
+      best: 'Takes more checkers off.',
       hint: 'You can take more checkers off.',
     },
     {
       applies: hasContact && best.wall > mine.wall && best.wall >= config.feedback.explainMinWall,
-      says: (it) => `${it} builds a longer wall of pairs, and the computer can’t land on pairs.`,
+      played: 'Leaves your wall of pairs shorter.',
+      best: 'Builds a longer wall of pairs.',
       hint: 'You can build a longer wall of pairs.',
     },
     {
       applies: hasContact && best.homePairs > mine.homePairs,
-      says: (it) => `${it} guards one more spot near your home with a pair, where the computer can’t land.`,
+      played: 'Has fewer safe pairs near your home.',
+      best: 'Has more safe pairs near your home.',
       hint: 'You can guard one more spot near your home with a pair.',
     },
     {
       applies: hasContact && best.farBack < mine.farBack,
-      says: (it) => `${it} gets a checker out of the computer’s home, before it’s trapped there.`,
+      played: 'Leaves more behind in the computer’s home.',
+      best: 'Gets out of the computer’s home.',
       hint: 'Look at your checkers in the computer’s home.',
     },
     {
       applies: !hasContact && best.outside < mine.outside,
-      says: (it) => `${it} brings more checkers home.`,
+      played: 'Brings fewer checkers home.',
+      best: 'Brings more checkers home.',
       hint: 'You can bring more checkers home.',
     },
   ];
   return reasons.find(({ applies }) => applies);
+}
+
+/** Words for a share of the computer's rolls. The exact share is among the numbers. */
+function nameShare(chance: number): string {
+  if (chance >= 0.85) return 'almost every roll';
+  if (chance >= 0.6) return 'most rolls';
+  if (chance >= 0.4) return 'about half its rolls';
+  return chance >= 0.2 ? 'some rolls' : 'a few rolls';
 }
 
 /** What can be seen on the board after a play. */
@@ -210,8 +187,6 @@ interface Outcome {
   readonly hits: number;
   /** How likely the computer is to be able to hit with its next roll. */
   readonly risk: number;
-  /** The points where it could hit. */
-  readonly atRisk: () => readonly number[];
   readonly off: number;
   /** The most pairs in a row with a computer checker still behind them. */
   readonly wall: number;
@@ -241,7 +216,6 @@ function outcomeOf(before: Board, after: Board, side: Side): Outcome {
   return {
     hits: after.count(opponent, BAR) - before.count(opponent, BAR),
     risk: hitChance(after, opponent),
-    atRisk: () => pointsAtRisk(after, side),
     off: after.count(side, OFF),
     wall: longestWall(after, side),
     homePairs: points.filter((point) => point <= HOME_TOP && after.holds(side, point)).length,
@@ -261,38 +235,15 @@ function longestWall(board: Board, side: Side): number {
   return longest;
 }
 
-interface Difference {
-  readonly text: string;
-  readonly isGain: boolean;
-  readonly size: number;
-}
-
-/** The biggest gain in the engine's numbers, and what it costs if that is the next biggest change. */
-function describeOutlook(best: Evaluation, played: Evaluation): Sentence {
-  const differences = [
-    difference(best.win - played.win, 'wins # more', 'wins # fewer'),
-    difference(best.winGammon - played.winGammon, 'gets # more double wins', 'gets # fewer double wins'),
-    difference(played.loseGammon - best.loseGammon, 'avoids # double losses', 'takes # more double losses'),
-    difference(best.winBackgammon - played.winBackgammon, 'gets # more triple wins', 'gets # fewer triple wins'),
-    difference(played.loseBackgammon - best.loseBackgammon, 'avoids # triple losses', 'takes # more triple losses'),
-  ]
-    .filter(({ size }) => size >= config.feedback.explainMinChange)
-    .sort((a, b) => b.size - a.size);
-  const gain = differences.find(({ isGain }) => isGain);
-  if (!gain) return (it) => `${it} works out a little better overall.`;
-  const second = differences.find((each) => each !== gain);
-  const cost = second && !second.isGain ? `, but ${second.text}` : '';
-  return (it) => `In 100 games, ${it.toLowerCase()} ${gain.text}${cost}.`;
-}
-
-/** Words a change in a chance as a number of games out of 100, which replaces the "#". */
-function difference(change: number, gain: string, cost: string): Difference {
-  const size = Math.round(Math.abs(change) * 1000) / 1000;
-  const games = Math.round(size * 100);
-  const text = (change > 0 ? gain : cost).replace('#', String(games));
-  return { text: games === 1 ? text.replace(/(win|loss)(e?s)$/, '$1') : text, isGain: change > 0, size };
-}
-
-function percent(chance: number): string {
-  return `${Math.round(chance * 100)}%`;
+/** What the engine's numbers say, when the boards show no reason: the biggest gain of the best move. */
+function compareOutlooks({ best: { evaluation: best }, played: { evaluation: played } }: GradedPlay): Contrast {
+  const gains = [
+    { gain: best.win - played.win, played: 'Wins less often.', best: 'Wins more often.' },
+    { gain: best.winGammon - played.winGammon, played: 'Wins double less often.', best: 'Wins double more often.' },
+    { gain: played.loseGammon - best.loseGammon, played: 'Loses double more often.', best: 'Loses double less often.' },
+    { gain: best.winBackgammon - played.winBackgammon, played: 'Wins triple less often.', best: 'Wins triple more often.' },
+    { gain: played.loseBackgammon - best.loseBackgammon, played: 'Loses triple more often.', best: 'Loses triple less often.' },
+  ].filter(({ gain }) => gain >= config.feedback.explainMinChange);
+  const [biggest] = gains.sort((a, b) => b.gain - a.gain);
+  return biggest ?? { played: 'Works out a little worse.', best: 'Works out a little better.' };
 }
