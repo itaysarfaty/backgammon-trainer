@@ -33,6 +33,7 @@ Smaller choices made while building version 1, with the reasons.
 - Each place where a checker can go shows the dice that the move takes. A single die has a ring and a shaded column. Several dice have neither. When all places looked alike, a move with both dice couldn't be told from one with a single die.
 - A double shows two dice. Each stands for two moves and fades in two steps.
 - The board in my turn shows only how things are now. "Show its move" plays the computer's last turn again, and then leaves it marked in gold until I go back. Marks that stayed on the board by themselves were confusing. The link goes away once I move a checker.
+- The switch between my move and the best one is below the board, where a thumb reaches it. The sentence above the board has the color of the arrows, so it's still clear which move it is about.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
 - That board is the one after the move, so a hit checker is gone from its place. Before, each view mixed the start and the end.
 - Both views show the whole turn, in one color. With arrows only for the part that differs, the best move looked unfinished.
