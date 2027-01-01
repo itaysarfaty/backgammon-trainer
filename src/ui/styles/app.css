@@ -455,6 +455,28 @@ summary::after {
   text-underline-offset: 4px;
 }
 
+/* A button that is part of a sentence. Its tap area reaches past the line. */
+.in-text {
+  position: relative;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.in-text::before {
+  content: '';
+  position: absolute;
+  inset: -12px -10px;
+}
+
 .update {
   display: flex;
   align-items: center;

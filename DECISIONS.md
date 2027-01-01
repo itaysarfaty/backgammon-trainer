@@ -31,7 +31,7 @@ Smaller choices made while building version 1, with the reasons.
 - The computer's turn is shown in steps: its roll, then each checker sliding to its place. A hit is named and rests longer. The times are in `config.ts`.
 - Hit checkers wait near the middle of the bar, mine above the word "hit" and the computer's below it, each beside the quarter where they come back in. At the edge of the bar they looked like any other stack.
 - A double shows two dice. Each stands for two moves and fades in two steps.
-- Gold marks the computer's last move and any checker of mine that it hit.
+- The board in my turn shows only how things are now. "Show its move" plays the computer's last turn again, and then leaves it marked in gold until I go back. Marks that stayed on the board by themselves were confusing. The link goes away once I move a checker.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
 - Arrows are straight, one for each checker from where it starts to where it ends, with no stops. The start is a faded outline and the end a solid checker.
 - Nothing outside "See the numbers" uses backgammon terms, notation or points. Moves are shown with arrows, a lost position costs games out of 100, a gammon is a "double win", and progress is the share of good moves.

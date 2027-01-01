@@ -9,7 +9,6 @@ import { useStore } from '../hooks/use-store';
 import { useTurn } from '../hooks/use-turn';
 import { useServices } from '../services';
 import { BoardScene } from './BoardScene';
-import { NO_TRAIL, type Trail } from './trail';
 
 interface TurnInputProps {
   /** Give the component a key from the position, so that each turn starts fresh. */
@@ -19,14 +18,15 @@ interface TurnInputProps {
   /** Whether the title says something that even a checker on the bar must not hide. */
   readonly isTitleVital?: boolean;
   readonly note: ReactNode;
-  readonly trail?: Trail | undefined;
+  /** Follows the note until I move a checker, because it may leave this screen. */
+  readonly noteAction?: ReactNode;
   /** Keeps an update from restarting the app here, because what this screen says isn't saved. */
   readonly keepsOpen?: boolean;
   readonly onConfirm: (play: Play) => void;
 }
 
 /** The board and controls for choosing a play. It gives no hints, and shows only buttons that work now. */
-export function TurnInput({ position, title, isTitleVital = false, note, trail = NO_TRAIL, keepsOpen = false, onConfirm }: TurnInputProps) {
+export function TurnInput({ position, title, isTitleVital = false, note, noteAction, keepsOpen = false, onConfirm }: TurnInputProps) {
   const { turn, sources, selected, destinations, isBlocked, move, tap, pick, drop, moveTo, undo } = useTurn(position);
   const { preferences } = useServices();
   const { markMovable } = useStore(preferences.current);
@@ -50,12 +50,15 @@ export function TurnInput({ position, title, isTitleVital = false, note, trail =
   return (
     <BoardScene
       title={prompt()}
-      note={note}
+      note={
+        <>
+          {note} {!hasMoved && noteAction}
+        </>
+      }
       board={turn.board}
       roll={{ dice: position.dice, isMine: true, remaining: turn.remainingDice, isThrown: true }}
       choices={{ sources, selected, destinations, onTap: tap, onPick: pick, onDrop: drop, markSources: markMovable }}
       {...(move && { move })}
-      trail={hasMoved ? NO_TRAIL : trail}
       actions={
         <>
           {hasMoved && (
