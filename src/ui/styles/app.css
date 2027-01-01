@@ -719,6 +719,10 @@ nav button[aria-current]::before {
   background: linear-gradient(to right, var(--bad) 50%, var(--good) 50%);
 }
 
+.shared-note {
+  margin: 0.125rem var(--cell) 0.375rem;
+}
+
 /* My move or the best move, on the same board. */
 .switch {
   display: flex;

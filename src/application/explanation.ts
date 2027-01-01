@@ -1,6 +1,6 @@
 import { config } from '../config';
 import { BAR, type Board, HOME_TOP, OFF, opposite, type Step } from '../domain/board';
-import { hitChance } from '../domain/hit-chance';
+import { hitChance, pointsAtRisk } from '../domain/hit-chance';
 import type { Lesson } from '../domain/lesson';
 import { checkerMoves, Play } from '../domain/play';
 import { Position } from '../domain/position';
@@ -14,6 +14,8 @@ export interface Explanation {
   /** The rule to take away, when the position teaches one and my move followed it or should have. */
   readonly lesson: string | null;
   readonly reason: string;
+  /** My points to mark on the board after each move, when the reason speaks of checkers marked "!". */
+  readonly atRisk: { readonly played: readonly number[]; readonly best: readonly number[] };
 }
 
 /**
@@ -26,6 +28,8 @@ export function explain(graded: GradedPlay): Explanation {
   const { played, best, loss } = graded;
   const lesson = learnedLesson(graded);
   const text = lesson && LESSON_TEXT[lesson];
+  const comparison = compareBoards(graded);
+  const speaksOfRisk = loss > 0 && !text && (findReason(comparison)?.isRisk === true || isRiskier(comparison));
   return {
     lesson: text?.title ?? null,
     reason: [
@@ -34,10 +38,13 @@ export function explain(graded: GradedPlay): Explanation {
       ...(loss === 0
         ? []
         : compareMoves([
-            ...(text ? [] : describeBoards(compareBoards(graded))),
+            ...(text ? [] : describeBoards(comparison)),
             describeOutlook(best.evaluation, played.evaluation),
           ])),
     ].join(' '),
+    atRisk: speaksOfRisk
+      ? { played: comparison.mine.atRisk(), best: comparison.best.atRisk() }
+      : { played: [], best: [] },
   };
 }
 
@@ -127,6 +134,8 @@ type Sentence = (subject: string) => string;
 /** Something that the best move does and mine doesn't. */
 interface Reason {
   readonly applies: boolean;
+  /** Whether it is about the checkers marked "!". */
+  readonly isRisk?: boolean;
   readonly says: Sentence;
   readonly hint: string;
 }
@@ -142,7 +151,7 @@ function describeBoards(comparison: BoardComparison): Sentence[] {
   const reason = findReason(comparison);
   return [
     ...(reason ? [reason.says] : []),
-    ...(isRiskier(comparison) ? [(it: string) => `${it} is easier to hit, but worth the risk here.`] : []),
+    ...(isRiskier(comparison) ? [(it: string) => `${it} is easier to hit, at the checkers marked !, but worth the risk here.`] : []),
   ];
 }
 
@@ -160,10 +169,11 @@ function findReason({ best, mine, hasContact }: BoardComparison): Reason | undef
     },
     {
       applies: mine.risk - best.risk >= config.feedback.explainMinRisk,
+      isRisk: true,
       says: (it) =>
         best.risk === 0
-          ? `${it} is safe from hits. After yours, the computer can hit you on ${percent(mine.risk)} of its rolls.`
-          : `${it} is safer: the computer can hit you on ${percent(best.risk)} of its rolls, not ${percent(mine.risk)}.`,
+          ? `${it} is safe from hits. After yours, the computer can hit a checker marked ! on ${percent(mine.risk)} of its rolls.`
+          : `${it} is safer: the computer can hit a checker marked ! on ${percent(best.risk)} of its rolls, not ${percent(mine.risk)}.`,
       hint: 'You can leave your checkers safer than that.',
     },
     {
@@ -200,6 +210,8 @@ interface Outcome {
   readonly hits: number;
   /** How likely the computer is to be able to hit with its next roll. */
   readonly risk: number;
+  /** The points where it could hit. */
+  readonly atRisk: () => readonly number[];
   readonly off: number;
   /** The most pairs in a row with a computer checker still behind them. */
   readonly wall: number;
@@ -229,6 +241,7 @@ function outcomeOf(before: Board, after: Board, side: Side): Outcome {
   return {
     hits: after.count(opponent, BAR) - before.count(opponent, BAR),
     risk: hitChance(after, opponent),
+    atRisk: () => pointsAtRisk(after, side),
     off: after.count(side, OFF),
     wall: longestWall(after, side),
     homePairs: points.filter((point) => point <= HOME_TOP && after.holds(side, point)).length,
