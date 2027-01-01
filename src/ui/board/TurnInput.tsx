@@ -16,6 +16,8 @@ interface TurnInputProps {
   readonly position: Position;
   /** The headline before the first tap. */
   readonly title: string;
+  /** Whether the title says something that even a checker on the bar must not hide. */
+  readonly isTitleVital?: boolean;
   readonly note: ReactNode;
   readonly trail?: Trail | undefined;
   /** Keeps an update from restarting the app here, because what this screen says isn't saved. */
@@ -24,7 +26,7 @@ interface TurnInputProps {
 }
 
 /** The board and controls for choosing a play. It gives no hints, and shows only buttons that work now. */
-export function TurnInput({ position, title, note, trail = NO_TRAIL, keepsOpen = false, onConfirm }: TurnInputProps) {
+export function TurnInput({ position, title, isTitleVital = false, note, trail = NO_TRAIL, keepsOpen = false, onConfirm }: TurnInputProps) {
   const { turn, sources, selected, destinations, isBlocked, move, tap, pick, drop, moveTo, undo } = useTurn(position);
   const { preferences } = useServices();
   const { markMovable } = useStore(preferences.current);
@@ -40,7 +42,7 @@ export function TurnInput({ position, title, note, trail = NO_TRAIL, keepsOpen =
     if (selected !== null) return 'Tap where it goes';
     const isOnBar = turn.board.count(MY_SIDE, BAR) > 0;
     if (isBlocked) return isOnBar ? 'Bring back your hit checker first' : 'That checker can’t move';
-    if (isOnBar) return 'Tap your checker that was hit';
+    if (isOnBar && (hasMoved || !isTitleVital)) return 'Tap your checker that was hit';
     if (!hasMoved) return title;
     return position.dice.isDouble ? `Next checker, ${count(turn.remainingDice.length, 'move')} left` : 'Tap your next checker';
   };

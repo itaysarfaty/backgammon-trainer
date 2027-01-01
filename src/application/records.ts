@@ -84,7 +84,8 @@ const drillCard = z
     id,
     position,
     theme,
-    source: z.enum(['mistake', 'opening', 'variation']),
+    lesson,
+    source: z.enum(['mistake', 'opening', 'variation', 'starter']),
     /** The index into the repetition intervals, and the next day. Null until the position has been missed. */
     schedule: z.object({ stage: whole, dueDay: whole }).readonly().nullable(),
     lastSeenDay: whole.nullable(),

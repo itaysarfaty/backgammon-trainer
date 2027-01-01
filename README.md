@@ -8,7 +8,7 @@ Everything runs in the browser, including the engine. There is no server and no 
 
 - **Play** full games. The app interrupts only when a move loses 0.10 points or more.
 - **Review** the three costliest mistakes of each game, with both plays on the board and, where there is one, the lesson to take away.
-- **Drill** ten positions a day: your own mistakes, variations of them, and opening rolls. Mistakes you have fixed come back on a new board. A wrong answer gets a hint and a second try.
+- **Drill** ten positions a day: your own mistakes, variations of them, opening rolls, and a built-in set from the middle of the game. Mistakes you have fixed come back on a new board. A wrong answer gets a hint and a second try.
 - **Progress** shows the average equity you lose per decision, overall and by theme.
 
 ## Use it on a phone
@@ -27,6 +27,7 @@ npm run preview      # serve the production build
 npm run lint
 npm run typecheck
 npm test             # unit tests, with the real engine and 500 simulated games
+node scripts/make-starter-set.mjs   # make the built-in drill positions again, about 20 minutes
 npm run test:e2e     # offline test of the production build; run the build first
 ```
 

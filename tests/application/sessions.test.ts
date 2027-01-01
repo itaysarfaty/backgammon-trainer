@@ -5,6 +5,7 @@ import { DrillScheduler } from '../../src/application/drill-scheduler';
 import { DrillSession, summarizeDrill } from '../../src/application/drill-session';
 import { countHits, GameSession, type GameState } from '../../src/application/game-session';
 import { MistakeAnalyzer } from '../../src/application/mistake-analyzer';
+import { loadStarterSet } from '../../src/application/starter-set';
 import { VariationGenerator } from '../../src/application/variation-generator';
 import { config } from '../../src/config';
 import { Board } from '../../src/domain/board';
@@ -38,7 +39,7 @@ function createSessions(seed = 1) {
   const classifier = new ThemeClassifier();
   const random = new SeededRandom(seed);
   const analyzer = new MistakeAnalyzer(engine, classifier);
-  const scheduler = new DrillScheduler(classifier, random);
+  const scheduler = new DrillScheduler(classifier, random, loadStarterSet());
   const variations = new VariationGenerator(engine, classifier, random);
   const newId = () => `game-${seed}`;
   const wait = () => Promise.resolve();
@@ -276,8 +277,9 @@ describe('the daily drill', () => {
 });
 
 describe('a position that I got right before', () => {
-  const fixed: DrillCard[] = ([[6, 4], [5, 2]] as [number, number][]).map((dice) => {
-    const position = whiteToPlay({ 20: 2, 13: 4, 8: 3, 6: 6 }, { 13: 3, 8: 3, 6: 5, 4: 2, 3: 2 }, dice);
+  const withRoll = (...dice: [number, number]) =>
+    whiteToPlay({ 20: 2, 13: 4, 8: 3, 6: 6 }, { 13: 3, 8: 3, 6: 5, 4: 2, 3: 2 }, dice);
+  const fixed: DrillCard[] = [withRoll(6, 4), withRoll(5, 2)].map((position) => {
     return {
       id: position.key,
       position: position.toData(),
@@ -291,6 +293,9 @@ describe('a position that I got right before', () => {
   /** Opens a drill with the two cards above, after it has looked for new boards. */
   async function openWithFixed() {
     await storage.replaceAll({ ...(await storage.readAll()), cards: fixed });
+    vi.spyOn(VariationGenerator.prototype, 'generate')
+      .mockResolvedValueOnce(withRoll(6, 2))
+      .mockResolvedValueOnce(withRoll(4, 3));
     const { drill, backup } = createSessions();
     await drill.open();
     await expect
