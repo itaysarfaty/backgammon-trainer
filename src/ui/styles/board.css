@@ -1,29 +1,26 @@
 /* The board, checkers and dice. Everything that isn't a checker stays pale. */
 :root {
-  --board-bar: #ece6d9;
-  --triangle-odd: #e9e2d3;
-  --triangle-even: #d6ccb9;
-  --checker-light: #fffdf8;
-  --checker-dark: #1b1915;
-  --checker-edge: #1b1915;
+  --triangle-odd: light-dark(#e9e2d3, #2a2723);
+  --triangle-even: light-dark(#d6ccb9, #3d3831);
+  --checker-light: light-dark(#fffdf8, #e9e5de);
+  --checker-dark: light-dark(#1b1915, #4d463d);
+  --checker-edge: light-dark(#1b1915, #a39c91);
   --arrow: var(--fg);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --board-bar: #24211d;
-    --triangle-odd: #2a2723;
-    --triangle-even: #3d3831;
-    --checker-light: #e9e5de;
-    --checker-dark: #4d463d;
-    --checker-edge: #a39c91;
-  }
+/* It takes what is left of the screen. The drawing makes itself as tall, and shrinks when there is little. */
+.board-space {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 240px;
+  margin: 0 4px;
 }
 
 .board {
-  display: block;
+  position: absolute;
+  inset: 0;
   width: 100%;
-  max-height: 60vh;
+  height: 100%;
   user-select: none;
   -webkit-user-select: none;
   touch-action: manipulation;
@@ -35,13 +32,15 @@
   touch-action: none;
 }
 
-/* Leaves room for the reason and the buttons, so that a mistake fits on one screen. */
-.comparison .board {
-  max-height: max(220px, calc(100dvh - 21.625rem - var(--top) - var(--bottom)));
+/* With the numbers open the screen scrolls anyway, so the board keeps its full width. */
+.comparison:has(details[open]) .board-space {
+  min-height: min(94vw, 30rem);
 }
 
-.drill-progress ~ .comparison .board {
-  max-height: max(220px, calc(100dvh - 21.625rem - var(--drill-bar) - var(--top) - var(--bottom)));
+.comparison > [class^='shows-'] {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
 }
 
 .board-surface {
@@ -49,7 +48,7 @@
 }
 
 .board-bar {
-  fill: var(--board-bar);
+  fill: var(--tint);
 }
 
 .triangle.odd {
@@ -297,14 +296,9 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  min-height: var(--row);
+  min-height: var(--player-height);
   margin: 0;
   padding: 0 var(--cell);
-  border-top: var(--hairline) solid var(--line);
-}
-
-.player:has(+ .board) {
-  border-bottom: var(--hairline) solid var(--line);
 }
 
 .player strong {

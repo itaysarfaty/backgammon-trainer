@@ -7,17 +7,15 @@ import { SlidingCheckers } from './SlidingCheckers';
 import { DiceOnBoard, type Roll } from './Dice';
 import {
   barSpot,
+  type BoardLayout,
   CHECKER_RADIUS,
-  checkerY,
   COLUMN,
-  HALF_HEIGHT,
-  HEIGHT,
   LABEL_HEIGHT,
-  MAX_STACK,
   type Spot,
   spotOf,
   WIDTH,
 } from './geometry';
+import { LayoutContext, useBoardLayout, useFillingLayout } from './layout-context';
 import { NO_TRAIL, type Trail } from './trail';
 import { type BoardInput, useDrag } from './use-drag';
 
@@ -48,23 +46,28 @@ const SELECTED_DOT = 8;
 
 const POINTS = Array.from({ length: 24 }, (_, index) => index + 1);
 
-/** Draws a board from my side. */
+/** Draws a board from my side, as large as the space it is in. */
 export function BoardView({ board, label, roll, choices, trail = NO_TRAIL, move, children }: BoardViewProps) {
-  const { held, handlers } = useDrag(board, choices);
+  const { layout, ref } = useFillingLayout();
+  const { held, handlers } = useDrag(board, choices, layout);
   const arriving = move && arrivalsOf(move);
   return (
-    <svg className={choices ? 'board is-playable' : 'board'} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="group" aria-label={label} {...handlers}>
-      <rect className="board-surface" width={WIDTH} height={HEIGHT} />
-      <rect className="board-bar" x={6 * COLUMN} width={COLUMN} height={HEIGHT} />
-      {[...POINTS, BAR].map((point) => (
-        <PointView key={point} board={board} point={point} choices={choices} trail={trail} arriving={arriving} isHeld={held !== null} />
-      ))}
-      <CheckerStack side={ENGINE_SIDE} count={board.count(ENGINE_SIDE, BAR) - (arriving?.theirsHit ?? 0)} spot={barSpot(false)} ringed={0} />
-      {roll && <DiceOnBoard {...roll} />}
-      {move && <SlidingCheckers move={move} />}
-      {children}
-      {held && <circle className="checker white is-held" cx={held.x} cy={held.y} r={CHECKER_RADIUS + 2} />}
-    </svg>
+    <LayoutContext value={layout}>
+      <div className="board-space" ref={ref}>
+        <svg className={choices ? 'board is-playable' : 'board'} viewBox={`0 0 ${WIDTH} ${layout.height}`} role="group" aria-label={label} {...handlers}>
+          <rect className="board-surface" width={WIDTH} height={layout.height} />
+          <rect className="board-bar" x={6 * COLUMN} width={COLUMN} height={layout.height} />
+          {[...POINTS, BAR].map((point) => (
+            <PointView key={point} board={board} point={point} choices={choices} trail={trail} arriving={arriving} isHeld={held !== null} />
+          ))}
+          <CheckerStack side={ENGINE_SIDE} count={board.count(ENGINE_SIDE, BAR) - (arriving?.theirsHit ?? 0)} spot={barSpot(false)} ringed={0} />
+          {roll && <DiceOnBoard {...roll} />}
+          {move && <SlidingCheckers move={move} />}
+          {children}
+          {held && <circle className="checker white is-held" cx={held.x} cy={held.y} r={CHECKER_RADIUS + 2} />}
+        </svg>
+      </div>
+    </LayoutContext>
   );
 }
 
@@ -101,6 +104,7 @@ interface PointViewProps {
 }
 
 function PointView({ board, point, choices, trail, arriving, isHeld }: PointViewProps) {
+  const layout = useBoardLayout();
   const isBar = point === BAR;
   const spot = isBar ? barSpot(true) : spotOf(point);
   const mine = board.count(MY_SIDE, point);
@@ -118,7 +122,7 @@ function PointView({ board, point, choices, trail, arriving, isHeld }: PointView
   const isOffered = isSelected || (isSource && choices?.selected === null && choices.markSources);
   const wasHit = isBar && trail.hits > 0;
   const landed = trail.landed.filter((each) => each === point).length;
-  const hasLeft = !isBar && trail.left.includes(point) && theirs < MAX_STACK;
+  const hasLeft = !isBar && trail.left.includes(point) && theirs < layout.maxStack;
   return (
     <g
       className={['point', isOffered && 'is-offered', isSelected && 'is-selected', isDestination && 'is-destination', wasHit && 'was-hit']
@@ -135,16 +139,16 @@ function PointView({ board, point, choices, trail, arriving, isHeld }: PointView
         choices?.onTap(point);
       }}
     >
-      {!isBar && <path className={point % 2 ? 'triangle odd' : 'triangle even'} d={trianglePath(spot)} />}
+      {!isBar && <path className={point % 2 ? 'triangle odd' : 'triangle even'} d={trianglePath(layout, spot)} />}
       <rect
         className="point-area"
         x={spot.x - COLUMN / 2}
-        y={spot.isTop ? 0 : HEIGHT / 2}
+        y={spot.isTop ? 0 : layout.middle}
         width={COLUMN}
-        height={HEIGHT / 2}
+        height={layout.middle}
       />
       {!isBar && (
-        <text className="point-number" x={spot.x} y={spot.isTop ? 12 : HEIGHT - 4}>
+        <text className="point-number" x={spot.x} y={spot.isTop ? 12 : layout.height - 4}>
           {point}
         </text>
       )}
@@ -156,8 +160,8 @@ function PointView({ board, point, choices, trail, arriving, isHeld }: PointView
         dot={!isOffered || isHeld ? 0 : isSelected ? SELECTED_DOT : OFFERED_DOT}
       />
       <CheckerStack side={ENGINE_SIDE} count={theirsShown} spot={spot} ringed={landed} />
-      {hasLeft && <circle className="left-behind" {...checkerCircle(spot, theirs)} />}
-      {isDestination && <circle className="landing" {...checkerCircle(spot, mine + (theirs === 1 ? 0 : theirs))} />}
+      {hasLeft && <circle className="left-behind" {...checkerCircle(layout, spot, theirs)} />}
+      {isDestination && <circle className="landing" {...checkerCircle(layout, spot, mine + (theirs === 1 ? 0 : theirs))} />}
     </g>
   );
 }
@@ -173,19 +177,20 @@ interface CheckerStackProps {
 }
 
 function CheckerStack({ side, count, spot, ringed, dot = 0 }: CheckerStackProps) {
-  const shown = Math.min(count, MAX_STACK);
+  const layout = useBoardLayout();
+  const shown = Math.min(count, layout.maxStack);
   return (
     <>
       {Array.from({ length: shown }, (_, index) => (
         <circle
           key={index}
           className={`checker ${side}${index >= shown - ringed ? ' is-ringed' : ''}`}
-          {...checkerCircle(spot, index)}
+          {...checkerCircle(layout, spot, index)}
         />
       ))}
-      {dot > 0 && shown > 0 && <circle className="pick" {...checkerCircle(spot, shown - 1)} r={dot} />}
-      {count > MAX_STACK && (
-        <text className={`checker-count ${side}`} x={spot.x} y={checkerY(spot.isTop, MAX_STACK - 1) + 5}>
+      {dot > 0 && shown > 0 && <circle className="pick" {...checkerCircle(layout, spot, shown - 1)} r={dot} />}
+      {count > layout.maxStack && (
+        <text className={`checker-count ${side}`} x={spot.x} y={layout.checkerY(spot.isTop, layout.maxStack - 1) + 5}>
           {count}
         </text>
       )}
@@ -193,13 +198,13 @@ function CheckerStack({ side, count, spot, ringed, dot = 0 }: CheckerStackProps)
   );
 }
 
-function checkerCircle(spot: Spot, index: number) {
-  return { cx: spot.x, cy: checkerY(spot.isTop, index), r: CHECKER_RADIUS - 1.5 };
+function checkerCircle(layout: BoardLayout, spot: Spot, index: number) {
+  return { cx: spot.x, cy: layout.checkerY(spot.isTop, index), r: CHECKER_RADIUS - 1.5 };
 }
 
-function trianglePath({ x, isTop }: Spot): string {
-  const base = isTop ? LABEL_HEIGHT : HEIGHT - LABEL_HEIGHT;
-  const tip = isTop ? base + HALF_HEIGHT - 24 : base - HALF_HEIGHT + 24;
+function trianglePath({ height, middle }: BoardLayout, { x, isTop }: Spot): string {
+  const base = isTop ? LABEL_HEIGHT : height - LABEL_HEIGHT;
+  const tip = isTop ? middle - 24 : middle + 24;
   return `M ${x - COLUMN / 2 + 1} ${base} L ${x + COLUMN / 2 - 1} ${base} L ${x} ${tip} Z`;
 }
 

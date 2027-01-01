@@ -1,13 +1,16 @@
 import { BAR, OFF } from '../../domain/board';
 
-/** The board's drawing, in SVG units. I move from the top right around to the bottom right. */
+/** The board's drawing, in SVG units. Its height follows the screen. I move from the top right around to the bottom right. */
 export const COLUMN = 30;
 export const CHECKER_RADIUS = 14;
 export const LABEL_HEIGHT = 16;
-export const HALF_HEIGHT = 166;
 export const WIDTH = COLUMN * 13;
-export const HEIGHT = 2 * (HALF_HEIGHT + LABEL_HEIGHT);
-export const MAX_STACK = 5;
+
+const MIN_HEIGHT = 364;
+/** A taller board would only move the two sides apart. */
+const MAX_HEIGHT = 520;
+/** Kept free of stacks on each side of the middle, for the dice. */
+const MIDDLE = 20;
 
 const BAR_COLUMN = 6;
 
@@ -29,20 +32,38 @@ export function barSpot(isMine: boolean): Spot {
   return { x: (BAR_COLUMN + 0.5) * COLUMN, isTop: !isMine };
 }
 
-/** The point drawn here, or null beside the board and at the computer's end of the bar. */
-export function pointAt({ x, y }: { readonly x: number; readonly y: number }): number | null {
-  if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) return null;
-  const column = Math.floor(x / COLUMN);
-  const isTop = y < HEIGHT / 2;
-  if (column === BAR_COLUMN) return isTop ? null : BAR;
-  const fromLeft = column > BAR_COLUMN ? column - 1 : column;
-  return isTop ? 13 + fromLeft : 12 - fromLeft;
-}
+/** Everything that depends on how tall the board is. */
+export class BoardLayout {
+  readonly middle: number;
+  /** How many checkers of a stack are drawn. The rest are a number. */
+  readonly maxStack: number;
 
-/** The height of the nth checker of a stack, counted from the edge. */
-export function checkerY(isTop: boolean, index: number): number {
-  const fromEdge = LABEL_HEIGHT + CHECKER_RADIUS + 1 + Math.min(index, MAX_STACK - 1) * CHECKER_RADIUS * 2;
-  return isTop ? fromEdge : HEIGHT - fromEdge;
+  constructor(readonly height: number) {
+    this.middle = height / 2;
+    this.maxStack = Math.floor((this.middle - LABEL_HEIGHT - 1 - MIDDLE) / (2 * CHECKER_RADIUS));
+  }
+
+  /** The tallest board that fills a space this large, in any unit. */
+  static filling(width: number, height: number): BoardLayout {
+    const fitting = width > 0 ? (WIDTH * height) / width : MIN_HEIGHT;
+    return new BoardLayout(Math.round(Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, fitting))));
+  }
+
+  /** The point drawn here, or null beside the board and at the computer's end of the bar. */
+  pointAt({ x, y }: { readonly x: number; readonly y: number }): number | null {
+    if (x < 0 || x >= WIDTH || y < 0 || y >= this.height) return null;
+    const column = Math.floor(x / COLUMN);
+    const isTop = y < this.middle;
+    if (column === BAR_COLUMN) return isTop ? null : BAR;
+    const fromLeft = column > BAR_COLUMN ? column - 1 : column;
+    return isTop ? 13 + fromLeft : 12 - fromLeft;
+  }
+
+  /** The height of the nth checker of a stack, counted from the edge. */
+  checkerY(isTop: boolean, index: number): number {
+    const fromEdge = LABEL_HEIGHT + CHECKER_RADIUS + 1 + Math.min(index, this.maxStack - 1) * CHECKER_RADIUS * 2;
+    return isTop ? fromEdge : this.height - fromEdge;
+  }
 }
 
 /**

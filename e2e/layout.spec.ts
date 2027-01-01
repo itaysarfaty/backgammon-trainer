@@ -25,6 +25,10 @@ test('a game fits on a phone without scrolling', async ({ page }) => {
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(page.getByText(/Tap (a|your) checker/)).toBeVisible();
   expect(await scrollAll(page)).toEqual({ page: 0, main: 0 });
+  // The board uses the whole width, and is taller than it must be.
+  const board = await page.locator('.board-surface').boundingBox();
+  expect(board?.width).toBeGreaterThan(380);
+  expect(board?.height).toBeGreaterThan(400);
 });
 
 test('a long screen scrolls inside the app, and the next one starts at its top', async ({ page }) => {

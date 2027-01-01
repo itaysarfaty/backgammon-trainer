@@ -15,11 +15,14 @@ Smaller choices made while building version 1, with the reasons.
 - With no legal move, the app shows the roll and waits for me to skip the turn.
 
 ## Interface
-- The look follows my portfolio, itay.fyi: one frame of hairlines on warm paper, square corners, light titles in Atkinson Hyperlegible Next, and small lowercase labels in Geist Mono. Like the portfolio, it turns dark with the phone. The colors are at the top of `app.css` and `board.css`.
-- The portfolio's title bar is left out, because a fixed bar at the top of an iPhone covers content. The frame scrolls with the content instead.
+- The look follows my portfolio, itay.fyi: warm paper, square corners, light titles in Atkinson Hyperlegible Next, and small lowercase labels in Geist Mono. Like the portfolio, it turns dark with the phone, unless I choose light or dark under Progress > Settings. The choice stays on the device, like the other setting. The colors are at the top of `app.css` and `board.css`.
+- The portfolio's title bar is left out, because a fixed bar at the top of an iPhone covers content. The content scrolls instead.
+- Nothing is boxed in, unlike on the portfolio. I found that its frame and lines made the app feel closed in and took space.
 - Text is larger than on the portfolio (16px and 13px instead of 14px and 12px), because it is read at a glance during a game.
 - The chosen checker has a dot, and its place to go a dashed ring. Gold is left for the computer's moves, so the two can't be mixed up.
-- The board and buttons stand at the bottom of the screen, near the thumb, and any spare room is above the text.
+- The board is as wide as the screen and as tall as the space between the words and the buttons. Its columns get longer and show up to seven checkers of a stack before a number. On a small screen it shrinks instead.
+- My line and the buttons share one place below the board. My steps to go are hidden while there is a button, which leaves more room for the board.
+- While the engine loads, the computer's line says so.
 - The fonts ship with the app, so it looks the same offline.
 - Each screen opens with one sentence that says what is going on or what to do next. The board keeps its place below it.
 - Buttons appear only when they work. Ink always means "you can do this", and green and red only mean right and wrong.
@@ -31,7 +34,7 @@ Smaller choices made while building version 1, with the reasons.
 - Arrows are straight, one for each checker from where it starts to where it ends, with no stops. The start is a faded outline and the end a solid checker.
 - Nothing outside "See the numbers" uses backgammon terms, notation or points. Moves are shown with arrows, a lost position costs games out of 100, a gammon is a "double win", and progress is the share of good moves.
 - My own checkers slide too, but faster than the computer's.
-- The Home Screen app on an iPhone starts 42px below the status bar, because the blur there reaches past the bar. The distance was measured on a real screenshot.
+- The Home Screen app on an iPhone starts 36px below the status bar, because the blur there reaches past the bar. The distance was measured on a real screenshot.
 - The page itself never scrolls. Only the area above the navigation does, and only when a screen is too tall for it. On an iPhone's Home Screen the whole page could slide under the status bar even when it fitted.
 - On screen the engine is called the computer, and each theme has a plain name with a short meaning. Both texts are in `src/ui/format.ts`.
 

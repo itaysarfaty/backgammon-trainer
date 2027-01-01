@@ -1,6 +1,7 @@
 /*
- * Layout and controls. The look is that of itay.fyi: one frame of hairlines on warm paper, square corners,
- * a light title, and small monospace labels. All colors are variables, and each has a dark version.
+ * Layout and controls. The look is that of itay.fyi: warm paper, square corners, a light title, and small
+ * monospace labels. Nothing is boxed in: space and type separate things, not lines. All colors are variables,
+ * each with a light and a dark value.
  */
 @font-face {
   font-family: 'Atkinson Hyperlegible Next';
@@ -18,30 +19,28 @@
 }
 
 :root {
-  --bg: #f8f5ee;
+  --bg: light-dark(#f8f5ee, #161513);
   /* Ink also means "you can do this": the main button, the chosen checker and where it can go. */
-  --fg: #1b1915;
-  --muted: #625d54;
-  --faint: #8e887f;
-  --line: #3c280a24;
+  --fg: light-dark(#1b1915, #e9e5de);
+  --muted: light-dark(#625d54, #bab4ab);
+  --faint: light-dark(#8e887f, #8a847b);
+  --tint: light-dark(#ece6d9, #2a2622);
   /* Gold marks what the computer did. Green and red only ever mean right and wrong. */
-  --accent: #c4891b;
-  --good: #2f6b3a;
-  --bad: #a33420;
+  --accent: light-dark(#c4891b, #e6b54a);
+  --good: light-dark(#2f6b3a, #8fc28a);
+  --bad: light-dark(#a33420, #f0907c);
 
   --mono: 'Geist Mono', ui-monospace, monospace;
   --label: 0.8125rem;
-  --hairline: 1px;
   --cell: 1rem;
   --row: 44px;
+  --player-height: 34px;
   --actions-height: 52px;
-  --nav-height: 52px;
-  --drill-bar: 36px;
-  /* Where the frame stands. */
-  --gap: 0.75rem;
-  --top: max(var(--gap), env(safe-area-inset-top, 0px));
-  --bottom: max(var(--gap), env(safe-area-inset-bottom, 0px));
-  --side: max(var(--gap), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), calc((100vw - 32rem) / 2));
+  --nav-height: 48px;
+  /* Where the content stands. The line that closes an iPhone app may come near the navigation, but not touch it. */
+  --top: max(0.75rem, env(safe-area-inset-top, 0px));
+  --bottom: max(0.25rem, env(safe-area-inset-bottom, 0px) - 10px);
+  --side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), calc((100vw - 32rem) / 2));
 
   color-scheme: light dark;
   font: 16px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif;
@@ -51,25 +50,6 @@
   background: var(--bg);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #161513;
-    --fg: #e9e5de;
-    --muted: #bab4ab;
-    --faint: #8a847b;
-    --line: #fff0dc1f;
-    --accent: #e6b54a;
-    --good: #8fc28a;
-    --bad: #f0907c;
-  }
-}
-
-@media (min-resolution: 2x) {
-  :root {
-    --hairline: 0.5px;
-  }
-}
-
 /*
  * On an iPhone's Home Screen, the blur reaches past the status bar. In a screenshot of one with a 62px bar,
  * text was blurred down to 87px and sharp from 103px.
@@ -77,9 +57,17 @@
 @media (display-mode: standalone) and (orientation: portrait) {
   @supports (-webkit-touch-callout: none) {
     :root {
-      --top: calc(env(safe-area-inset-top, 0px) + 2.625rem);
+      --top: calc(env(safe-area-inset-top, 0px) + 2.25rem);
     }
   }
+}
+
+:root[data-appearance='light'] {
+  color-scheme: light;
+}
+
+:root[data-appearance='dark'] {
+  color-scheme: dark;
 }
 
 * {
@@ -112,21 +100,17 @@ main {
   padding: var(--top) var(--side) 0;
 }
 
-/* The frame. It scrolls with its content, so nothing covers the top of the screen. */
 main > section {
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  border: var(--hairline) solid var(--line);
-  border-bottom: 0;
 }
 
-/* The board and what belongs to it stand at the bottom, near the thumb, so the board stays put between screens. */
+/* The board takes all the space that the words and buttons around it leave. */
 .scene {
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
 }
 
 p {
@@ -152,8 +136,7 @@ small,
 
 .footnote {
   margin: 0;
-  padding: 0.75rem var(--cell);
-  border-top: var(--hairline) solid var(--line);
+  padding: 0 var(--cell) 0.75rem;
 }
 
 /* Small labels and everything that can be pressed. */
@@ -176,8 +159,8 @@ thead th,
 /* The one thing to read on a screen. */
 .headline {
   /* A title and two lines. */
-  min-height: 6.5rem;
-  padding: 0.75rem var(--cell);
+  min-height: 5.75rem;
+  padding: 0 var(--cell) 0.5rem;
 }
 
 .headline.is-brief {
@@ -222,9 +205,9 @@ button,
 select {
   min-height: var(--row);
   padding: 0.5rem var(--cell);
-  border: var(--hairline) solid var(--faint);
+  border: 0;
   border-radius: 0;
-  background: none;
+  background: var(--tint);
   color: var(--fg);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -236,18 +219,12 @@ button {
 
 button:active,
 .button:active {
-  background: var(--line);
+  opacity: 0.7;
 }
 
-.primary,
-.primary:active {
-  border-color: var(--fg);
+.primary {
   background: var(--fg);
   color: var(--bg);
-}
-
-.primary:active {
-  opacity: 0.8;
 }
 
 :focus-visible {
@@ -292,14 +269,14 @@ button:active,
   position: sticky;
   bottom: 0;
   display: flex;
+  gap: 0.5rem;
   min-height: var(--actions-height);
-  border-top: var(--hairline) solid var(--line);
+  padding: 0 var(--cell) 4px;
   background: var(--bg);
 }
 
 .actions > button {
   flex: 1;
-  border: 0;
 }
 
 .actions > .primary {
@@ -309,21 +286,34 @@ button:active,
 .actions > .focus {
   flex: 1;
   margin: 0;
-  border: 0;
 }
 
-/* A bar with the chosen game. */
+/* My line and the buttons share one place, so none of the screen is kept empty for buttons. */
+.bottom-line {
+  display: grid;
+  align-items: center;
+}
+
+.bottom-line > * {
+  grid-area: 1 / 1;
+}
+
+.bottom-line > .actions:empty {
+  visibility: hidden;
+}
+
+/* The game's date. */
 .field {
   position: relative;
   display: block;
-  border-bottom: var(--hairline) solid var(--line);
+  margin-bottom: 0.25rem;
 }
 
 .field select {
   appearance: none;
   width: 100%;
   padding-right: 2.5rem;
-  border: 0;
+  background: none;
   /* A smaller size makes an iPhone zoom in. */
   font-size: 1rem;
   letter-spacing: -0.02em;
@@ -345,9 +335,7 @@ button:active,
 
 .notice,
 .focus {
-  margin: 0 var(--cell) 1rem;
-  padding: 0.75rem var(--cell);
-  border: var(--hairline) solid var(--line);
+  margin: 0 var(--cell) 1.25rem;
 }
 
 .notice p:first-child {
@@ -357,7 +345,6 @@ button:active,
 details {
   scroll-margin-top: var(--top);
   padding: 0 var(--cell);
-  border-top: var(--hairline) solid var(--line);
 }
 
 details[open] {
@@ -402,6 +389,24 @@ summary::after {
   cursor: pointer;
 }
 
+.choice {
+  display: flex;
+  margin-right: -0.625rem;
+}
+
+.choice button {
+  padding: 0 0.625rem;
+  background: none;
+  color: var(--muted);
+}
+
+.choice button[aria-pressed='true'] {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
 .setting small {
   display: block;
 }
@@ -424,7 +429,6 @@ summary::after {
 
 .version {
   padding: 0 var(--cell) 1rem;
-  border-top: var(--hairline) solid var(--line);
 }
 
 /* Keeps its height while the button is away. */
@@ -443,7 +447,7 @@ summary::after {
 /* A small action that shouldn't draw the eye. */
 .link {
   padding-right: 0;
-  border: 0;
+  background: none;
   text-decoration: underline;
   text-decoration-color: var(--faint);
   text-decoration-thickness: 1px;
@@ -455,7 +459,7 @@ summary::after {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin: 1rem var(--cell) 0;
+  margin: 0 var(--cell) 1.25rem;
 }
 
 .update p {
@@ -497,10 +501,6 @@ tbody th {
   font-weight: 400;
 }
 
-tbody tr {
-  border-top: var(--hairline) solid var(--line);
-}
-
 .themes :is(th, td):first-child {
   padding-left: var(--cell);
 }
@@ -513,23 +513,20 @@ tbody tr {
   display: block;
 }
 
-/* The same kind of line as under the current screen's name. */
 .is-highlighted > th {
-  box-shadow: inset 2px 0 var(--fg);
+  font-weight: 600;
 }
 
-/* Lies over the player's line above the buttons, so that nothing moves when it goes away. */
+/* Says that the computer player failed. */
 .engine-status {
   position: fixed;
   inset: auto var(--side) calc(var(--bottom) + var(--nav-height) + var(--actions-height));
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: var(--row);
+  min-height: var(--player-height);
   margin: 0;
   padding: 0 var(--cell);
-  border: solid var(--line);
-  border-width: var(--hairline);
   background: var(--bg);
 }
 
@@ -538,20 +535,21 @@ nav {
   display: flex;
   height: var(--nav-height);
   margin: 0 var(--side) var(--bottom);
-  border: var(--hairline) solid var(--line);
 }
 
 nav button {
   position: relative;
   flex: 1;
   padding: 0;
-  border: 0;
+  background: none;
   color: var(--muted);
 }
 
 nav button[aria-current] {
   color: var(--fg);
-  box-shadow: inset 0 -2px var(--fg);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
 }
 
 .badge {
@@ -576,9 +574,9 @@ nav button[aria-current] {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: var(--drill-bar);
+  min-height: 1.5rem;
+  margin-bottom: 0.25rem;
   padding: 0 var(--cell);
-  border-bottom: var(--hairline) solid var(--line);
   color: var(--muted);
 }
 
@@ -594,7 +592,7 @@ nav button[aria-current] {
 .drill-progress li {
   flex: 1;
   height: 6px;
-  background: var(--line);
+  background: var(--tint);
 }
 
 .drill-progress .is-right {
@@ -618,23 +616,22 @@ nav button[aria-current] {
 .switch {
   display: flex;
   height: var(--row);
-  border: solid var(--line);
-  border-width: var(--hairline) 0;
 }
 
 .switch button {
   flex: 1;
-  border: 0;
+  background: none;
   color: var(--muted);
 }
 
 .switch button[aria-pressed='true'] {
-  box-shadow: inset 0 -2px var(--bad);
   color: var(--bad);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
 }
 
 .switch button.best[aria-pressed='true'],
 .switch button:only-child {
-  box-shadow: inset 0 -2px var(--good);
   color: var(--good);
 }
