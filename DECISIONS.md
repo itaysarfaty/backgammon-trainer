@@ -39,6 +39,9 @@ Smaller choices made while building version 1, with the reasons.
 
 ## Drill
 - A new mistake is first due the next day. After the 30-day step a position keeps returning every 30 days.
+- A wrong first try gets a hint and a second try before the best move is shown. The hint is the same fact that the explanation opens with, so it can't contradict it.
+- Only the first try counts. A position I got right with a hint still comes back the next day.
+- Each missed position is asked once more at the end of the same drill, without a hint. That changes its mark for the day but not its schedule.
 - An answer is correct when it loses less than 0.05, the same line that makes a play a mistake.
 - Making the same mistake again in a game restarts its schedule.
 - Opening rolls and variations are scheduled only after I miss them. Otherwise they would crowd out real mistakes.

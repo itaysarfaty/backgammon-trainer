@@ -92,8 +92,19 @@ export type DrillSource = DrillCard['source'];
 const dailyDrill = z
   .object({
     day: whole,
-    /** The loss is that of my answer, or null before I answer. */
-    items: z.array(z.object({ card: drillCard, loss: loss.nullable() }).readonly()).readonly(),
+    items: z
+      .array(
+        z
+          .object({
+            card: drillCard,
+            /** The loss of my first answer, or null before I answer. */
+            loss: loss.nullable(),
+            /** The loss when I answered a missed position once more at the end. Left out until then. */
+            repeatLoss: loss.optional(),
+          })
+          .readonly(),
+      )
+      .readonly(),
   })
   .readonly();
 export type DailyDrill = z.infer<typeof dailyDrill>;

@@ -18,17 +18,19 @@ interface TurnInputProps {
   readonly title: string;
   readonly note: ReactNode;
   readonly trail?: Trail | undefined;
+  /** Keeps an update from restarting the app here, because what this screen says isn't saved. */
+  readonly keepsOpen?: boolean;
   readonly onConfirm: (play: Play) => void;
 }
 
 /** The board and controls for choosing a play. It gives no hints, and shows only buttons that work now. */
-export function TurnInput({ position, title, note, trail = NO_TRAIL, onConfirm }: TurnInputProps) {
+export function TurnInput({ position, title, note, trail = NO_TRAIL, keepsOpen = false, onConfirm }: TurnInputProps) {
   const { turn, sources, selected, destinations, isBlocked, move, tap, pick, drop, moveTo, undo } = useTurn(position);
   const { preferences } = useServices();
   const { markMovable } = useStore(preferences.current);
   const hasMoved = turn.steps.length > 0;
   // The moves of an unfinished turn aren't saved.
-  useRestartHold(hasMoved);
+  useRestartHold(hasMoved || keepsOpen);
   const canBearOff = destinations.includes(OFF);
 
   const prompt = () => {

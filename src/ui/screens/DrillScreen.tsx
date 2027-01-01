@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { countCorrect, type DrillState } from '../../application/drill-session';
+import { type DrillState, isFixed, isMissed, summarizeDrill } from '../../application/drill-session';
 import { isMistake } from '../../application/mistake-analyzer';
-import type { DailyDrillItem, DrillCard } from '../../application/records';
+import type { DailyDrill, DailyDrillItem, DrillCard } from '../../application/records';
 import { Board } from '../../domain/board';
 import { BoardScene } from '../board/BoardScene';
 import { PlayComparison } from '../board/PlayComparison';
@@ -31,7 +31,11 @@ export function DrillScreen() {
   return (
     <section aria-label="Drill">
       {'drill' in state && (
-        <DrillProgress items={state.drill.items} current={'index' in state ? state.index : null} />
+        <DrillProgress
+          drill={state.drill}
+          current={'index' in state ? state.index : null}
+          isRepeat={'attempt' in state && state.attempt === 'repeat'}
+        />
       )}
       <DrillContent state={state} />
     </section>
@@ -48,10 +52,11 @@ function DrillContent({ state }: { state: DrillState }) {
     case 'question':
       return (
         <TurnInput
-          key={state.index}
+          key={`${state.attempt}:${state.index}`}
           position={state.position}
-          title="Find the best move"
-          note={describeCard(state.drill.items[state.index]?.card)}
+          title={QUESTION_TEXT[state.attempt]}
+          note={state.hint ?? describeCard(state.drill.items[state.index]?.card)}
+          keepsOpen={state.attempt === 'second'}
           onConfirm={(play) => void session.answer(play)}
         />
       );
@@ -68,9 +73,9 @@ function DrillContent({ state }: { state: DrillState }) {
       const isWrong = isMistake(state.graded.loss);
       return (
         <PlayComparison
-          key={state.index}
+          key={`${state.attempt}:${state.index}`}
           graded={state.graded}
-          title={isWrong ? 'Not the best move' : 'Correct'}
+          title={isWrong ? 'Not the best move' : CORRECT_TEXT[state.attempt]}
           tone={isWrong ? 'bad' : 'good'}
           actions={
             <button
@@ -89,12 +94,34 @@ function DrillContent({ state }: { state: DrillState }) {
     case 'done':
       return (
         <BoardScene
-          title={`${countCorrect(state.drill)} of ${state.drill.items.length} correct`}
-          note="That’s today’s drill. The ones you missed come back tomorrow."
+          title={`${summarizeDrill(state.drill).correct} of ${state.drill.items.length} correct`}
+          note={describeDay(state.drill)}
           board={Board.initial()}
         />
       );
   }
+}
+
+const QUESTION_TEXT = {
+  first: 'Find the best move',
+  second: 'Not quite. Try again',
+  repeat: 'You missed this one. Once more',
+} as const;
+
+const CORRECT_TEXT = {
+  first: 'Correct',
+  second: 'Right on the second try',
+  repeat: 'Correct this time',
+} as const;
+
+function describeDay(drill: DailyDrill): string {
+  const { missed, fixed } = summarizeDrill(drill);
+  if (missed === 0) return 'That’s today’s drill, without a miss.';
+  const ones = missed === 1 ? 'The one you missed comes back tomorrow.' : 'The ones you missed come back tomorrow.';
+  if (fixed === 0) return `That’s today’s drill. ${ones}`;
+  return missed === 1
+    ? 'You got the one you missed right at the end. It comes back tomorrow.'
+    : `You got ${fixed} of the ${missed} you missed right at the end. They all come back tomorrow.`;
 }
 
 function describeCard(card: DrillCard | undefined): string {
@@ -104,25 +131,34 @@ function describeCard(card: DrillCard | undefined): string {
 }
 
 /** One mark for each of the day's positions, colored by how it went. */
-function DrillProgress({ items, current }: { items: readonly DailyDrillItem[]; current: number | null }) {
+function DrillProgress({ drill, current, isRepeat }: { drill: DailyDrill; current: number | null; isRepeat: boolean }) {
+  const { items } = drill;
   return (
     <div className="drill-progress">
       <ol aria-hidden="true">
-        {items.map(({ loss }, index) => (
-          <li key={index} className={markFor(loss, index === current)} />
+        {items.map((item, index) => (
+          <li key={index} className={markFor(item, index === current)} />
         ))}
       </ol>
       {current !== null && (
         <span>
-          <span className="visually-hidden">Position </span>
-          {current + 1} of {items.length}
+          {isRepeat ? (
+            'Once more'
+          ) : (
+            <>
+              <span className="visually-hidden">Position </span>
+              {current + 1} of {items.length}
+            </>
+          )}
         </span>
       )}
     </div>
   );
 }
 
-function markFor(loss: number | null, isCurrent: boolean): string | undefined {
-  if (loss !== null) return isMistake(loss) ? 'is-wrong' : 'is-right';
+function markFor(item: DailyDrillItem, isCurrent: boolean): string | undefined {
+  if (isFixed(item)) return 'is-fixed';
+  if (isMissed(item)) return isCurrent ? 'is-wrong is-current' : 'is-wrong';
+  if (item.loss !== null) return 'is-right';
   return isCurrent ? 'is-current' : undefined;
 }
