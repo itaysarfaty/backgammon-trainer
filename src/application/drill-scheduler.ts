@@ -46,7 +46,8 @@ export class DrillScheduler {
 
   /**
    * The day's positions: due cards with their themes mixed, then opening
-   * rolls, then the cards that are due soonest.
+   * rolls, then the cards that are due soonest. Those that get a new board are
+   * asked last, which leaves time to find one.
    */
   pickDaily(cards: readonly DrillCard[], today: number): DrillCard[] {
     const scheduled = cards
@@ -54,10 +55,9 @@ export class DrillScheduler {
       .sort((a, b) => (a.schedule?.dueDay ?? 0) - (b.schedule?.dueDay ?? 0));
     const due = scheduled.filter((card) => (card.schedule?.dueDay ?? 0) <= today);
     const upcoming = scheduled.filter((card) => (card.schedule?.dueDay ?? 0) > today);
-    return [...mixThemes(due), ...this.unscheduledOpenings(cards), ...upcoming].slice(
-      0,
-      config.drill.positionsPerDay,
-    );
+    return [...mixThemes(due), ...this.unscheduledOpenings(cards), ...upcoming]
+      .slice(0, config.drill.positionsPerDay)
+      .sort((a, b) => Number(needsNewBoard(a)) - Number(needsNewBoard(b)));
   }
 
   /** Opening rolls that are not scheduled, least recently seen first. */
@@ -70,6 +70,14 @@ export class DrillScheduler {
       .filter((card) => card.schedule === null);
     return shuffled(openings, this.random).sort((a, b) => (a.lastSeenDay ?? 0) - (b.lastSeenDay ?? 0));
   }
+}
+
+/**
+ * Whether a card was answered correctly since it was last missed. The same board
+ * again would test my memory of it. An opening roll has only the one board.
+ */
+export function needsNewBoard({ source, schedule }: DrillCard): boolean {
+  return source !== 'opening' && schedule !== null && schedule.stage > 0;
 }
 
 function schedule(stage: number, today: number) {

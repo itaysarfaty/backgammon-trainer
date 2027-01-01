@@ -101,6 +101,8 @@ const dailyDrill = z
         z
           .object({
             card: drillCard,
+            /** A position that teaches the same as the card's, asked in its place. */
+            variant: position.optional(),
             /** The loss of my first answer, or null before I answer. */
             loss: loss.nullable(),
             /** The loss when I answered a missed position once more at the end. Left out until then. */

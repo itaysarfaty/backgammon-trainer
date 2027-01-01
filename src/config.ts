@@ -25,7 +25,7 @@ export const config = {
     /** A variation's best play must beat the second best by at least this much. */
     variationMinGap: 0.05,
     /** Engine searches spent looking for one variation before giving up. */
-    variationAttempts: 6,
+    variationAttempts: 10,
     /** At least this share of the plays that follow a lesson must be good, or it says too little. */
     lessonMinShare: 0.34,
   },

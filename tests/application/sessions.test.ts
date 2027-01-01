@@ -10,10 +10,12 @@ import { config } from '../../src/config';
 import { Board } from '../../src/domain/board';
 import { Dice } from '../../src/domain/dice';
 import type { Play } from '../../src/domain/play';
+import type { DrillCard } from '../../src/application/records';
 import { Position } from '../../src/domain/position';
 import { ThemeClassifier } from '../../src/domain/theme';
 import { IndexedDbStorage } from '../../src/infrastructure/indexed-db-storage';
 import { FakeClock, FakeEngine } from '../support/fakes';
+import { whiteToPlay } from '../support/positions';
 import { SeededRandom } from '../support/seeded-random';
 
 let databases = 0;
@@ -270,6 +272,60 @@ describe('the daily drill', () => {
       .poll(async () => (await storage.loadDailyDrill())?.items.some(({ card }) => card.source === 'variation'))
       .toBe(true);
     expect((await answerAll(drill, bestPlay)).drill.items).toHaveLength(10);
+  });
+});
+
+describe('a position that I got right before', () => {
+  const fixed: DrillCard[] = ([[6, 4], [5, 2]] as [number, number][]).map((dice) => {
+    const position = whiteToPlay({ 20: 2, 13: 4, 8: 3, 6: 6 }, { 13: 3, 8: 3, 6: 5, 4: 2, 3: 2 }, dice);
+    return {
+      id: position.key,
+      position: position.toData(),
+      theme: 'holding',
+      source: 'mistake',
+      schedule: { stage: 1, dueDay: 20_000 },
+      lastSeenDay: null,
+    };
+  });
+
+  /** Opens a drill with the two cards above, after it has looked for new boards. */
+  async function openWithFixed() {
+    await storage.replaceAll({ ...(await storage.readAll()), cards: fixed });
+    const { drill, backup } = createSessions();
+    await drill.open();
+    await expect
+      .poll(async () => (await storage.loadDailyDrill())?.items.filter(({ variant }) => variant).length)
+      .toBe(2);
+    return { drill, backup };
+  }
+
+  it('comes back on a new board, and keeps its own schedule', async () => {
+    const { drill, backup } = await openWithFixed();
+    for (;;) {
+      const state = drill.state.get();
+      if (state.phase !== 'question') break;
+      const item = state.drill.items[state.index];
+      if (item?.variant) {
+        expect(state.position.key).toBe(Position.fromData(item.variant).key);
+        expect(state.position.key).not.toBe(item.card.id);
+      }
+      await drill.answer(await bestPlay(state.position));
+      drill.next();
+    }
+    expect(drill.state.get().phase).toBe('done');
+    const cards = (await storage.listCards()).filter(({ source }) => source === 'mistake');
+    expect(cards.map(({ id }) => id).sort()).toEqual(fixed.map(({ id }) => id).sort());
+    expect(cards.every(({ schedule }) => schedule?.stage === 2)).toBe(true);
+    const json = await backup.export();
+    expect(JSON.parse(JSON.stringify(backup.parse(json)))).toEqual((JSON.parse(json) as { data: unknown }).data);
+  });
+
+  it('keeps its new board after a reload', async () => {
+    const before = (await openWithFixed(), await storage.loadDailyDrill());
+    const { drill } = createSessions(9);
+    await drill.open();
+    const state = drill.state.get();
+    expect(state.phase === 'question' && state.drill).toEqual(before);
   });
 });
 

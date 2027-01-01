@@ -1,11 +1,13 @@
 import { config } from '../config';
 import { BAR, Board, type BoardData, OFF, opposite } from '../domain/board';
 import { Dice } from '../domain/dice';
+import type { Lesson } from '../domain/lesson';
 import { Position } from '../domain/position';
 import { type RandomSource, shuffled } from '../domain/random';
 import { opponentOf, SIDES } from '../domain/side';
 import type { ThemeClassifier } from '../domain/theme';
 import type { BackgammonEngine } from './engine';
+import { findLesson } from './lesson-finder';
 
 /** Makes new positions that resemble a given one. */
 export class VariationGenerator {
@@ -16,22 +18,26 @@ export class VariationGenerator {
   ) {}
 
   /**
-   * Finds a position of the same theme with a clear best play, by changing the
-   * roll or shifting one checker. Returns null if a few tries find none.
+   * Finds a position that teaches the same, by changing the roll or shifting one
+   * checker. That means the same theme and lesson, or, for a position without a
+   * lesson, the same theme and a clear best play. Returns null if a few tries find none.
    */
   async generate(original: Position): Promise<Position | null> {
     const theme = this.classifier.classify(original);
+    const lesson = findLesson(original, await this.engine.rankPlays(original));
     const candidates = shuffled([...otherRolls(original), ...shiftedCheckers(original)], this.random)
       .filter((candidate) => this.classifier.classify(candidate) === theme && !candidate.isForced)
       .slice(0, config.drill.variationAttempts);
     for (const candidate of candidates) {
-      if (await this.hasClearBestPlay(candidate)) return candidate;
+      if (await this.teaches(candidate, lesson)) return candidate;
     }
     return null;
   }
 
-  private async hasClearBestPlay(position: Position): Promise<boolean> {
-    const [best, second] = await this.engine.rankPlays(position);
+  private async teaches(position: Position, lesson: Lesson | null): Promise<boolean> {
+    const ranked = await this.engine.rankPlays(position);
+    if (lesson) return findLesson(position, ranked) === lesson;
+    const [best, second] = ranked;
     if (!best || !second) return false;
     return best.evaluation.equity - second.evaluation.equity >= config.drill.variationMinGap;
   }
