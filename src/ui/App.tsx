@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAppearance } from './hooks/use-appearance';
 import { useStore } from './hooks/use-store';
 import { DrillScreen } from './screens/DrillScreen';
 import { PlayScreen } from './screens/PlayScreen';
@@ -10,6 +11,7 @@ const SCREENS = ['Play', 'Review', 'Drill', 'Progress'] as const;
 type Screen = (typeof SCREENS)[number];
 
 export function App() {
+  useAppearance();
   const { lifecycle } = useServices();
   const { engine, update } = useStore(lifecycle.status);
   const [screen, setScreen] = useState<Screen>('Play');
@@ -29,11 +31,6 @@ export function App() {
         {screen === 'Drill' && <DrillScreen />}
         {screen === 'Progress' && <ProgressScreen />}
       </main>
-      {engine === 'loading' && (
-        <p className="engine-status" role="status">
-          Loading the computer player…
-        </p>
-      )}
       {engine === 'failed' && (
         <p className="engine-status" role="alert">
           The computer player could not load.{' '}

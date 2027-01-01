@@ -1,9 +1,13 @@
 import { z } from 'zod';
-import { DEFAULT_PREFERENCES, type Preferences, type PreferenceStorage } from '../application/preferences';
+import { APPEARANCES, DEFAULT_PREFERENCES, type Preferences, type PreferenceStorage } from '../application/preferences';
 import { Store } from '../application/store';
 
+/** The script in index.html reads the appearance from here too. */
 const KEY = 'backgammon-trainer.preferences';
-const saved = z.object({ markMovable: z.boolean() }).partial();
+const saved = z.object({
+  markMovable: z.boolean().default(DEFAULT_PREFERENCES.markMovable),
+  appearance: z.enum(APPEARANCES).default(DEFAULT_PREFERENCES.appearance),
+});
 
 export class LocalPreferences implements PreferenceStorage {
   readonly current = new Store<Preferences>(load());
@@ -20,8 +24,7 @@ export class LocalPreferences implements PreferenceStorage {
 
 function load(): Preferences {
   try {
-    const { markMovable = DEFAULT_PREFERENCES.markMovable } = saved.parse(JSON.parse(localStorage.getItem(KEY) ?? '{}'));
-    return { markMovable };
+    return saved.parse(JSON.parse(localStorage.getItem(KEY) ?? '{}'));
   } catch {
     return DEFAULT_PREFERENCES;
   }

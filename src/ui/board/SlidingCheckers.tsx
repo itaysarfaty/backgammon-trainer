@@ -4,7 +4,8 @@ import { MY_SIDE } from '../../application/players';
 import { config } from '../../config';
 import { BAR, type Board, OFF, opposite } from '../../domain/board';
 import { opponentOf, type Side } from '../../domain/side';
-import { barSpot, CHECKER_RADIUS, checkerY, HEIGHT, spotOf, WIDTH } from './geometry';
+import { barSpot, type BoardLayout, CHECKER_RADIUS, spotOf, WIDTH } from './geometry';
+import { useBoardLayout } from './layout-context';
 
 interface Place {
   readonly x: number;
@@ -13,6 +14,7 @@ interface Place {
 
 /** A checker on its way, and any checker that it sends to the bar. */
 export function SlidingCheckers({ move: { side, steps, before, after } }: { move: CheckerMove }) {
+  const layout = useBoardLayout();
   const other = opponentOf(side);
   const from = steps[0]?.from ?? OFF;
   const to = steps.at(-1)?.to ?? OFF;
@@ -25,16 +27,16 @@ export function SlidingCheckers({ move: { side, steps, before, after } }: { move
         <Slide
           key={point}
           className={`checker ${other} is-hit`}
-          from={topOf(before, other, point)}
-          to={topOf(before, other, BAR, index + 1)}
+          from={topOf(layout, before, other, point)}
+          to={topOf(layout, before, other, BAR, index + 1)}
           delay={duration}
           duration={duration}
         />
       ))}
       <Slide
         className={`checker ${side} ${to === OFF ? 'is-leaving' : isMine ? '' : 'is-ringed'}`}
-        from={topOf(before, side, from)}
-        to={to === OFF ? { x: WIDTH - 14, y: HEIGHT / 2 + (isMine ? 24 : -24) } : topOf(after, side, to)}
+        from={topOf(layout, before, side, from)}
+        to={to === OFF ? { x: WIDTH - 14, y: layout.middle + (isMine ? 24 : -24) } : topOf(layout, after, side, to)}
         delay={0}
         duration={duration}
       />
@@ -61,8 +63,8 @@ function Slide({ className, from, to, delay, duration }: SlideProps) {
 }
 
 /** Where a side's top checker lies, or the one that comes on top of it. The point is in the side's own numbering. */
-function topOf(board: Board, side: Side, point: number, above = 0): Place {
+function topOf(layout: BoardLayout, board: Board, side: Side, point: number, above = 0): Place {
   const isMine = side === MY_SIDE;
   const { x, isTop } = point === BAR ? barSpot(isMine) : spotOf(isMine ? point : opposite(point));
-  return { x, y: checkerY(isTop, Math.max(0, board.count(side, point) - 1 + above)) };
+  return { x, y: layout.checkerY(isTop, Math.max(0, board.count(side, point) - 1 + above)) };
 }

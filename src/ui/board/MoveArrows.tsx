@@ -1,7 +1,8 @@
 import { ENGINE_SIDE, MY_SIDE } from '../../application/players';
 import { BAR, type Board, OFF, opposite, type Step } from '../../domain/board';
 import { checkerMoves } from '../../domain/play';
-import { barSpot, CHECKER_RADIUS, checkerY, COLUMN, HEIGHT, spotOf, WIDTH } from './geometry';
+import { barSpot, type BoardLayout, CHECKER_RADIUS, COLUMN, spotOf, WIDTH } from './geometry';
+import { useBoardLayout } from './layout-context';
 
 interface Place {
   readonly x: number;
@@ -24,7 +25,7 @@ const HEAD_HALF_WIDTH = 8;
  * from the place it leaves to the place where it ends up.
  */
 export function MoveArrows({ board, steps }: { board: Board; steps: readonly Step[] }) {
-  const arrows = layOut(board, checkerMoves(steps));
+  const arrows = layOut(useBoardLayout(), board, checkerMoves(steps));
   return (
     <g className="arrows" aria-hidden="true">
       {arrows.map(({ start, end, landsOnBoard }, index) => (
@@ -60,8 +61,9 @@ function StraightArrow({ start, end, endGap }: { start: Place; end: Place; endGa
 
 /** The way my checkers travel: along the top, around the left, and home at the bottom right. */
 export function TravelArrow() {
-  const top = HEIGHT / 2 - 13;
-  const bottom = HEIGHT / 2 + 13;
+  const { middle } = useBoardLayout();
+  const top = middle - 13;
+  const bottom = middle + 13;
   const tip = WIDTH - 2.25 * COLUMN;
   return (
     <g className="arrows" aria-hidden="true">
@@ -81,14 +83,14 @@ export function TravelArrow() {
 }
 
 /** Gives each checker its own place, and lines up arrows that share both points. */
-function layOut(board: Board, moves: readonly Step[]): Arrow[] {
+function layOut(layout: BoardLayout, board: Board, moves: readonly Step[]): Arrow[] {
   const taken = (point: number, before: number, key: 'from' | 'to') =>
     moves.slice(0, before).filter((move) => move[key] === point).length;
   const arrows = moves.map(({ from, to }, index) => ({
     from,
     to,
-    start: placeOn(from, board.count(MY_SIDE, from) - 1 - taken(from, index, 'from')),
-    end: placeOn(to, occupants(board, to) + taken(to, index, 'to')),
+    start: placeOn(layout, from, board.count(MY_SIDE, from) - 1 - taken(from, index, 'from')),
+    end: placeOn(layout, to, occupants(board, to) + taken(to, index, 'to')),
   }));
   return arrows.map((arrow) => {
     const alike = arrows.filter(({ from, to }) => from === arrow.from && to === arrow.to);
@@ -107,9 +109,9 @@ function occupants(board: Board, point: number): number {
   return point === OFF ? 0 : board.count(MY_SIDE, point) + board.count(ENGINE_SIDE, opposite(point));
 }
 
-function placeOn(point: number, index: number): Place {
+function placeOn(layout: BoardLayout, point: number, index: number): Place {
   // Off the board is past the right edge, in the gap between the two halves.
-  if (point === OFF) return { x: WIDTH - 4, y: HEIGHT / 2 - 12 + index * 2 * HEAD_HALF_WIDTH };
+  if (point === OFF) return { x: WIDTH - 4, y: layout.middle - 12 + index * 2 * HEAD_HALF_WIDTH };
   const spot = point === BAR ? barSpot(true) : spotOf(point);
-  return { x: spot.x, y: checkerY(spot.isTop, Math.max(0, index)) };
+  return { x: spot.x, y: layout.checkerY(spot.isTop, Math.max(0, index)) };
 }

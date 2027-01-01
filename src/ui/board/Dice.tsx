@@ -1,5 +1,6 @@
 import type { Dice } from '../../domain/dice';
-import { COLUMN, HEIGHT } from './geometry';
+import { COLUMN } from './geometry';
+import { useBoardLayout } from './layout-context';
 
 const SIZE = 32;
 const GAP = 6;
@@ -26,6 +27,7 @@ export interface Roll {
 
 /** The two dice, lying on the board: mine in the right half, the computer's in the left. Used dice fade. */
 export function DiceOnBoard({ dice, isMine, remaining = dice.pips, isThrown = false }: Roll) {
+  const { middle } = useBoardLayout();
   const left = (isMine ? 10 : 3) * COLUMN - SIZE - GAP / 2;
   const shown = [
     { die: dice.high, use: useOfDie(dice, remaining, 0) },
@@ -38,7 +40,7 @@ export function DiceOnBoard({ dice, isMine, remaining = dice.pips, isThrown = fa
       aria-label={`Dice: ${dice.toString()}`}
     >
       {shown.map(({ die, use }, index) => (
-        <g key={index} transform={`translate(${left + index * (SIZE + GAP)} ${(HEIGHT - SIZE) / 2})`}>
+        <g key={index} transform={`translate(${left + index * (SIZE + GAP)} ${middle - SIZE / 2})`}>
           <g className={`die ${use}`}>
             <rect width={SIZE} height={SIZE} rx={2} />
             {FACES[die]?.map(([x, y]) => (

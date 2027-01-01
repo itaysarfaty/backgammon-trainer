@@ -1,12 +1,30 @@
+import { APPEARANCES } from '../../application/preferences';
 import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
 
 export function Settings() {
   const { preferences } = useServices();
-  const { markMovable } = useStore(preferences.current);
+  const { appearance, markMovable } = useStore(preferences.current);
   return (
     <details>
       <summary>Settings</summary>
+      <div className="setting">
+        <span id="appearance">Appearance</span>
+        <div className="choice" role="group" aria-labelledby="appearance">
+          {APPEARANCES.map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={name === appearance}
+              onClick={() => {
+                preferences.change({ appearance: name });
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      </div>
       <label className="setting">
         <span>
           Mark the checkers I can move
