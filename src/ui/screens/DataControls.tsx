@@ -3,6 +3,7 @@ import type { TrainingData } from '../../application/records';
 import { messageOf } from '../../message-of';
 import { shareOrDownload } from '../file-export';
 import { count } from '../format';
+import { useRestartHold } from '../hooks/use-restart-hold';
 import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
 
@@ -12,6 +13,9 @@ export function DataControls() {
   const { isStoragePersistent } = useStore(lifecycle.status);
   const [pending, setPending] = useState<TrainingData | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  // Picking a file leaves the app for a moment.
+  useRestartHold(isOpen);
 
   const attempt = async (action: () => Promise<void>) => {
     setError(null);
@@ -41,11 +45,15 @@ export function DataControls() {
   const importData = (data: TrainingData) =>
     attempt(async () => {
       await backup.restore(data);
-      lifecycle.reload();
+      lifecycle.restart();
     });
 
   return (
-    <details>
+    <details
+      onToggle={(event) => {
+        setIsOpen(event.currentTarget.open);
+      }}
+    >
       <summary>Back up your data</summary>
       <p>Your games are stored only on this device. Export them now and then to keep a copy.</p>
       {isStoragePersistent === false && (

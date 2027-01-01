@@ -6,6 +6,7 @@ import { formatPlay } from '../../domain/play';
 import { Position } from '../../domain/position';
 import { formatEquity, formatPercent, formatPoints, THEME_TEXT } from '../format';
 import { Headline } from '../Headline';
+import { useRestartHold } from '../hooks/use-restart-hold';
 import { BoardView } from './BoardView';
 import { MoveArrows } from './MoveArrows';
 
@@ -22,6 +23,8 @@ type Choice = 'played' | 'best';
 /** Shows my move and the best move on one board, a tap apart, with the reason in a sentence. */
 export function PlayComparison({ graded, title, tone, actions }: PlayComparisonProps) {
   const isBest = graded.loss === 0;
+  // After a restart, the game would go on without showing this again.
+  useRestartHold(true);
   const [shown, setShown] = useState<Choice>(isBest ? 'played' : 'best');
   const reason = useMemo(() => explain(graded), [graded]);
   const position = Position.fromData(graded.position);

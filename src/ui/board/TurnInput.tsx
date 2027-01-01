@@ -4,6 +4,7 @@ import { BAR, OFF } from '../../domain/board';
 import type { Play } from '../../domain/play';
 import type { Position } from '../../domain/position';
 import { count } from '../format';
+import { useRestartHold } from '../hooks/use-restart-hold';
 import { useStore } from '../hooks/use-store';
 import { useTurn } from '../hooks/use-turn';
 import { useServices } from '../services';
@@ -26,6 +27,8 @@ export function TurnInput({ position, title, note, trail = NO_TRAIL, onConfirm }
   const { preferences } = useServices();
   const { markMovable } = useStore(preferences.current);
   const hasMoved = turn.steps.length > 0;
+  // The moves of an unfinished turn aren't saved.
+  useRestartHold(hasMoved);
   const canBearOff = destinations.includes(OFF);
 
   const prompt = () => {

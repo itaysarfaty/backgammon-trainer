@@ -1,0 +1,82 @@
+import { cp, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, type Page, test } from '@playwright/test';
+import { preview, type PreviewServer } from 'vite';
+
+const URL = 'http://localhost:4174/';
+let folder: string;
+let server: PreviewServer;
+
+test.beforeEach(async () => {
+  folder = await mkdtemp(join(tmpdir(), 'trainer-'));
+  await cp('dist', folder, { recursive: true });
+  server = await preview({
+    build: { outDir: folder },
+    preview: { port: 4174, strictPort: true },
+    logLevel: 'error',
+  });
+});
+
+test.afterEach(() => server.close());
+
+/** Publishes a version that differs only in the page's title. */
+async function publish(title: string): Promise<void> {
+  const page = join(folder, 'index.html');
+  await writeFile(page, (await readFile(page, 'utf8')).replace(/<title>.*<\/title>/, `<title>${title}</title>`));
+  const worker = join(folder, 'sw.js');
+  const revision = /(url:"index\.html",revision:")[^"]*/;
+  const script = await readFile(worker, 'utf8');
+  expect(script).toMatch(revision);
+  await writeFile(worker, script.replace(revision, `$1${title}`));
+}
+
+/** Installs the app and starts a game. */
+async function install(page: Page): Promise<void> {
+  await page.goto(URL);
+  await page.getByRole('button', { name: 'Progress' }).click();
+  await expect(page.getByText('Ready to use offline.')).toBeVisible();
+  await expect(page.getByText('This is the newest version.')).toBeVisible();
+  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(page.getByText(/Tap (a|your) checker/)).toBeVisible();
+}
+
+/** Leaves the app and comes back to it, as the page sees it. */
+async function comeBack(page: Page): Promise<void> {
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+}
+
+test('moves to a new version right after it is opened, and keeps the game', async ({ page }) => {
+  await install(page);
+  await publish('Second');
+  await page.reload();
+  await expect(page).toHaveTitle('Second');
+  await expect(page.getByText(/Tap (a|your) checker/)).toBeVisible();
+});
+
+test('finds a new version when it comes back into view', async ({ page }) => {
+  await install(page);
+  await publish('Second');
+  await comeBack(page);
+  await expect(page).toHaveTitle('Second');
+  await expect(page.getByText(/Tap (a|your) checker/)).toBeVisible();
+});
+
+test('never restarts a half-made turn by itself', async ({ page }) => {
+  await install(page);
+  await page.getByRole('button', { name: /can move/ }).first().click();
+  await page.getByRole('button', { name: /legal destination/ }).first().click();
+  const undo = page.getByRole('button', { name: 'Undo' });
+  await expect(undo).toBeVisible();
+  await publish('Second');
+  await comeBack(page);
+  await expect(page.getByText('update ready')).toBeAttached();
+  await comeBack(page);
+  await expect(undo).toBeVisible();
+  await expect(page).toHaveTitle('Backgammon Trainer');
+
+  await page.getByRole('button', { name: /^Progress/ }).click();
+  await page.getByRole('button', { name: 'Update now' }).click();
+  await expect(page).toHaveTitle('Second');
+});

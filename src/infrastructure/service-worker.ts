@@ -1,4 +1,3 @@
-import { registerSW } from 'virtual:pwa-register';
 import type { AppStatus } from '../application/app-status';
 
 type OfflineState = Exclude<AppStatus['offline'], 'preparing'>;
@@ -6,44 +5,61 @@ type OfflineState = Exclude<AppStatus['offline'], 'preparing'>;
 export interface ServiceWorkerHandle {
   /** Settles when every file is saved on the device, or when that turns out to be impossible. */
   readonly saved: Promise<OfflineState>;
-  /** Settles when a new version is waiting. */
-  readonly updateReady: Promise<unknown>;
-  /** Switches to a waiting new version and reloads the page. */
-  applyUpdate(): Promise<void>;
+  /** Settles when a newer version than this page is saved. Loading the page again then shows it. */
+  readonly updateReady: Promise<void>;
+  /** Looks for a newer version and saves it. Fails without a connection. */
+  checkForUpdate(): Promise<void>;
 }
 
 export function startServiceWorker(): ServiceWorkerHandle {
-  const { promise: saved, resolve } = Promise.withResolvers<OfflineState>();
-  const { promise: updateReady, resolve: announceUpdate } = Promise.withResolvers<undefined>();
   // The development server has no service worker.
   if (import.meta.env.DEV || !('serviceWorker' in navigator)) {
-    resolve('unavailable');
-    return { saved, updateReady, applyUpdate: () => Promise.resolve() };
+    return {
+      saved: Promise.resolve('unavailable'),
+      updateReady: new Promise(() => undefined),
+      checkForUpdate: () => Promise.reject(new Error('There is no service worker')),
+    };
   }
-  const applyUpdate = registerSW({
-    immediate: true,
-    onNeedRefresh: () => {
-      announceUpdate(undefined);
+  const updateReady = waitForNewController();
+  const registering = navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  return {
+    saved: registering.then(waitUntilSaved).catch(() => 'failed'),
+    updateReady,
+    checkForUpdate: async () => {
+      const registration = await registering;
+      await registration.update();
+      const { installing } = registration;
+      if (installing && !(await settles(installing))) throw new Error('The new version could not be saved');
     },
-    onRegisteredSW: (_url, registration) => {
-      if (registration) void waitUntilSaved(registration).then(resolve);
-      else resolve('failed');
-    },
-    onRegisterError: () => {
-      resolve('failed');
-    },
+  };
+}
+
+/** A new service worker takes over as soon as it has saved its files. The first one of all is no update. */
+function waitForNewController(): Promise<void> {
+  const { serviceWorker } = navigator;
+  return new Promise((resolve) => {
+    let hasController = serviceWorker.controller !== null;
+    serviceWorker.addEventListener('controllerchange', () => {
+      if (hasController) resolve();
+      hasController = true;
+    });
   });
-  return { saved, updateReady, applyUpdate: () => applyUpdate() };
+}
+
+async function waitUntilSaved({ active, installing, waiting }: ServiceWorkerRegistration): Promise<OfflineState> {
+  const first = installing ?? waiting;
+  if (active) return 'ready';
+  return first && (await settles(first)) ? 'ready' : 'failed';
 }
 
 /** A service worker installs only after it has saved every file, and is dropped if one fails. */
-function waitUntilSaved(registration: ServiceWorkerRegistration): Promise<OfflineState> {
-  const first = registration.installing ?? registration.waiting;
-  if (registration.active || !first) return Promise.resolve(registration.active ? 'ready' : 'failed');
+function settles(worker: ServiceWorker): Promise<boolean> {
   return new Promise((resolve) => {
-    first.addEventListener('statechange', () => {
-      if (first.state === 'activated') resolve('ready');
-      if (first.state === 'redundant') resolve('failed');
-    });
+    const check = () => {
+      if (worker.state === 'activated') resolve(true);
+      if (worker.state === 'redundant') resolve(false);
+    };
+    worker.addEventListener('statechange', check);
+    check();
   });
 }

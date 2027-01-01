@@ -52,7 +52,9 @@ Smaller choices made while building version 1, with the reasons.
 ## Data and offline
 - Importing replaces all data, after showing what the file holds. Merging two histories would need rules that nobody has asked for.
 - A turn's game state, grade and drill card are saved together, so closing the app can't leave half a turn.
-- A new version waits until I press "Update now" under Progress or next start the app. Nothing reloads by itself.
+- The app looks for a new version when it starts and each time it comes back into view. A new version is saved in the background and is there at the next start at the latest.
+- The app restarts into a new version by itself only if I haven't touched it since it opened or came back, and never while a turn is half made, a mistake is explained or a backup is open. Otherwise "Update now" under Progress does it. Every finished turn is saved, so a restart between turns loses nothing.
+- Progress shows when the version was built and whether it is the newest. A build time needs no one to remember to raise a number.
 - On the first visit the engine waits for the service worker to save it. That avoids downloading 11 MB twice, and in testing two downloads at once could make the browser drop the saved copy.
 
 ## Code

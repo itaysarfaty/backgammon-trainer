@@ -35,7 +35,7 @@ async function createServices(): Promise<Services> {
   const game = new GameSession({ engine, analyzer, scheduler, storage, random, clock, newId, wait });
   const drill = new DrillSession({ analyzer, scheduler, variations, storage, clock });
 
-  const lifecycle = new BrowserLifecycle(engine, serviceWorker);
+  const lifecycle = new BrowserLifecycle(engine, serviceWorker, new Date(__BUILT_AT__));
   lifecycle.start();
   void game.resume();
   return { game, drill, storage, preferences: new LocalPreferences(), backup: new BackupService(storage), lifecycle };

@@ -7,16 +7,20 @@ const INITIAL: AppStatus = {
   engine: 'loading',
   offline: 'preparing',
   isStoragePersistent: null,
-  isUpdateReady: false,
+  update: 'checking',
 };
 
-/** Watches the engine, the service worker and the storage permission. */
+/** Watches the engine, the service worker and the storage permission, and moves to new versions. */
 export class BrowserLifecycle implements AppLifecycle {
   readonly status = new Store<AppStatus>(INITIAL);
+  private readonly holds = new Set<symbol>();
+  /** Whether I have touched the app since it was opened or came back into view. */
+  private isInUse = false;
 
   constructor(
     private readonly engine: BackgammonEngine,
     private readonly serviceWorker: ServiceWorkerHandle,
+    readonly builtAt: Date,
   ) {}
 
   start(): void {
@@ -31,18 +35,57 @@ export class BrowserLifecycle implements AppLifecycle {
     void this.serviceWorker.saved.then((offline) => {
       this.update({ offline });
     });
-    void this.serviceWorker.updateReady.then(() => {
-      this.update({ isUpdateReady: true });
-    });
     this.requestPersistentStorage().catch(() => undefined);
+    this.followUpdates();
   }
 
-  applyUpdate(): void {
-    void this.serviceWorker.applyUpdate();
+  async checkForUpdate(): Promise<void> {
+    if (this.status.get().update === 'ready') return;
+    this.update({ update: 'checking' });
+    const result = await this.serviceWorker.checkForUpdate().then(
+      () => 'newest' as const,
+      () => 'unknown' as const,
+    );
+    // The check also ends when a newer version was found and saved.
+    if (this.status.get().update === 'checking') this.update({ update: result });
   }
 
-  reload(): void {
+  holdRestart(): () => void {
+    const hold = Symbol('hold');
+    this.holds.add(hold);
+    return () => {
+      this.holds.delete(hold);
+    };
+  }
+
+  restart(): void {
     window.location.reload();
+  }
+
+  /**
+   * An iPhone can keep the app in memory for days, so it looks for a new version each time
+   * it comes back into view, not only when it starts.
+   */
+  private followUpdates(): void {
+    for (const event of ['pointerdown', 'keydown']) {
+      window.addEventListener(event, () => (this.isInUse = true), { capture: true });
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      this.isInUse = false;
+      this.restartIfUnnoticed();
+      void this.checkForUpdate();
+    });
+    window.addEventListener('online', () => void this.checkForUpdate());
+    void this.serviceWorker.updateReady.then(() => {
+      this.update({ update: 'ready' });
+      this.restartIfUnnoticed();
+    });
+    void this.checkForUpdate();
+  }
+
+  private restartIfUnnoticed(): void {
+    if (this.status.get().update === 'ready' && !this.isInUse && this.holds.size === 0) this.restart();
   }
 
   private async requestPersistentStorage(): Promise<void> {

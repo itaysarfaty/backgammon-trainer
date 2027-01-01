@@ -6,15 +6,19 @@ import { VitePWA } from 'vite-plugin-pwa';
 const MAX_PRECACHED_BYTES = 30 * 1024 * 1024;
 
 export default defineConfig({
+  define: { __BUILT_AT__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
     VitePWA({
-      // A new version waits until the person asks for it or next starts the app.
-      registerType: 'prompt',
+      // src/infrastructure/service-worker.ts registers it.
+      injectRegister: false,
       includeManifestIcons: false,
       workbox: {
         globPatterns: ['**/*.{html,js,css,wasm,png,webmanifest}'],
         maximumFileSizeToCacheInBytes: MAX_PRECACHED_BYTES,
+        // A saved new version serves the next start of the app at once. Waiting for every old page
+        // to close isn't reliable on an iPhone, which keeps an app in memory after it is left.
+        skipWaiting: true,
         // Lets the first visit load the engine from the files just saved.
         clientsClaim: true,
         // The name already has a content hash, so an update downloads the engine only when it changed.

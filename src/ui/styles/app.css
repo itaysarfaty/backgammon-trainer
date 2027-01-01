@@ -217,7 +217,20 @@ summary {
   min-height: 48px;
 }
 
-.setting small {
+.version {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.version button {
+  flex: none;
+}
+
+.setting small,
+.version small {
   display: block;
 }
 

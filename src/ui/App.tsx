@@ -12,7 +12,7 @@ type Screen = (typeof SCREENS)[number];
 
 export function App() {
   const { lifecycle } = useServices();
-  const { engine, isUpdateReady } = useStore(lifecycle.status);
+  const { engine, update } = useStore(lifecycle.status);
   const [screen, setScreen] = useState<Screen>('Play');
   return (
     <>
@@ -40,7 +40,7 @@ export function App() {
           <button
             type="button"
             onClick={() => {
-              lifecycle.reload();
+              lifecycle.restart();
             }}
           >
             Restart the app
@@ -60,7 +60,7 @@ export function App() {
           >
             <Icon name={name} />
             {name}
-            {name === 'Progress' && isUpdateReady && (
+            {name === 'Progress' && update === 'ready' && (
               <span className="badge">
                 <span className="visually-hidden">, update ready</span>
               </span>

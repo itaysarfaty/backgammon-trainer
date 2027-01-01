@@ -5,7 +5,7 @@ import { Headline } from '../Headline';
 import { useLoaded } from '../hooks/use-loaded';
 import { useServices } from '../services';
 import { AboutApp } from './AboutApp';
-import { AppNotices } from './AppNotices';
+import { AppNotices, AppVersion } from './AppNotices';
 import { DataControls } from './DataControls';
 import { Settings } from './Settings';
 
@@ -21,6 +21,7 @@ export function ProgressScreen() {
       <Settings />
       <DataControls />
       <AboutApp />
+      <AppVersion />
     </section>
   );
 }
