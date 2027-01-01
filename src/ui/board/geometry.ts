@@ -13,8 +13,8 @@ const MAX_HEIGHT = 520;
 const MIDDLE = 20;
 
 const BAR_COLUMN = 6;
-/** Room for a word between the hit checkers of the two sides. */
-const BAR_GAP = 10;
+/** Room for the dice between the hit checkers of the two sides. */
+const BAR_GAP = 22;
 
 export interface Spot {
   readonly x: number;

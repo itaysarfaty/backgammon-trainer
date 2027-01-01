@@ -1,5 +1,5 @@
 import type { Dice } from '../../domain/dice';
-import { COLUMN } from './geometry';
+import { WIDTH } from './geometry';
 import { useBoardLayout } from './layout-context';
 
 const SIZE = 32;
@@ -25,10 +25,10 @@ export interface Roll {
   readonly isThrown?: boolean;
 }
 
-/** The two dice, lying on the board: mine in the right half, the computer's in the left. Used dice fade. */
+/** The two dice, lying in the very middle of the board, in the color of their player. Used dice fade. */
 export function DiceOnBoard({ dice, isMine, remaining = dice.pips, isThrown = false }: Roll) {
   const { middle } = useBoardLayout();
-  const left = (isMine ? 10 : 3) * COLUMN - SIZE - GAP / 2;
+  const left = WIDTH / 2 - SIZE - GAP / 2;
   const shown = [
     { die: dice.high, use: useOfDie(dice, remaining, 0) },
     { die: dice.low, use: useOfDie(dice, remaining, 1) },

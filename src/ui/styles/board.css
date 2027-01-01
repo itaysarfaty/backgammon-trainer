@@ -43,10 +43,6 @@
   fill: var(--bg);
 }
 
-.board-bar {
-  fill: var(--tint);
-}
-
 .triangle.odd {
   fill: var(--triangle-odd);
 }
@@ -100,7 +96,11 @@
 }
 
 .hit-label {
-  text-anchor: middle;
+  text-anchor: end;
+  /* Keeps it readable over the tips of the triangles. */
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4;
   font-family: var(--mono);
   font-size: 12px;
   fill: var(--fg);

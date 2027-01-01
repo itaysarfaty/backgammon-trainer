@@ -45,7 +45,7 @@ export function explain(graded: GradedPlay): Explanation {
   }
   const { played, best } = lesson
     ? LESSON_TEXT[lesson]
-    : (findReason(comparison) ?? (isRiskier(comparison) ? BOLDER : compareOutlooks(graded)));
+    : (findReason(comparison) ?? (isRiskier(comparison) ? contrastRisks(cost) : compareOutlooks(graded)));
   return { played, best, risk, cost };
 }
 
@@ -143,7 +143,17 @@ const LESSON_TEXT: Record<Lesson, Reason> = {
 };
 
 /** The best move leaves me easier to hit, and nothing on the board shows what for. */
-const BOLDER: Contrast = { played: 'Safer, but it gives up too much.', best: 'Easier to capture, but worth the risk.' };
+function contrastRisks({ kind }: Cost): Contrast {
+  return { played: `Safer, but you ${LOSS_TEXT[kind]}.`, best: 'Easier to capture, but worth the risk.' };
+}
+
+const LOSS_TEXT: Record<Cost['kind'], string> = {
+  win: 'win less often',
+  'win double': 'win double less often',
+  'lose double': 'lose double more often',
+  'win triple': 'win triple less often',
+  'lose triple': 'lose triple more often',
+};
 
 /**
  * Points at what the best move does, without giving the move away. It is the
