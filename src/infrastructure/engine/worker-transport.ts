@@ -12,7 +12,14 @@ export class WorkerTransport implements EngineTransport {
   private nextId = 0;
   private readonly pending = new Map<number, PendingRequest>();
 
-  request(method: EngineMethod, input: string): Promise<string> {
+  /**
+   * The worker waits for `canStart`. On the first visit this lets the service
+   * worker save the engine first, so that it is downloaded only once.
+   */
+  constructor(private readonly canStart: Promise<unknown>) {}
+
+  async request(method: EngineMethod, input: string): Promise<string> {
+    await this.canStart;
     return new Promise((resolve, reject) => {
       const request: EngineRequest = { id: this.nextId++, method, input };
       this.pending.set(request.id, { resolve, reject });

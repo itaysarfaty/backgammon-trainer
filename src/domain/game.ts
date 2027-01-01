@@ -83,6 +83,11 @@ export class Game {
     return this.turns.at(-1) ?? null;
   }
 
+  /** The board that the last turn was played on. */
+  get boardBeforeLastTurn(): Board {
+    return Game.fromData({ ...this.toData(), turns: this.turns.slice(0, -1), dice: null }).board;
+  }
+
   get result(): GameResult | null {
     const winner = (['white', 'black'] as const).find((side) => this.board.isFinished(side));
     return winner ? { winner, kind: winKind(this.board, opponentOf(winner)) } : null;

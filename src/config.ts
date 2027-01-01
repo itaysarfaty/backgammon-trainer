@@ -23,6 +23,10 @@ export const config = {
     /** Engine searches spent looking for one variation before giving up. */
     variationAttempts: 6,
   },
+  progress: {
+    /** A theme needs this many decisions before it can be named the costliest. */
+    minDecisionsToHighlight: 5,
+  },
   play: {
     /** Shortest time the engine appears to think, so that its turn can be followed. */
     engineMinThinkMs: 600,

@@ -1,0 +1,195 @@
+/* The board, checkers and dice. */
+:root {
+  --board: #e9dcc3;
+  --board-bar: #b79f77;
+  --triangle-odd: #c98f5e;
+  --triangle-even: #8d7358;
+  --checker-light: #fffdf6;
+  --checker-dark: #2b2b2b;
+  --checker-edge: #000000;
+  --source: #0b5d4b;
+  --destination: #1450c8;
+  --marked: #a32014;
+  --arrow: #1450c8;
+}
+
+.board {
+  display: block;
+  width: 100%;
+  max-height: 62vh;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.board-surface {
+  fill: var(--board);
+  stroke: var(--checker-edge);
+}
+
+.board-bar {
+  fill: var(--board-bar);
+}
+
+.triangle.odd {
+  fill: var(--triangle-odd);
+}
+
+.triangle.even {
+  fill: var(--triangle-even);
+}
+
+.point-area {
+  fill: transparent;
+}
+
+.point-number {
+  text-anchor: middle;
+  font-size: 11px;
+  fill: var(--ink);
+}
+
+.checker {
+  stroke: var(--checker-edge);
+  stroke-width: 1.5;
+}
+
+.checker.white {
+  fill: var(--checker-light);
+}
+
+.checker.black {
+  fill: var(--checker-dark);
+}
+
+.checker-count {
+  text-anchor: middle;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.checker-count.white {
+  fill: var(--checker-dark);
+}
+
+.checker-count.black {
+  fill: var(--checker-light);
+}
+
+.point[role='button'] {
+  cursor: pointer;
+  outline: none;
+}
+
+.is-source .checker.white {
+  stroke: var(--source);
+  stroke-width: 3;
+}
+
+.is-selected .point-area {
+  fill: color-mix(in srgb, var(--source) 30%, transparent);
+}
+
+.is-destination .point-area {
+  fill: color-mix(in srgb, var(--destination) 22%, transparent);
+}
+
+.destination-dot {
+  fill: var(--destination);
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+
+.is-marked .checker.black {
+  stroke: var(--marked);
+  stroke-width: 3;
+}
+
+.point:focus-visible .point-area {
+  stroke: var(--destination);
+  stroke-width: 3;
+}
+
+.arrow {
+  stroke: var(--arrow);
+  stroke-width: 4;
+}
+
+.arrow-outline {
+  stroke: #ffffff;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.arrow-head {
+  fill: var(--arrow);
+}
+
+.score-line {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.25rem 0;
+}
+
+.score-line div {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.score-line dt {
+  font-weight: 600;
+}
+
+.score-line dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  border: 1px solid var(--checker-edge);
+  border-radius: 50%;
+}
+
+.swatch.white {
+  background: var(--checker-light);
+}
+
+.swatch.black {
+  background: var(--checker-dark);
+}
+
+.dice {
+  display: inline-flex;
+  gap: 0.25rem;
+  vertical-align: middle;
+}
+
+.die {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--panel);
+  font-weight: 700;
+}
+
+.die.is-used {
+  opacity: 0.35;
+}
+
+.dice-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.5rem 0;
+}
+
+figure {
+  margin: 0.75rem 0;
+}

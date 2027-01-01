@@ -65,9 +65,9 @@ export class GameSession {
   async confirm(play: Play): Promise<void> {
     const current = this.state.get();
     if (current.phase !== 'my-turn') return;
-    const { game, position } = current;
-    this.state.set({ phase: 'grading', game });
-    await this.attempt(() => this.finishMyTurn(game, position, play));
+    const next = current.game.play(play);
+    this.state.set({ phase: 'grading', game: next });
+    await this.attempt(() => this.finishMyTurn(next, current.position, play));
   }
 
   /** Accepts that I have no legal move. */
@@ -97,8 +97,7 @@ export class GameSession {
     await this.resume();
   }
 
-  private async finishMyTurn(game: Game, position: Position, play: Play): Promise<void> {
-    const next = game.play(play);
+  private async finishMyTurn(next: Game, position: Position, play: Play): Promise<void> {
     if (position.isForced) {
       await this.deps.games.saveActive(next.toData());
       await this.advance(next);
