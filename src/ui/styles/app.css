@@ -35,8 +35,8 @@
   --cell: 1rem;
   --row: 44px;
   --player-height: 34px;
-  --actions-height: 52px;
-  --nav-height: 48px;
+  --actions-height: 56px;
+  --nav-height: 60px;
   /* Where the content stands. The line that closes an iPhone app may come near the navigation, but not touch it. */
   --top: max(0.75rem, env(safe-area-inset-top, 0px));
   --bottom: max(0.25rem, env(safe-area-inset-bottom, 0px) - 10px);
@@ -271,7 +271,7 @@ button:active,
   display: flex;
   gap: 0.5rem;
   min-height: var(--actions-height);
-  padding: 0 var(--cell) 4px;
+  padding: 0 var(--cell) 8px;
   background: var(--bg);
 }
 
@@ -530,16 +530,23 @@ tbody th {
   background: var(--bg);
 }
 
+/* A band of its own, to the edges of the screen, so that it reads as a menu without lines. */
 nav {
   flex: none;
   display: flex;
-  height: var(--nav-height);
-  margin: 0 var(--side) var(--bottom);
+  height: calc(var(--nav-height) + var(--bottom));
+  padding: 0 var(--side) var(--bottom);
+  background: var(--tint);
 }
 
 nav button {
   position: relative;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   padding: 0;
   background: none;
   color: var(--muted);
@@ -547,15 +554,35 @@ nav button {
 
 nav button[aria-current] {
   color: var(--fg);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
+}
+
+/* Hangs from the top of the band, above the current screen's icon. */
+nav button[aria-current]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 2.5rem;
+  height: 3px;
+  background: var(--fg);
+}
+
+.icon {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+  stroke-linecap: square;
+}
+
+[aria-current] .icon {
+  stroke-width: 2.25;
 }
 
 .badge {
   position: absolute;
   top: 10px;
-  right: 10px;
+  left: calc(50% + 14px);
   width: 7px;
   height: 7px;
   background: var(--fg);
