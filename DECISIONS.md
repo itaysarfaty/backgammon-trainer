@@ -15,7 +15,7 @@ Smaller choices made while building version 1, with the reasons.
 - With no legal move, the app shows the roll and waits for me to skip the turn.
 
 ## Interface
-- The look follows my portfolio, itay.fyi: warm paper, square corners, light titles in Atkinson Hyperlegible Next, and small lowercase labels in Geist Mono. Like the portfolio, it turns dark with the phone, unless I choose light or dark under Progress > Settings. The choice stays on the device, like the other setting. The colors are at the top of `app.css` and `board.css`.
+- The look follows my portfolio, itay.fyi: warm paper, square corners, light titles in Atkinson Hyperlegible Next, and small lowercase labels in Geist Mono. Like the portfolio, it turns dark with the phone, unless I choose light or dark under Settings. The choice stays on the device, like the other setting. The colors are at the top of `app.css` and `board.css`.
 - The portfolio's title bar is left out, because a fixed bar at the top of an iPhone covers content. The content scrolls instead.
 - Nothing is boxed in, unlike on the portfolio. I found that its frame and lines made the app feel closed in and took space.
 - The one exception is the navigation, which has a shaded band and icons. As bare words it didn't read as a menu.
@@ -27,7 +27,7 @@ Smaller choices made while building version 1, with the reasons.
 - The fonts ship with the app, so it looks the same offline.
 - Each screen opens with one sentence that says what is going on or what to do next. The board keeps its place below it.
 - Buttons appear only when they work. Ink always means "you can do this", and green and red only mean right and wrong.
-- Nothing shows which checkers can move until I tap one. Tapping one shows where it can go, or says that it can't move. A setting under Progress marks the movable ones in advance; it is off at first and stays on the device, outside backups.
+- Nothing shows which checkers can move until I tap one. Tapping one shows where it can go, or says that it can't move. A setting marks the movable ones in advance; it is off at first and stays on the device, outside backups.
 - The computer's turn is shown in steps: its roll, then each checker sliding to its place. A hit is named and rests longer. The times are in `config.ts`.
 - Hit checkers wait near the middle of the bar, mine above the word "hit" and the computer's below it, each beside the quarter where they come back in. At the edge of the bar they looked like any other stack.
 - A double shows two dice. Each stands for two moves and fades in two steps.
@@ -68,6 +68,8 @@ Smaller choices made while building version 1, with the reasons.
 - A "clear best play" beats the second best by at least 0.05.
 
 ## Progress
+- The page answers one question at a time: how many of my moves are good, what to work on next, and how I do in each situation. What a situation means and how many moves were counted show after a tap, because all of it at once was too much to take in.
+- Settings, backups and the version have a page of their own, so Progress is only about how I play.
 - Averages count decisions from games only. Drill positions are picked for being hard, so they would distort the trend.
 - Once a habit can be named, it takes the place of the costliest theme, so that the app gives one piece of advice.
 - A theme needs 5 decisions before it can be named the costliest. Mixed positions are never named, because there is no one thing to practice.
@@ -76,8 +78,8 @@ Smaller choices made while building version 1, with the reasons.
 - Importing replaces all data, after showing what the file holds. Merging two histories would need rules that nobody has asked for.
 - A turn's game state, grade and drill card are saved together, so closing the app can't leave half a turn.
 - The app looks for a new version when it starts and each time it comes back into view. A new version is saved in the background and is there at the next start at the latest.
-- The app restarts into a new version by itself only if I haven't touched it since it opened or came back, and never while a turn is half made, a mistake is explained or a backup is open. Otherwise "Update now" under Progress does it. Every finished turn is saved, so a restart between turns loses nothing.
-- Progress shows when the version was built and whether it is the newest. A build time needs no one to remember to raise a number.
+- The app restarts into a new version by itself only if I haven't touched it since it opened or came back, and never while a turn is half made, a mistake is explained or a backup is open. Otherwise "Update now" under Settings does it, and a dot on Settings in the navigation says that it is waiting. Every finished turn is saved, so a restart between turns loses nothing.
+- Settings shows when the version was built and whether it is the newest. A build time needs no one to remember to raise a number.
 - On the first visit the engine waits for the service worker to save it. That avoids downloading 11 MB twice, and in testing two downloads at once could make the browser drop the saved copy.
 
 ## Code

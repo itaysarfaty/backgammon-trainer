@@ -1,13 +1,29 @@
 import { APPEARANCES } from '../../application/preferences';
+import { Headline } from '../Headline';
 import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
+import { AboutApp } from './AboutApp';
+import { AppVersion, UpdateNotice } from './AppNotices';
+import { DataControls } from './DataControls';
 
-export function Settings() {
+export function SettingsScreen() {
+  return (
+    <section aria-label="Settings">
+      <UpdateNotice />
+      <Headline title="Settings" note="Everything stays on this device." />
+      <Preferences />
+      <DataControls />
+      <AboutApp />
+      <AppVersion />
+    </section>
+  );
+}
+
+function Preferences() {
   const { preferences } = useServices();
   const { appearance, markMovable } = useStore(preferences.current);
   return (
-    <details>
-      <summary>Settings</summary>
+    <div className="preferences">
       <div className="setting">
         <span id="appearance">Appearance</span>
         <div className="choice" role="group" aria-labelledby="appearance">
@@ -39,6 +55,6 @@ export function Settings() {
           }}
         />
       </label>
-    </details>
+    </div>
   );
 }

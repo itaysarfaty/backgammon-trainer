@@ -16,10 +16,9 @@ const paper = (page: Page) => page.evaluate(() => getComputedStyle(document.docu
 test('follows the device until I choose light or dark, and remembers the choice', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('http://localhost:4177/');
-  await page.getByRole('button', { name: 'Progress' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
   expect(await paper(page)).toBe(DARK);
 
-  await page.getByText('Settings', { exact: true }).click();
   const choose = (name: string) => page.getByRole('button', { name, exact: true }).click();
   await choose('light');
   expect(await paper(page)).toBe(LIGHT);
@@ -31,8 +30,7 @@ test('follows the device until I choose light or dark, and remembers the choice'
   await expect(page.getByRole('region', { name: 'Play' })).toBeVisible();
   expect(await paper(page)).toBe(DARK);
 
-  await page.getByRole('button', { name: 'Progress' }).click();
-  await page.getByText('Settings', { exact: true }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
   await choose('system');
   expect(await paper(page)).toBe(LIGHT);
 });

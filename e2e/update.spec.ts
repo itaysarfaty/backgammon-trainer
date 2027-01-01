@@ -34,7 +34,7 @@ async function publish(title: string): Promise<void> {
 /** Installs the app and starts a game. */
 async function install(page: Page): Promise<void> {
   await page.goto(URL);
-  await page.getByRole('button', { name: 'Progress' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
   await expect(page.getByText(/Works offline/)).toBeVisible();
   await expect(page.getByText('Up to date')).toBeVisible();
   await page.getByRole('button', { name: 'Play' }).click();
@@ -76,7 +76,7 @@ test('never restarts a half-made turn by itself', async ({ page }) => {
   await expect(undo).toBeVisible();
   await expect(page).toHaveTitle('Backgammon Trainer');
 
-  await page.getByRole('button', { name: /^Progress/ }).click();
+  await page.getByRole('button', { name: /^Settings/ }).click();
   await page.getByRole('button', { name: 'Update now' }).click();
   await expect(page).toHaveTitle('Second');
 });
