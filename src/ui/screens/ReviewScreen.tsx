@@ -63,29 +63,27 @@ function Mistakes({ review: { worst, summary } }: { review: GameReview }) {
     setIndex(index + by);
   };
   return (
-    <>
-      <PlayComparison
-        key={mistake.id}
-        graded={mistake}
-        title={worst.length > 1 ? `${gradeName(mistake.loss)}, ${index + 1} of ${worst.length}` : gradeName(mistake.loss)}
-        tone="bad"
-        actions={
-          <>
-            {index > 0 && (
-              <button type="button" onClick={step(-1)}>
-                Previous
-              </button>
-            )}
-            {index < worst.length - 1 && (
-              <button type="button" className="primary" onClick={step(1)}>
-                Next mistake
-              </button>
-            )}
-          </>
-        }
-      />
-      <p className="soft">{result}</p>
-    </>
+    <PlayComparison
+      key={mistake.id}
+      graded={mistake}
+      title={worst.length > 1 ? `${gradeName(mistake.loss)}, ${index + 1} of ${worst.length}` : gradeName(mistake.loss)}
+      tone="bad"
+      footnote={result}
+      actions={
+        <>
+          {index > 0 && (
+            <button type="button" onClick={step(-1)}>
+              Previous
+            </button>
+          )}
+          {index < worst.length - 1 && (
+            <button type="button" className="primary" onClick={step(1)}>
+              Next mistake
+            </button>
+          )}
+        </>
+      }
+    />
   );
 }
 

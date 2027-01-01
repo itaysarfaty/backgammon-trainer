@@ -15,17 +15,23 @@ Smaller choices made while building version 1, with the reasons.
 - With no legal move, the app shows the roll and waits for me to skip the turn.
 
 ## Interface
+- The look follows my portfolio, itay.fyi: one frame of hairlines on warm paper, square corners, light titles in Atkinson Hyperlegible Next, and small lowercase labels in Geist Mono. Like the portfolio, it turns dark with the phone. The colors are at the top of `app.css` and `board.css`.
+- The portfolio's title bar is left out, because a fixed bar at the top of an iPhone covers content. The frame scrolls with the content instead.
+- Text is larger than on the portfolio (16px and 13px instead of 14px and 12px), because it is read at a glance during a game.
+- The chosen checker has a dot, and its place to go a dashed ring. Gold is left for the computer's moves, so the two can't be mixed up.
+- The board and buttons stand at the bottom of the screen, near the thumb, and any spare room is above the text.
+- The fonts ship with the app, so it looks the same offline.
 - Each screen opens with one sentence that says what is going on or what to do next. The board keeps its place below it.
-- Buttons appear only when they work. Blue always means "you can do this", and green and red only mean right and wrong.
+- Buttons appear only when they work. Ink always means "you can do this", and green and red only mean right and wrong.
 - Nothing shows which checkers can move until I tap one. Tapping one shows where it can go, or says that it can't move. A setting under Progress marks the movable ones in advance; it is off at first and stays on the device, outside backups.
 - The computer's turn is shown in steps: its roll, then each checker sliding to its place. A hit is named and rests longer. The times are in `config.ts`.
 - A double shows two dice. Each stands for two moves and fades in two steps.
-- Orange marks the computer's last move and any checker of mine that it hit.
+- Gold marks the computer's last move and any checker of mine that it hit.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
 - Arrows are straight, one for each checker from where it starts to where it ends, with no stops. The start is a faded outline and the end a solid checker.
 - Nothing outside "See the numbers" uses backgammon terms, notation or points. Moves are shown with arrows, a lost position costs games out of 100, a gammon is a "double win", and progress is the share of good moves.
 - My own checkers slide too, but faster than the computer's.
-- The Home Screen app on an iPhone starts 28px below the status bar, because the blur there reaches past the bar. The distance was measured on a real screenshot.
+- The Home Screen app on an iPhone starts 42px below the status bar, because the blur there reaches past the bar. The distance was measured on a real screenshot.
 - The page itself never scrolls. Only the area above the navigation does, and only when a screen is too tall for it. On an iPhone's Home Screen the whole page could slide under the status bar even when it fitted.
 - On screen the engine is called the computer, and each theme has a plain name with a short meaning. Both texts are in `src/ui/format.ts`.
 

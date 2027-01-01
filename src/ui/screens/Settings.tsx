@@ -10,7 +10,7 @@ export function Settings() {
       <label className="setting">
         <span>
           Mark the checkers I can move
-          <small>Shows them in blue before you tap anything.</small>
+          <small>Puts a dot on them before you tap anything.</small>
         </span>
         <input
           type="checkbox"

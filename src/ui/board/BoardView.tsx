@@ -43,6 +43,9 @@ export interface BoardViewProps {
   readonly children?: ReactNode;
 }
 
+const OFFERED_DOT = 3.5;
+const SELECTED_DOT = 8;
+
 const POINTS = Array.from({ length: 24 }, (_, index) => index + 1);
 
 /** Draws a board from my side. */
@@ -51,7 +54,7 @@ export function BoardView({ board, label, roll, choices, trail = NO_TRAIL, move,
   const arriving = move && arrivalsOf(move);
   return (
     <svg className={choices ? 'board is-playable' : 'board'} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="group" aria-label={label} {...handlers}>
-      <rect className="board-surface" width={WIDTH} height={HEIGHT} rx={8} />
+      <rect className="board-surface" width={WIDTH} height={HEIGHT} />
       <rect className="board-bar" x={6 * COLUMN} width={COLUMN} height={HEIGHT} />
       {[...POINTS, BAR].map((point) => (
         <PointView key={point} board={board} point={point} choices={choices} trail={trail} arriving={arriving} isHeld={held !== null} />
@@ -145,7 +148,13 @@ function PointView({ board, point, choices, trail, arriving, isHeld }: PointView
           {point}
         </text>
       )}
-      <CheckerStack side={MY_SIDE} count={mineShown} spot={spot} ringed={isOffered ? Number(!isHeld) : wasHit ? trail.hits : 0} />
+      <CheckerStack
+        side={MY_SIDE}
+        count={mineShown}
+        spot={spot}
+        ringed={wasHit && !isOffered ? trail.hits : 0}
+        dot={!isOffered || isHeld ? 0 : isSelected ? SELECTED_DOT : OFFERED_DOT}
+      />
       <CheckerStack side={ENGINE_SIDE} count={theirsShown} spot={spot} ringed={landed} />
       {hasLeft && <circle className="left-behind" {...checkerCircle(spot, theirs)} />}
       {isDestination && <circle className="landing" {...checkerCircle(spot, mine + (theirs === 1 ? 0 : theirs))} />}
@@ -159,9 +168,11 @@ interface CheckerStackProps {
   readonly spot: Spot;
   /** How many checkers, from the top of the stack, stand out. */
   readonly ringed: number;
+  /** The size of a dot on the top checker, if any. */
+  readonly dot?: number;
 }
 
-function CheckerStack({ side, count, spot, ringed }: CheckerStackProps) {
+function CheckerStack({ side, count, spot, ringed, dot = 0 }: CheckerStackProps) {
   const shown = Math.min(count, MAX_STACK);
   return (
     <>
@@ -172,6 +183,7 @@ function CheckerStack({ side, count, spot, ringed }: CheckerStackProps) {
           {...checkerCircle(spot, index)}
         />
       ))}
+      {dot > 0 && shown > 0 && <circle className="pick" {...checkerCircle(spot, shown - 1)} r={dot} />}
       {count > MAX_STACK && (
         <text className={`checker-count ${side}`} x={spot.x} y={checkerY(spot.isTop, MAX_STACK - 1) + 5}>
           {count}

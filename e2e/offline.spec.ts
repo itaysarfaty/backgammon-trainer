@@ -47,6 +47,13 @@ test('works offline from a cold start: resume, play, drill and progress', async 
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(url);
 
+  // The app's own fonts are saved with it.
+  const fonts = await page.evaluate(async () => {
+    const loaded = await Promise.all(['16px "Atkinson Hyperlegible Next"', '16px "Geist Mono"'].map((font) => document.fonts.load(font)));
+    return loaded.map((faces) => faces.length);
+  });
+  expect(fonts).toEqual([1, 1]);
+
   // The game that was started online is still there, with its roll.
   const myTurn = page.getByText(/Tap (a|your) checker/);
   await expect(myTurn).toBeVisible();

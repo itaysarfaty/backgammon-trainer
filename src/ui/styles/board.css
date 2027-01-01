@@ -1,14 +1,23 @@
 /* The board, checkers and dice. Everything that isn't a checker stays pale. */
 :root {
-  --board: #dfe9e4;
-  --board-bar: #b3c6bd;
-  --triangle-odd: #c6d8cf;
-  --triangle-even: #a9c2b6;
-  --checker-light: #ffffff;
-  --checker-dark: #24343e;
-  --checker-edge: #24343e;
-  --trail: #d9822b;
-  --arrow: var(--action);
+  --board-bar: #ece6d9;
+  --triangle-odd: #e9e2d3;
+  --triangle-even: #d6ccb9;
+  --checker-light: #fffdf8;
+  --checker-dark: #1b1915;
+  --checker-edge: #1b1915;
+  --arrow: var(--fg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --board-bar: #24211d;
+    --triangle-odd: #2a2723;
+    --triangle-even: #3d3831;
+    --checker-light: #e9e5de;
+    --checker-dark: #4d463d;
+    --checker-edge: #a39c91;
+  }
 }
 
 .board {
@@ -28,11 +37,15 @@
 
 /* Leaves room for the reason and the buttons, so that a mistake fits on one screen. */
 .comparison .board {
-  max-height: max(220px, calc(100dvh - 24rem - var(--top) - env(safe-area-inset-bottom)));
+  max-height: max(220px, calc(100dvh - 21.625rem - var(--top) - var(--bottom)));
+}
+
+.drill-progress ~ .comparison .board {
+  max-height: max(220px, calc(100dvh - 21.625rem - var(--drill-bar) - var(--top) - var(--bottom)));
 }
 
 .board-surface {
-  fill: var(--board);
+  fill: var(--bg);
 }
 
 .board-bar {
@@ -53,8 +66,9 @@
 
 .point-number {
   text-anchor: middle;
-  font-size: 10px;
-  fill: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 9px;
+  fill: var(--faint);
 }
 
 .checker {
@@ -90,45 +104,44 @@
   outline: none;
 }
 
-.is-offered .checker.white.is-ringed {
-  stroke: var(--action);
-  stroke-width: 4;
+/* A dot marks a checker that can move, and a larger one the checker I chose. */
+.pick {
+  fill: var(--checker-dark);
+  pointer-events: none;
 }
 
-.is-selected .checker.white.is-ringed {
-  fill: var(--action);
-}
-
-.is-selected .checker-count.white {
-  fill: var(--on-action);
+/* The dot takes the place of the number. */
+.is-offered .checker-count.white {
+  fill: var(--checker-light);
+  font-size: 11px;
 }
 
 .is-destination .point-area {
-  fill: color-mix(in srgb, var(--action) 16%, transparent);
+  fill: color-mix(in srgb, var(--fg) 12%, transparent);
 }
 
 .landing {
-  fill: color-mix(in srgb, var(--checker-light) 70%, transparent);
-  stroke: var(--action);
+  fill: color-mix(in srgb, var(--bg) 70%, transparent);
+  stroke: var(--fg);
   stroke-width: 3;
   stroke-dasharray: 5 4;
 }
 
 /* The computer's last move: where it came from and where it went. */
 .checker.black.is-ringed {
-  stroke: var(--trail);
+  stroke: var(--accent);
   stroke-width: 4;
 }
 
 .left-behind {
   fill: none;
-  stroke: var(--trail);
+  stroke: var(--accent);
   stroke-width: 2;
   stroke-dasharray: 4 4;
 }
 
 .point:focus-visible .point-area {
-  stroke: var(--action);
+  stroke: var(--fg);
   stroke-width: 3;
 }
 
@@ -205,13 +218,13 @@
 
 /* A checker under my finger, a little larger so that it shows around it. */
 .checker.white.is-held {
-  stroke: var(--action);
+  stroke: var(--fg);
   stroke-width: 4;
 }
 
 .checker.is-hit,
 .was-hit .checker.white.is-ringed {
-  stroke: var(--trail);
+  stroke: var(--accent);
   stroke-width: 4;
 }
 
@@ -240,7 +253,7 @@
 
 /* A checker fades where it leaves, and is solid where it ends up. */
 .arrow-from {
-  fill: color-mix(in srgb, var(--board) 75%, transparent);
+  fill: color-mix(in srgb, var(--bg) 75%, transparent);
   stroke: var(--arrow);
   stroke-width: 2;
   stroke-dasharray: 4 3;
@@ -268,7 +281,7 @@
 
 .arrow-outline {
   fill: none;
-  stroke: #ffffff;
+  stroke: var(--bg);
   stroke-width: 8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -276,31 +289,40 @@
 
 .arrow-label {
   fill: var(--arrow);
-  font-size: 15px;
-  font-weight: 700;
+  font-family: var(--mono);
+  font-size: 13px;
 }
 
 .player {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0.25rem 0;
-  font-variant-numeric: tabular-nums;
+  gap: 0.625rem;
+  min-height: var(--row);
+  margin: 0;
+  padding: 0 var(--cell);
+  border-top: var(--hairline) solid var(--line);
+}
+
+.player:has(+ .board) {
+  border-bottom: var(--hairline) solid var(--line);
 }
 
 .player strong {
-  font-weight: 600;
+  font-weight: 400;
+}
+
+.player span:not(.swatch) {
+  color: var(--muted);
 }
 
 .player .steps-left {
   margin-left: auto;
-  color: var(--ink-soft);
 }
 
 .swatch {
-  width: 1rem;
-  height: 1rem;
-  border: 1.5px solid var(--checker-edge);
+  width: 0.75rem;
+  height: 0.75rem;
+  border: 1px solid var(--checker-edge);
   border-radius: 50%;
 }
 

@@ -16,12 +16,14 @@ interface PlayComparisonProps {
   readonly tone: 'good' | 'bad';
   /** The button that leads on. */
   readonly actions: ReactNode;
+  /** A last line, above the buttons. */
+  readonly footnote?: ReactNode;
 }
 
 type Choice = 'played' | 'best';
 
 /** Shows my move and the best move on one board, a tap apart, with the reason in a sentence. */
-export function PlayComparison({ graded, title, tone, actions }: PlayComparisonProps) {
+export function PlayComparison({ graded, title, tone, actions, footnote }: PlayComparisonProps) {
   const isBest = graded.loss === 0;
   // After a restart, the game would go on without showing this again.
   useRestartHold(true);
@@ -35,7 +37,7 @@ export function PlayComparison({ graded, title, tone, actions }: PlayComparisonP
         { choice: 'best', name: 'Best move' },
       ];
   return (
-    <div className="comparison">
+    <div className="scene comparison">
       <Headline
         title={title}
         tone={tone}
@@ -79,6 +81,7 @@ export function PlayComparison({ graded, title, tone, actions }: PlayComparisonP
         <summary>See the numbers</summary>
         <Numbers graded={graded} isBest={isBest} />
       </details>
+      {footnote && <p className="soft footnote">{footnote}</p>}
       <div className="actions">{actions}</div>
     </div>
   );

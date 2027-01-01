@@ -14,7 +14,7 @@ export default defineConfig({
       injectRegister: false,
       includeManifestIcons: false,
       workbox: {
-        globPatterns: ['**/*.{html,js,css,wasm,png,webmanifest}'],
+        globPatterns: ['**/*.{html,js,css,wasm,woff2,png,webmanifest}'],
         maximumFileSizeToCacheInBytes: MAX_PRECACHED_BYTES,
         // A saved new version serves the next start of the app at once. Waiting for every old page
         // to close isn't reliable on an iPhone, which keeps an app in memory after it is left.
@@ -31,8 +31,8 @@ export default defineConfig({
         id: '/',
         start_url: '/',
         display: 'standalone',
-        background_color: '#ffffff',
-        theme_color: '#ffffff',
+        background_color: '#f8f5ee',
+        theme_color: '#f8f5ee',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
