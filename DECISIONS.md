@@ -80,6 +80,7 @@ Smaller choices made while building version 1, with the reasons.
 
 ## Progress
 - The page is about one thing to work on: what to do, a drawing of it, when to do it, and my own latest mistake of that kind. The share of good moves takes one line. Strong and weak situations and all other numbers were removed, because they were hard to follow and didn't say what to do. Here, being easy to understand comes before the style of the rest.
+- Everything on the page shares the same two edges, and the sentence stands right below its title. Spare height goes into the drawing, as on the board, because spread over the gaps it pulled the parts away from each other.
 - Settings, backups and the version have a page of their own, so Progress is only about how I play.
 - Averages count decisions from games only. Drill positions are picked for being hard, so they would distort the trend.
 - Once a habit can be named, it takes the place of the costliest theme, so that the app gives one piece of advice.

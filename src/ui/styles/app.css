@@ -35,7 +35,7 @@
   --cell: 1rem;
   --row: 44px;
   --player-height: 34px;
-  --actions-height: 72px;
+  --actions-height: 76px;
   --nav-height: 60px;
   /* Where the content stands. The line that closes an iPhone app may come near the navigation, but not touch it. */
   --top: max(0.75rem, env(safe-area-inset-top, 0px));
@@ -268,7 +268,7 @@ button:active,
   display: flex;
   gap: 0.75rem;
   min-height: var(--actions-height);
-  padding: 12px var(--cell);
+  padding: 12px var(--cell) var(--cell);
   background: var(--bg);
 }
 
@@ -464,9 +464,12 @@ summary::after {
   color: var(--muted);
 }
 
+/* The drawing takes the space that is left, so that the gaps stay even on every phone. */
 .progress section {
-  margin: auto 0;
-  padding: 1.5rem 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-top: 2rem;
 }
 
 .progress h3 {
@@ -492,14 +495,21 @@ summary::after {
 }
 
 .tip-drawing {
-  display: block;
+  position: relative;
+  flex: 1;
+  min-height: 10rem;
+  max-height: 23rem;
+  margin: 1.5rem 0 0.25rem;
+}
+
+.tip-drawing svg {
+  position: absolute;
   width: 100%;
-  max-width: 26rem;
-  margin: 1.75rem 0 1.25rem;
+  height: 100%;
 }
 
 .progress .improving {
-  margin: 0 0 1rem;
+  margin: 0.25rem 0 0;
   color: var(--good);
 }
 
