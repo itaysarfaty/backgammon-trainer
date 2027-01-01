@@ -9,8 +9,8 @@ interface Place {
 }
 
 interface Arrow {
-  readonly start: Place;
-  readonly end: Place;
+  start: Place;
+  end: Place;
   /** Whether the checker stays there. It may move on, or leave the board. */
   readonly staysAtEnd: boolean;
 }
@@ -87,7 +87,7 @@ export function TravelArrow() {
   );
 }
 
-/** Gives each checker its own place, and lines up arrows that share both points. */
+/** Gives each checker its own place. */
 function layOut(layout: BoardLayout, result: Board, moves: readonly Step[]): Arrow[] {
   const goesOn = ({ to }: Step, index: number) => moves.slice(index + 1).some(({ from }) => from === to);
   const arrows = moves.map((move, index) => {
@@ -104,12 +104,29 @@ function layOut(layout: BoardLayout, result: Board, moves: readonly Step[]): Arr
       end: placeOn(layout, to, to === OFF ? alreadyThere : staysAtEnd ? onEnd - 1 - alreadyThere : onEnd),
     };
   });
-  return arrows.map((arrow) => {
-    const alike = arrows.filter(({ from, to }) => from === arrow.from && to === arrow.to);
-    const starts = alike.map(({ start }) => start).sort((a, b) => a.y - b.y);
-    const ends = alike.map(({ end }) => end).sort((a, b) => a.y - b.y);
-    return { ...arrow, end: ends[starts.indexOf(arrow.start)] ?? arrow.end };
-  });
+  return uncross(arrows);
+}
+
+/** Checkers on one point are alike, so arrows that share a point trade places when that makes them shorter. */
+function uncross(arrows: readonly (Arrow & Step)[]): Arrow[] {
+  const untangled = arrows.map((arrow) => ({ ...arrow }));
+  const length = (start: Place, end: Place) => Math.hypot(end.x - start.x, end.y - start.y);
+  // A checker that moves twice has to go on from where it arrived.
+  const isSecondMove = (index: number) => arrows.slice(0, index).some(({ to }) => to === arrows[index]?.from);
+  for (const [index, one] of untangled.entries()) {
+    for (const [offset, other] of untangled.slice(index + 1).entries()) {
+      const isShorter =
+        length(one.start, other.end) + length(other.start, one.end) <
+        length(one.start, one.end) + length(other.start, other.end);
+      if (!isShorter) continue;
+      if (one.from === other.from && !isSecondMove(index) && !isSecondMove(index + 1 + offset)) {
+        [one.start, other.start] = [other.start, one.start];
+      } else if (one.to === other.to && one.staysAtEnd && other.staysAtEnd) {
+        [one.end, other.end] = [other.end, one.end];
+      }
+    }
+  }
+  return untangled;
 }
 
 function placeOn(layout: BoardLayout, point: number, index: number): Place {

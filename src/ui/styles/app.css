@@ -726,6 +726,27 @@ nav button[aria-current]::before {
   background: linear-gradient(to right, var(--bad) 50%, var(--good) 50%);
 }
 
+/* Moves between pages: two blocks at the edges, in reach of either thumb. */
+.pager {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pager button {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  padding: 0;
+}
+
+.pager button:disabled {
+  background: none;
+  color: var(--faint);
+  cursor: default;
+}
+
 /* The day's positions once more, as ten checkers in the middle of the screen. */
 .drill-done {
   flex: 1;
@@ -849,21 +870,33 @@ nav button[aria-current]::before {
 /* My move, the best move or what mine cost, in the same place. Below it, in reach of a thumb. */
 .switch {
   display: flex;
-  gap: 0.25rem;
-  margin: 0.5rem var(--cell);
+  margin: 0.25rem var(--cell) 0;
 }
 
+/* Words with a bar, like the menu's. Filled blocks are for what does something. */
 .switch button {
+  position: relative;
   flex: 1;
   min-height: 52px;
   padding: 0;
   background: none;
   color: var(--muted);
+  font-family: inherit;
+  font-size: 1rem;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .switch button[aria-pressed='true'] {
-  background: var(--tint);
   color: var(--bad);
+}
+
+.switch button[aria-pressed='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: currentcolor;
 }
 
 .switch button.best[aria-pressed='true'] {

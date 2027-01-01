@@ -60,18 +60,13 @@ export function BoardView({ board, label, roll, choices, trail = NO_TRAIL, move,
       <div className="board-space" ref={ref}>
         <svg className={choices ? 'board is-playable' : 'board'} viewBox={`0 0 ${WIDTH} ${layout.height}`} role="group" aria-label={label} {...handlers}>
           <rect className="board-surface" width={WIDTH} height={layout.height} />
-          <rect className="board-bar" x={6 * COLUMN} width={COLUMN} height={layout.height} />
           {[...POINTS, BAR].map((point) => (
             <PointView key={point} board={board} point={point} choices={choices} trail={trail} arriving={arriving} isHeld={held !== null} />
           ))}
           <g className="on-bar">
             <CheckerStack side={ENGINE_SIDE} count={theirsOnBar} spot={barSpot(false)} ringed={0} />
-            {/* Says why checkers wait here, between mine and the computer's. */}
-            {theirsOnBar + mineOnBar > 0 && (
-              <text className="hit-label" x={barSpot(true).x} y={layout.middle + 3.5}>
-                captured
-              </text>
-            )}
+            {mineOnBar > 0 && <CapturedLabel isMine />}
+            {theirsOnBar > 0 && <CapturedLabel isMine={false} />}
           </g>
           {roll && <DiceOnBoard {...roll} />}
           {move && <SlidingCheckers move={move} />}
@@ -80,6 +75,17 @@ export function BoardView({ board, label, roll, choices, trail = NO_TRAIL, move,
         </svg>
       </div>
     </LayoutContext>
+  );
+}
+
+/** Says why checkers wait between the two halves of the board. */
+function CapturedLabel({ isMine }: { isMine: boolean }) {
+  const layout = useBoardLayout();
+  const spot = barSpot(isMine);
+  return (
+    <text className="hit-label" x={spot.x - CHECKER_RADIUS - 5} y={layout.checkerY(spot, 0) + 4}>
+      captured
+    </text>
   );
 }
 

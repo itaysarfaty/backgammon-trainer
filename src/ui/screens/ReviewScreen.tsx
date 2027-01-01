@@ -4,6 +4,7 @@ import { config } from '../../config';
 import { PlayComparison } from '../board/PlayComparison';
 import { count, formatResult, gradeName } from '../format';
 import { Headline } from '../Headline';
+import { Pager } from '../Pager';
 import { useLoaded } from '../hooks/use-loaded';
 import { useServices } from '../services';
 
@@ -59,30 +60,14 @@ function Mistakes({ review: { worst, summary } }: { review: GameReview }) {
   const mistake = worst[index];
   if (!mistake) return <Headline title="No real mistakes" note={result} tone="good" />;
 
-  const step = (by: number) => () => {
-    setIndex(index + by);
-  };
   return (
     <PlayComparison
       key={mistake.id}
       graded={mistake}
-      title={worst.length > 1 ? `${gradeName(mistake.loss)}, ${index + 1} of ${worst.length}` : gradeName(mistake.loss)}
+      title={gradeName(mistake.loss)}
       tone="bad"
       footnote={result}
-      actions={
-        <>
-          {index > 0 && (
-            <button type="button" onClick={step(-1)}>
-              Previous
-            </button>
-          )}
-          {index < worst.length - 1 && (
-            <button type="button" className="primary" onClick={step(1)}>
-              Next mistake
-            </button>
-          )}
-        </>
-      }
+      actions={worst.length > 1 && <Pager name="Mistake" index={index} count={worst.length} onChange={setIndex} />}
     />
   );
 }
