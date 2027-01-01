@@ -131,10 +131,14 @@
 }
 
 .landing {
-  fill: color-mix(in srgb, var(--bg) 70%, transparent);
+  fill: var(--bg);
   stroke: var(--fg);
   stroke-width: 3;
-  stroke-dasharray: 5 4;
+}
+
+/* A place that takes more than one die stands back, so that the next single move is easy to find. */
+.takes-several .point-area {
+  fill: transparent;
 }
 
 /* The computer's last move: where it came from and where it went. */
@@ -171,6 +175,10 @@
 
 .dice.mine circle {
   fill: var(--checker-dark);
+}
+
+.dice.is-small rect {
+  stroke-width: 1;
 }
 
 .die.is-used {

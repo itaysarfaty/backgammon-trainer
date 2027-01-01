@@ -42,13 +42,43 @@ export function DiceOnBoard({ dice, isMine, remaining = dice.pips, isThrown = fa
       {shown.map(({ die, use }, index) => (
         <g key={index} transform={`translate(${left + index * (SIZE + GAP)} ${middle - SIZE / 2})`}>
           <g className={`die ${use}`}>
-            <rect width={SIZE} height={SIZE} rx={2} />
-            {FACES[die]?.map(([x, y]) => (
-              <circle key={`${x}${y}`} cx={SIZE / 2 + x * 9} cy={SIZE / 2 + y * 9} r={3.2} />
-            ))}
+            <DieFace die={die} size={SIZE} />
           </g>
         </g>
       ))}
+    </g>
+  );
+}
+
+function DieFace({ die, size }: { die: number; size: number }) {
+  return (
+    <>
+      <rect width={size} height={size} rx={size / 16} />
+      {FACES[die]?.map(([x, y]) => (
+        <circle key={`${x}${y}`} cx={size * (0.5 + x * 0.28)} cy={size * (0.5 + y * 0.28)} r={size / 10} />
+      ))}
+    </>
+  );
+}
+
+/** The dice that a move takes, as large as a checker together: one, two side by side, or up to four in two rows. */
+export function DiceOfMove({ dice, x, y }: { dice: readonly number[]; x: number; y: number }) {
+  const size = dice.length === 1 ? 15 : 12.5;
+  const step = size + 1;
+  const rows = Math.ceil(dice.length / 2);
+  return (
+    <g className="dice mine is-small">
+      {dice.map((die, index) => {
+        const row = Math.floor(index / 2);
+        const inRow = Math.min(2, dice.length - row * 2);
+        const left = x - (inRow * step - 1) / 2 + (index % 2) * step;
+        const top = y - (rows * step - 1) / 2 + row * step;
+        return (
+          <g key={index} transform={`translate(${left} ${top})`}>
+            <DieFace die={die} size={size} />
+          </g>
+        );
+      })}
     </g>
   );
 }

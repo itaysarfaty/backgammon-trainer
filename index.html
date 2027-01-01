@@ -11,6 +11,12 @@
         document.documentElement.dataset.appearance =
           JSON.parse(localStorage.getItem('backgammon-trainer.preferences')).appearance || 'system';
       } catch {}
+      // A newer version can take over before the app listens for it. service-worker.ts reads this.
+      if (navigator.serviceWorker?.controller) {
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          document.documentElement.dataset.isOutdated = '';
+        });
+      }
     </script>
     <meta name="description" content="Play backgammon against GNU Backgammon and drill your mistakes, offline." />
     <link rel="icon" href="/icon-192.png" type="image/png" />

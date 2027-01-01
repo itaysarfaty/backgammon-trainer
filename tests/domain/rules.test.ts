@@ -162,6 +162,15 @@ describe('building a turn', () => {
     expect(turn.undo().steps).toHaveLength(0);
   });
 
+  it('tells which dice a move takes', () => {
+    const turn = TurnBuilder.start(position);
+    expect(turn.diceTo(24, 21)).toEqual([3]);
+    expect(turn.diceTo(24, 20)).toEqual([3, 1]);
+    const double = TurnBuilder.start(whiteToPlay({ 20: 1, 6: 3 }, { 1: 2 }, [3, 3]));
+    expect(double.diceTo(20, 11)).toEqual([3, 3, 3]);
+    expect(double.move(20, 14).diceTo(14, 8)).toEqual([3, 3]);
+  });
+
   it('leaves the choice to me when only one of the ways there hits', () => {
     // 13/10/9 passes a lone checker on 10, and 13/12/9 passes it by.
     const turn = TurnBuilder.start(whiteToPlay({ 13: 1, 1: 14 }, { 15: 1, 1: 14 }, [3, 1]));

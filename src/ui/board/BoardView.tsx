@@ -3,8 +3,9 @@ import type { CheckerMove } from '../../application/game-session';
 import { ENGINE_SIDE, MY_SIDE } from '../../application/players';
 import { BAR, type Board, OFF, opposite } from '../../domain/board';
 import type { Side } from '../../domain/side';
+import { nameDice } from '../format';
 import { SlidingCheckers } from './SlidingCheckers';
-import { DiceOnBoard, type Roll } from './Dice';
+import { DiceOfMove, DiceOnBoard, type Roll } from './Dice';
 import {
   barSpot,
   type BoardLayout,
@@ -23,7 +24,8 @@ import { type BoardInput, useDrag } from './use-drag';
 export interface BoardChoices extends BoardInput {
   readonly sources: readonly number[];
   readonly selected: number | null;
-  readonly destinations: readonly number[];
+  /** Where the selected checker can go, each with the dice that it takes. */
+  readonly destinations: ReadonlyMap<number, readonly number[]>;
   /** Marks the sources before one is selected. */
   readonly markSources: boolean;
 }
@@ -123,7 +125,8 @@ function PointView({ board, point, choices, trail, arriving, isHeld }: PointView
 
   const isSelected = choices?.selected === point;
   const isSource = choices?.sources.includes(point) ?? false;
-  const isDestination = choices?.destinations.includes(point) ?? false;
+  const diceToHere = choices?.destinations.get(point);
+  const isDestination = diceToHere !== undefined;
   // All my checkers can be tapped, so that neither the pointer nor the keyboard gives away which ones can move.
   const isButton = choices !== undefined && (mine > 0 || isDestination);
   const mineShown =
@@ -133,14 +136,16 @@ function PointView({ board, point, choices, trail, arriving, isHeld }: PointView
   const wasHit = isBar && trail.hits > 0;
   const landed = trail.landed.filter((each) => each === point).length;
   const hasLeft = !isBar && trail.left.includes(point) && theirs < layout.maxStack;
+  // Above a checker that the move would hit, so that the hit can be seen coming.
+  const landing = checkerCircle(layout, spot, mine + theirs);
   return (
     <g
-      className={['point', isOffered && 'is-offered', isSelected && 'is-selected', isDestination && 'is-destination', wasHit && 'was-hit']
+      className={['point', isOffered && 'is-offered', isSelected && 'is-selected', isDestination && 'is-destination', diceToHere && diceToHere.length > 1 && 'takes-several', wasHit && 'was-hit']
         .filter(Boolean)
         .join(' ')}
       role={isButton ? 'button' : 'img'}
       tabIndex={isButton ? 0 : undefined}
-      aria-label={describePoint(point, mine, theirs, isSource, isDestination)}
+      aria-label={describePoint(point, mine, theirs, isSource, diceToHere)}
       aria-pressed={isButton ? isSelected : undefined}
       onClick={() => choices?.onTap(point)}
       onKeyDown={(event) => {
@@ -171,7 +176,12 @@ function PointView({ board, point, choices, trail, arriving, isHeld }: PointView
       />
       <CheckerStack side={ENGINE_SIDE} count={theirsShown} spot={spot} ringed={landed} />
       {hasLeft && <circle className="left-behind" {...checkerCircle(layout, spot, theirs)} />}
-      {isDestination && <circle className="landing" {...checkerCircle(layout, spot, mine + (theirs === 1 ? 0 : theirs))} />}
+      {diceToHere && (
+        <>
+          {diceToHere.length === 1 && <circle className="landing" {...landing} />}
+          <DiceOfMove dice={diceToHere} x={landing.cx} y={landing.cy} />
+        </>
+      )}
     </g>
   );
 }
@@ -223,10 +233,10 @@ function describePoint(
   mine: number,
   theirs: number,
   isSource: boolean,
-  isDestination: boolean,
+  diceToHere: readonly number[] | undefined,
 ): string {
   const name = point === BAR ? 'Hit checkers' : `Point ${point}`;
   const content = mine > 0 ? `${mine} of yours` : theirs > 0 ? `${theirs} of the computer's` : 'empty';
-  const state = isDestination ? ', legal destination' : isSource ? ', can move' : '';
+  const state = diceToHere ? `, legal destination with ${nameDice(diceToHere)}` : isSource ? ', can move' : '';
   return `${name}, ${content}${state}`;
 }

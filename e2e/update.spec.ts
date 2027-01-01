@@ -55,6 +55,36 @@ test('moves to a new version right after it is opened, and keeps the game', asyn
   await expect(page.getByText(/Tap (a|your) checker/)).toBeVisible();
 });
 
+test('notices a new version that took over before the app had started', async ({ page }) => {
+  await install(page);
+  await publish('Second');
+  // Opening the saved games takes until the browser's own check has replaced the service worker.
+  await page.addInitScript(() => {
+    const open = indexedDB.open.bind(indexedDB);
+    const takenOver = new Promise((resolve) => {
+      // The app must start after the event, not in the middle of it.
+      navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(resolve, 100));
+    });
+    if (document.cookie.includes('delayed')) return;
+    document.cookie = 'delayed=1';
+    indexedDB.open = (...request) => {
+      const opening = open(...request);
+      const listen = opening.addEventListener.bind(opening);
+      opening.addEventListener = (type: string, listener: EventListenerOrEventListenerObject) => {
+        listen(type, (event) => {
+          void takenOver.then(() => {
+            if (typeof listener === 'function') listener.call(opening, event);
+          });
+        });
+      };
+      return opening;
+    };
+  });
+  await page.reload();
+  await expect(page).toHaveTitle('Second');
+  await expect(page.getByText(/Tap (a|your) checker/)).toBeVisible();
+});
+
 test('finds a new version when it comes back into view', async ({ page }) => {
   await install(page);
   await publish('Second');

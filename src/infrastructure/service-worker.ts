@@ -38,6 +38,8 @@ export function startServiceWorker(): ServiceWorkerHandle {
 function waitForNewController(): Promise<void> {
   const { serviceWorker } = navigator;
   return new Promise((resolve) => {
+    // It may have happened while the app was still loading. The script in index.html watches from the start.
+    if (document.documentElement.dataset.isOutdated !== undefined) resolve();
     let hasController = serviceWorker.controller !== null;
     serviceWorker.addEventListener('controllerchange', () => {
       if (hasController) resolve();

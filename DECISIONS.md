@@ -20,7 +20,7 @@ Smaller choices made while building version 1, with the reasons.
 - Nothing is boxed in, unlike on the portfolio. I found that its frame and lines made the app feel closed in and took space.
 - The one exception is the navigation, which has a shaded band and icons. As bare words it didn't read as a menu.
 - Text is larger than on the portfolio (16px and 13px instead of 14px and 12px), because it is read at a glance during a game.
-- The chosen checker has a dot, and its place to go a dashed ring. Gold is left for the computer's moves, so the two can't be mixed up.
+- The chosen checker has a dot, and its place to go a ring. Gold is left for the computer's moves, so the two can't be mixed up.
 - The board is as wide as the screen and as tall as the space between the words and the buttons. Its columns get longer and show up to seven checkers of a stack before a number. On a small screen it shrinks instead.
 - My line and the buttons share one place below the board. My steps to go are hidden while there is a button, which leaves more room for the board.
 - While the engine loads, the computer's line says so.
@@ -30,6 +30,7 @@ Smaller choices made while building version 1, with the reasons.
 - Nothing shows which checkers can move until I tap one. Tapping one shows where it can go, or says that it can't move. A setting marks the movable ones in advance; it is off at first and stays on the device, outside backups.
 - The computer's turn is shown in steps: its roll, then each checker sliding to its place. A hit is named and rests longer. The times are in `config.ts`.
 - Hit checkers wait near the middle of the bar, mine above the word "hit" and the computer's below it, each beside the quarter where they come back in. At the edge of the bar they looked like any other stack.
+- Each place where a checker can go shows the dice that the move takes. A single die has a ring and a shaded column. Several dice have neither. When all places looked alike, a move with both dice couldn't be told from one with a single die.
 - A double shows two dice. Each stands for two moves and fades in two steps.
 - The board in my turn shows only how things are now. "Show its move" plays the computer's last turn again, and then leaves it marked in gold until I go back. Marks that stayed on the board by themselves were confusing. The link goes away once I move a checker.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
@@ -78,6 +79,7 @@ Smaller choices made while building version 1, with the reasons.
 - Importing replaces all data, after showing what the file holds. Merging two histories would need rules that nobody has asked for.
 - A turn's game state, grade and drill card are saved together, so closing the app can't leave half a turn.
 - The app looks for a new version when it starts and each time it comes back into view. A new version is saved in the background and is there at the next start at the latest.
+- A script at the top of the page watches for a new version taking over, because that can happen before the app itself has started. The app then used to call itself up to date until the next start.
 - The app restarts into a new version by itself only if I haven't touched it since it opened or came back, and never while a turn is half made, a mistake is explained or a backup is open. Otherwise "Update now" under Settings does it, and a dot on Settings in the navigation says that it is waiting. Every finished turn is saved, so a restart between turns loses nothing.
 - Settings shows when the version was built and whether it is the newest. A build time needs no one to remember to raise a number.
 - On the first visit the engine waits for the service worker to save it. That avoids downloading 11 MB twice, and in testing two downloads at once could make the browser drop the saved copy.
