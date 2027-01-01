@@ -55,12 +55,13 @@ function Report({ overall, advice }: { overall: MoveSummary; advice: Advice }) {
   return (
     <div className="progress">
       <Score {...overall} />
+      {improving && <p className="improving">You’re getting better at {HABIT_NAME[improving]}.</p>}
       {tip ? (
         <section aria-label="Work on this">
           <h3>Work on this</h3>
           <h2>{tip.todo}</h2>
-          <TipDrawing drawing={tip.drawing} />
           <p>{tip.when}</p>
+          <TipDrawing drawing={tip.drawing} />
         </section>
       ) : (
         <section aria-label="Work on this">
@@ -68,7 +69,6 @@ function Report({ overall, advice }: { overall: MoveSummary; advice: Advice }) {
           <p>After a few more mistakes, you’ll see the one thing to work on.</p>
         </section>
       )}
-      {improving && <p className="improving">You’re getting better at {HABIT_NAME[improving]}.</p>}
       {example && (
         <div className="actions">
           <button
