@@ -85,6 +85,6 @@ test('works offline from a cold start: resume, play, drill and progress', async 
   }
 
   await page.getByRole('button', { name: 'Progress' }).click();
-  await expect(page.getByText(/your moves are good/)).toBeVisible();
+  await expect(page.getByText('Still getting to know you')).toBeVisible();
   expect(errors).toEqual([]);
 });

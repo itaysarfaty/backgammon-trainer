@@ -1,34 +1,38 @@
-import { type Habit, habitOf, reportHabits } from './habits';
-import { learnedLesson } from './lesson-finder';
 import { isMistake } from './mistake-analyzer';
 import { isIn, reportProgress, type Situation } from './progress-report';
 import type { Decision } from './records';
+import { needsSkill, rateSkills, type Skill, type SkillReport } from './skills';
 
-export type Topic = { readonly habit: Habit } | { readonly situation: Situation };
+export type Topic = { readonly skill: Skill } | { readonly situation: Situation };
 
 export interface Advice {
+  readonly skills: readonly SkillReport[];
   /** What to work on, or null while nothing stands out. */
   readonly next: Topic | null;
   /** My latest mistake of that kind. */
   readonly example: Decision | null;
-  /** What is going better than before. */
-  readonly improving: Habit | null;
 }
 
 /** The one piece of advice that the app gives, wherever it gives it. */
 export function adviseOn(decisions: readonly Decision[]): Advice {
-  const { focus, improving } = reportHabits(decisions);
-  const { costliest } = reportProgress(decisions);
-  // A habit says more about what to do than a kind of position, so it comes first.
-  const next: Topic | null = focus && focus !== improving ? { habit: focus } : costliest && { situation: costliest };
+  const skills = rateSkills(decisions);
+  const next = chooseTopic(decisions, skills);
   const [example = null] = decisions
     .filter((decision) => next !== null && isMistake(decision.loss) && isAbout(decision, next))
     .toSorted((a, b) => b.decidedAt - a.decidedAt);
-  return { next, example, improving };
+  return { skills, next, example };
+}
+
+/** The weakest skill, and among equals the costliest one. With none to work on, a kind of position. */
+function chooseTopic(decisions: readonly Decision[], skills: readonly SkillReport[]): Topic | null {
+  for (const level of ['needs work', 'getting there'] as const) {
+    const [costliest] = skills.filter((each) => each.level === level).sort((a, b) => b.cost - a.cost);
+    if (costliest) return { skill: costliest.skill };
+  }
+  const { costliest } = reportProgress(decisions);
+  return costliest && { situation: costliest };
 }
 
 function isAbout(decision: Decision, topic: Topic): boolean {
-  if ('situation' in topic) return isIn(decision, topic.situation);
-  const lesson = learnedLesson(decision);
-  return lesson !== null && habitOf(lesson) === topic.habit;
+  return 'skill' in topic ? needsSkill(decision, topic.skill) : isIn(decision, topic.situation);
 }

@@ -79,11 +79,13 @@ Smaller choices made while building version 1, with the reasons.
 - A "clear best play" beats the second best by at least 0.05.
 
 ## Progress
-- The page is about one thing to work on: what to do, a drawing of it, when to do it, and my own latest mistake of that kind. The share of good moves takes one line. Strong and weak situations and all other numbers were removed, because they were hard to follow and didn't say what to do. Here, being easy to understand comes before the style of the rest.
+- The page answers three questions: am I getting better, what am I good at, and what do I work on next. With only the last one it said nothing about progress. The tip, its drawing and my latest mistake of that kind open with a tap.
+- The line is the share of good moves over all my games, from the first to now, and says so in words at both ends. It doesn't count wins, because dice decide many games. Each point covers at least three games, and a change only counts when luck doesn't easily explain it. Before six games there is no line.
+- Skills are rated in words, by the last 30 moves that needed them. They were chosen to come up in almost every game: in six simulated games, lessons about playing safe came up only twice, so that isn't a skill here.
 - Everything on the page shares the same two edges, and the sentence stands right below its title. Spare height goes into the drawing, as on the board, because spread over the gaps it pulled the parts away from each other.
 - Settings, backups and the version have a page of their own, so Progress is only about how I play.
 - Averages count decisions from games only. Drill positions are picked for being hard, so they would distort the trend.
-- Once a habit can be named, it takes the place of the costliest theme, so that the app gives one piece of advice.
+- What to work on next is the weakest skill, and among equals the one whose mistakes cost the most, so it never contradicts the list above it. Only when no skill needs work is it a kind of position.
 - The title of the advice is what to do, never a name. A name alone, such as "Waiting for a chance", told me nothing.
 - Advice on a theme speaks to my side of it. Attacking and being attacked ask for different things, so the mistakes of each are counted apart, and only the one that fits is shown.
 - The costliest theme is the one whose mistakes cost the most. Small losses in good moves used to count, so a theme with only good moves could be named.

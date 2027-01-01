@@ -36,12 +36,24 @@ export const config = {
   habits: {
     /** Habits are read from this many of the latest decisions with a lesson. */
     window: 150,
-    /** A habit must have cost me this many mistakes before it is named. */
-    minMisses: 3,
-    /** To say that I am improving, each half of a habit's decisions needs this many. */
-    minPerHalf: 6,
-    /** And the share of good ones must have risen by this much from one half to the next. */
-    minGain: 0.2,
+  },
+  trend: {
+    /** Fewer games than this say nothing about whether I'm getting better. */
+    minGames: 6,
+    /** At least this many games go into each point of the line. */
+    gamesPerShare: 3,
+    maxShares: 8,
+    /** A change in the share of good moves that is smaller than this doesn't count. */
+    minChange: 0.05,
+  },
+  skills: {
+    /** A skill is rated by this many of the latest moves that needed it. */
+    window: 30,
+    /** And not before there are this many. */
+    minMoves: 5,
+    /** The share of good moves from which a skill is strong, and below which it needs work. */
+    strong: 0.8,
+    weak: 0.6,
   },
   progress: {
     /** A theme needs this many decisions before advice can be about it. */
