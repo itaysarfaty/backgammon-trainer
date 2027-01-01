@@ -18,6 +18,7 @@ Smaller choices made while building version 1, with the reasons.
 - The look follows my portfolio, itay.fyi: warm paper, square corners, light titles in Atkinson Hyperlegible Next, and small lowercase labels in Geist Mono. Like the portfolio, it turns dark with the phone, unless I choose light or dark under Progress > Settings. The choice stays on the device, like the other setting. The colors are at the top of `app.css` and `board.css`.
 - The portfolio's title bar is left out, because a fixed bar at the top of an iPhone covers content. The content scrolls instead.
 - Nothing is boxed in, unlike on the portfolio. I found that its frame and lines made the app feel closed in and took space.
+- The one exception is the navigation, which has a shaded band and icons. As bare words it didn't read as a menu.
 - Text is larger than on the portfolio (16px and 13px instead of 14px and 12px), because it is read at a glance during a game.
 - The chosen checker has a dot, and its place to go a dashed ring. Gold is left for the computer's moves, so the two can't be mixed up.
 - The board is as wide as the screen and as tall as the space between the words and the buttons. Its columns get longer and show up to seven checkers of a stack before a number. On a small screen it shrinks instead.
