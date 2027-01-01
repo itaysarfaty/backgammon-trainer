@@ -35,9 +35,9 @@ Smaller choices made while building version 1, with the reasons.
 - The board in my turn shows only how things are now. "Show its move" plays the computer's last turn again, and then leaves it marked in gold until I go back. Marks that stayed on the board by themselves were confusing. The link goes away once I move a checker.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
 - That board is the one after the move, so a hit checker is gone from its place. Before, each view mixed the start and the end.
-- Only what the two moves do differently has an arrow. The part they share is simply on the board already, and its die is faded. Drawn in gray, with a line to explain it, it was one more thing to work out.
+- Both views show the whole turn, in one color. With arrows only for the part that differs, the best move looked unfinished.
 - Each of the two moves has one short sentence, such as "The computer can hit you on almost every roll" and "The computer can hit you less often". Percentages, games out of 100 and marks on checkers were too much at once. The exact numbers are under "See the numbers".
-- Arrows are straight, one for each checker from where it starts to where it ends, with no stops. The start is a faded outline and the end a solid checker.
+- Arrows are straight, one for each die. With a double it's one for each checker, from where it starts to where it ends, because four dice would be too many. The start is a faded outline and the end a solid checker.
 - Nothing outside "See the numbers" uses backgammon terms, notation or points. Moves are shown with arrows, a gammon is a "double win", and progress is the share of good moves.
 - My own checkers slide too, but faster than the computer's.
 - The Home Screen app on an iPhone starts 36px below the status bar, because the blur there reaches past the bar. The distance was measured on a real screenshot.
