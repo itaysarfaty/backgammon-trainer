@@ -1,6 +1,6 @@
 import type { Topic } from '../application/advice';
-import type { Habit } from '../application/habits';
 import type { Situation } from '../application/progress-report';
+import type { Level, Skill } from '../application/skills';
 
 /** One thing to do, when to do it, and a drawing of it. */
 export interface Tip {
@@ -21,8 +21,6 @@ export interface Drawing {
   readonly theirs?: Counts;
   /** From one column to another. Column 8 is off the board. */
   readonly moves?: readonly (readonly [from: number, to: number])[];
-  /** Columns where a checker of mine is in danger. */
-  readonly exposed?: readonly number[];
 }
 
 type Counts = Readonly<Record<number, number>>;
@@ -89,17 +87,13 @@ const FACING_TIPS: Partial<Record<Situation['theme'], Tip>> = {
   },
 };
 
-const HABIT_TIPS: Record<Habit, Tip> = {
-  hitting: { todo: 'Look for a capture first', when: 'Then check that you’re safe after it.', drawing: LOOK_FOR_CAPTURES },
-  safety: {
-    todo: 'Check who can reach your lone checkers',
-    when: 'Look for it before you confirm a move.',
-    drawing: { mine: { 1: 2, 3: 1 }, theirs: { 6: 2 }, exposed: [3] },
-  },
+const SKILL_TIPS: Record<Skill, Tip> = {
+  starting: LEADING_TIPS.opening,
   pairs: { todo: 'Bring two checkers together', when: 'Look for a new pair on every roll. It can’t be captured.', drawing: MAKE_A_PAIR },
+  capturing: { todo: 'Look for a capture first', when: 'Then check that you’re safe after it.', drawing: LOOK_FOR_CAPTURES },
   leaving: {
-    todo: 'Leave its home before a wall goes up',
-    when: 'Look at your farthest checkers early in the game.',
+    todo: 'Leave the computer’s home early',
+    when: 'Once it builds a wall of pairs, it’s hard to get out.',
     drawing: { isTop: true, mine: { 7: 1, 1: 2 }, theirs: { 4: 2, 5: 2 }, moves: [[7, 1]] },
   },
   finishing: {
@@ -110,16 +104,21 @@ const HABIT_TIPS: Record<Habit, Tip> = {
 };
 
 export function tipFor(topic: Topic): Tip {
-  if ('habit' in topic) return HABIT_TIPS[topic.habit];
+  if ('skill' in topic) return SKILL_TIPS[topic.skill];
   const { theme, isLeading } = topic.situation;
   return (isLeading ? undefined : FACING_TIPS[theme]) ?? LEADING_TIPS[theme];
 }
 
-/** Goes after "You're getting better at". */
-export const HABIT_NAME: Record<Habit, string> = {
-  hitting: 'choosing when to capture',
-  safety: 'choosing when to play it safe',
-  pairs: 'making pairs',
-  leaving: 'leaving the computer’s home',
-  finishing: 'bringing checkers home and off',
+export const SKILL_NAME: Record<Skill, string> = {
+  starting: 'Starting a game',
+  pairs: 'Making pairs',
+  capturing: 'Knowing when to capture',
+  leaving: 'Leaving the computer’s home',
+  finishing: 'Bringing checkers home',
+};
+
+export const LEVEL_NAME: Record<Level, string> = {
+  strong: 'Strong',
+  'getting there': 'Getting there',
+  'needs work': 'Needs work',
 };
