@@ -65,13 +65,13 @@ describe('what the best move does on the board', () => {
   it('compares the chances of being hit', () => {
     const position = whiteToPlay(opening, opening, [3, 1]);
     expect(explainPlays(position, '8/7 8/5', '8/5 6/5')).toMatch(
-      /^The best move is safe from hits\. After yours, the computer can hit you on \d+% of its rolls\./,
+      /^The best move is safe from hits\. After yours, the computer can hit a checker marked ! on \d+% of its rolls\./,
     );
   });
 
   it('admits when the best move takes more risk', () => {
     const position = whiteToPlay(opening, opening, [3, 1]);
-    expect(explainPlays(position, '8/5 6/5', '8/7 8/5')).toContain('is easier to hit, but worth the risk here.');
+    expect(explainPlays(position, '8/5 6/5', '8/7 8/5')).toContain('is easier to hit, at the checkers marked !, but worth the risk here.');
   });
 });
 
@@ -87,7 +87,7 @@ describe('a lesson', () => {
   });
 
   it('takes the place of the facts about the boards, and gives the hint', () => {
-    expect(explain(graded('24/18', 0.1))).toEqual({
+    expect(explain(graded('24/18', 0.1))).toMatchObject({
       lesson: 'Hit when it counts.',
       reason:
         'Every good move here hits a computer checker and sends it all the way back. In 100 games, the best move wins 4 more.',

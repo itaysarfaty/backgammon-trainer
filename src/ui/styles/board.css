@@ -283,6 +283,35 @@
   stroke-width: 4;
 }
 
+/* What my move and the best one have in common. */
+.arrows .is-shared {
+  --arrow: var(--faint);
+}
+
+.is-shared .arrow-to {
+  stroke-width: 2.5;
+}
+
+.is-shared .arrow-shaft {
+  stroke-width: 2.5;
+}
+
+/* On a checker that the computer could hit. */
+.risk {
+  text-anchor: middle;
+  font-size: 17px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.risk circle {
+  fill: var(--checker-light);
+}
+
+.risk text {
+  fill: var(--checker-dark);
+}
+
 .arrow-shaft {
   fill: none;
   stroke: var(--arrow);

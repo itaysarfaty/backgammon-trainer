@@ -1,14 +1,16 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { explain } from '../../application/explanation';
+import { differenceOf, type MoveDifference, sharedDie } from '../../application/move-difference';
 import type { GradedPlay } from '../../application/records';
 import { Board } from '../../domain/board';
-import { formatPlay } from '../../domain/play';
+import type { Dice } from '../../domain/dice';
+import { formatPlay, Play } from '../../domain/play';
 import { Position } from '../../domain/position';
 import { formatEquity, formatPercent, formatPoints, THEME_TEXT } from '../format';
 import { Headline } from '../Headline';
 import { useRestartHold } from '../hooks/use-restart-hold';
 import { BoardView } from './BoardView';
-import { MoveArrows } from './MoveArrows';
+import { MoveArrows, RiskMarks } from './MoveArrows';
 
 interface PlayComparisonProps {
   readonly graded: GradedPlay;
@@ -28,8 +30,13 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
   // After a restart, the game would go on without showing this again.
   useRestartHold(true);
   const [shown, setShown] = useState<Choice>(isBest ? 'played' : 'best');
-  const { lesson, reason } = useMemo(() => explain(graded), [graded]);
+  const { lesson, reason, atRisk } = useMemo(() => explain(graded), [graded]);
   const position = Position.fromData(graded.position);
+  const { board, side, dice } = position;
+  const difference = isBest
+    ? { shared: [], played: graded.played.steps, best: [] }
+    : differenceOf(board, side, graded.played.steps, graded.best.steps);
+  const result = Play.from(board, side, graded[shown].steps).result;
   const choices: readonly { choice: Choice; name: string }[] = isBest
     ? [{ choice: 'played', name: 'Your move' }]
     : [
@@ -63,13 +70,15 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
           </button>
         ))}
       </div>
+      {difference.shared.length > 0 && <p className="soft shared-note">{describeShared(difference, dice)}</p>}
       <div className={`shows-${isBest ? 'best' : shown}`}>
         <BoardView
-          board={position.board}
+          board={result}
           label={shown === 'best' ? 'The best move' : 'Your move'}
-          roll={{ dice: position.dice, isMine: true }}
+          roll={{ dice, isMine: true }}
         >
-          <MoveArrows board={position.board} steps={graded[shown].steps} />
+          <MoveArrows result={result} shared={difference.shared} steps={difference[shown]} />
+          <RiskMarks points={atRisk[shown]} />
         </BoardView>
       </div>
       <details
@@ -85,6 +94,14 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
       <div className="actions">{actions}</div>
     </div>
   );
+}
+
+/** Says what I did right, and so why only a part of the move is in color. */
+function describeShared(difference: MoveDifference, dice: Dice): string {
+  const { shared, played } = difference;
+  const die = sharedDie(difference, dice);
+  if (die !== null) return `You played the ${die} right (gray). Only the ${die === dice.high ? dice.low : dice.high} differs.`;
+  return `You played ${shared.length} of ${shared.length + played.length} right (gray). Only the rest differs.`;
 }
 
 type Row = readonly [name: string, format: (move: GradedPlay['played'], graded: GradedPlay) => string];
