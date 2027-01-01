@@ -1,0 +1,16 @@
+import { expect, it } from 'vitest';
+import { Board, type Step } from '../../src/domain/board';
+import { formatPlay } from '../../src/domain/play';
+
+const step = (from: number, to: number): Step => ({ from, to });
+
+it.each<[string, Board, Step[]]>([
+  ['8/5 6/5', Board.initial(), [step(6, 5), step(8, 5)]],
+  ['24/20', Board.initial(), [step(24, 21), step(21, 20)]],
+  ['13/11(2) 6/4(2)', Board.initial(), [step(6, 4), step(13, 11), step(6, 4), step(13, 11)]],
+  ['bar/22 6/off', Board.of({ 25: 1, 6: 1 }, { 1: 15 }), [step(25, 22), step(6, 0)]],
+  ['13/7*/5', Board.of({ 13: 1 }, { 18: 1 }), [step(13, 7), step(7, 5)]],
+  ['13/5*', Board.of({ 13: 1 }, { 20: 1 }), [step(13, 7), step(7, 5)]],
+])('writes %s', (notation, board, steps) => {
+  expect(formatPlay(board, 'white', steps)).toBe(notation);
+});
