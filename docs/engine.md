@@ -47,7 +47,7 @@ win - lose + (winG - loseG) + (winBG - loseBG)
 
 Numbers have three decimals. The `info.cubeful` field repeats the setting used.
 
-**Search depth.** The engine first evaluates every play without looking ahead. It keeps the best play and up to seven or eight others within 0.16 of it, and searches those two plies deep. `info.plies` counts the play itself, so it says 3 for a full search and 1 for a play that was dropped early. If only one play survives the filter, nothing is searched deeply, and every play says 1. That happens with an opening 3-1.
+**Search depth.** The engine first evaluates every play without looking ahead. It keeps up to eight plays within 0.16 of the best, including the best itself, and searches those two plies deep. `info.plies` counts the play itself, so it says 3 for a full search and 1 for a play that was dropped early. If only one play survives the filter, nothing is searched deeply, and every play says 1. That happens with an opening 3-1.
 
 ## wasm_evaluate_after_play
 
