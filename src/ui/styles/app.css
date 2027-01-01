@@ -749,26 +749,34 @@ nav button[aria-current]::before {
   visibility: hidden;
 }
 
-/* My move or the best move, on the same board. */
+/* In the color of its arrows, so that it's clear which move it is about. */
+.contrast .played {
+  color: var(--bad);
+}
+
+.contrast .best {
+  color: var(--good);
+}
+
+/* My move or the best move, on the same board. Below it, in reach of a thumb. */
 .switch {
   display: flex;
-  height: var(--row);
+  gap: 0.5rem;
+  margin: 0.5rem var(--cell);
 }
 
 .switch button {
   flex: 1;
+  min-height: 52px;
   background: none;
   color: var(--muted);
 }
 
 .switch button[aria-pressed='true'] {
+  background: var(--tint);
   color: var(--bad);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
 }
 
-.switch button.best[aria-pressed='true'],
-.switch button:only-child {
+.switch button.best[aria-pressed='true'] {
   color: var(--good);
 }

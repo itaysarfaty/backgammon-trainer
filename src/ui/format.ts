@@ -24,20 +24,20 @@ interface Topic extends Name {
 /** Both sides can be in any of these roles, so the texts don't assume that it's me. */
 export const THEME_TEXT: Record<Theme, Name> = {
   opening: { name: 'Starting out', meaning: 'The first few moves of a game.' },
-  race: { name: 'Racing home', meaning: 'Both sides have passed each other, so nobody can be hit.' },
+  race: { name: 'Racing home', meaning: 'Both sides have passed each other, so nobody can be captured.' },
   bearoff: { name: 'Taking checkers off', meaning: 'All your checkers are home.' },
-  blitz: { name: 'Attacking', meaning: 'One side hits lone checkers near its home before they find a safe spot.' },
+  blitz: { name: 'Attacking', meaning: 'One side captures lone checkers near its home before they find a safe spot.' },
   priming: {
     name: 'Building a wall',
     meaning: 'One side has four or more pairs in a row, and the other is stuck behind them.',
   },
   holding: {
     name: 'Waiting for a chance',
-    meaning: 'One side keeps a pair in or near the other’s home, and waits there for a lone checker to hit.',
+    meaning: 'One side keeps a pair in or near the other’s home, and waits there to capture a lone checker.',
   },
   'back game': {
     name: 'Coming from behind',
-    meaning: 'One side is far behind, and waits with two pairs in the other’s home for a late hit.',
+    meaning: 'One side is far behind, and waits with two pairs in the other’s home to capture a checker late.',
   },
   other: { name: 'Everything else', meaning: 'Positions that mix several of these.' },
 };
@@ -45,12 +45,12 @@ export const THEME_TEXT: Record<Theme, Name> = {
 /** What to say when I'm the one who does it. */
 const LEADING_TEXT: Record<Situation['theme'], Topic> = {
   opening: { ...THEME_TEXT.opening, tip: 'Make a pair near your home.' },
-  race: { name: 'Racing home', meaning: 'Nobody can be hit any more.', tip: 'Bring your farthest checkers home first.' },
+  race: { name: 'Racing home', meaning: 'Nobody can be captured any more.', tip: 'Bring your farthest checkers home first.' },
   bearoff: { ...THEME_TEXT.bearoff, tip: 'Take a checker off whenever you can.' },
   blitz: {
     name: 'Attacking',
     meaning: 'The computer has lone checkers in your home.',
-    tip: 'Keep hitting them, so they can’t make a pair.',
+    tip: 'Keep capturing them, so they can’t make a pair.',
   },
   priming: {
     name: 'Building a wall',
@@ -59,7 +59,7 @@ const LEADING_TEXT: Record<Situation['theme'], Topic> = {
   },
   holding: {
     name: 'Waiting for a chance',
-    meaning: 'Your pair near the computer’s home waits for a hit.',
+    meaning: 'Your pair waits near the computer’s home to capture.',
     tip: 'Keep your other checkers safe while it waits.',
   },
   'back game': {
@@ -74,7 +74,7 @@ const FACING_TEXT: Partial<Record<Situation['theme'], Topic>> = {
   blitz: {
     name: 'Being attacked',
     meaning: 'The computer is after your lone checkers.',
-    tip: 'Make a pair in its home, where it can’t hit you.',
+    tip: 'Make a pair in its home. Pairs can’t be captured.',
   },
   priming: {
     name: 'Stuck behind a wall',
@@ -83,7 +83,7 @@ const FACING_TEXT: Partial<Record<Situation['theme'], Topic>> = {
   },
   holding: {
     name: 'Getting past a pair',
-    meaning: 'The computer’s pair near your home waits to hit you.',
+    meaning: 'The computer’s pair near your home waits to capture.',
     tip: 'Move past it two checkers at a time.',
   },
   'back game': {
@@ -99,9 +99,9 @@ export function situationText({ theme, isLeading }: Situation): Topic {
 
 export const HABIT_TEXT: Record<Habit, Topic> = {
   hitting: {
-    name: 'Choosing when to hit',
-    meaning: 'You missed a good hit, or hit at the wrong time.',
-    tip: 'Look for a hit first. Then check if you can be hit back.',
+    name: 'Choosing when to capture',
+    meaning: 'You missed a good capture, or made a bad one.',
+    tip: 'Look for a capture first. Then check if you’re safe after it.',
   },
   safety: {
     name: 'Choosing when to play it safe',

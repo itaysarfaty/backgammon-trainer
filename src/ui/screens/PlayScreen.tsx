@@ -58,7 +58,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
         <WithReplay key={turnKey(state.game)} game={state.game}>
           {(replayLink) => (
             <BoardScene
-              title={state.game.board.count(MY_SIDE, BAR) > 0 ? 'Your hit checker can’t get in' : 'You can’t move this turn'}
+              title={state.game.board.count(MY_SIDE, BAR) > 0 ? 'Your captured checker can’t get in' : 'You can’t move this turn'}
               note={
                 <>
                   {describeLastTurn(state.game)} {replayLink}
@@ -91,7 +91,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
       return (
         <BoardScene
           key={turnKey(state.game)}
-          title={countHits(before, after) > 0 ? 'Computer hit your checker' : 'Computer moves'}
+          title={countHits(before, after) > 0 ? 'Computer captured your checker' : 'Computer moves'}
           board={after}
           roll={rollOf(state.game)}
           move={state.move}
@@ -186,5 +186,5 @@ function describeLastTurn(game: Game): string {
   const rolled = `Computer rolled ${formatRoll(new Dice(...turn.dice))}`;
   if (turn.steps.length === 0) return `${rolled} and couldn’t move.`;
   const hasHit = countHits(game.boardBeforeLastTurn, game.board) > 0;
-  return `${rolled}${hasHit ? ' and hit you' : ''}.`;
+  return `${rolled}${hasHit ? ' and captured a checker' : ''}.`;
 }

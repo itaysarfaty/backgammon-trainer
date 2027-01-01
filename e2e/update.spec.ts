@@ -39,7 +39,7 @@ async function install(page: Page): Promise<void> {
   await expect(page.getByText('Up to date')).toBeVisible();
   await page.getByRole('button', { name: 'Play' }).click();
   await page.getByRole('button', { name: 'New game' }).click();
-  await expect(page.getByText(/Tap (a|your) checker/)).toBeVisible();
+  await expect(page.getByText(/Tap a checker|Bring back your captured checker/)).toBeVisible();
 }
 
 /** Leaves the app and comes back to it, as the page sees it. */
@@ -52,7 +52,7 @@ test('moves to a new version right after it is opened, and keeps the game', asyn
   await publish('Second');
   await page.reload();
   await expect(page).toHaveTitle('Second');
-  await expect(page.getByText(/Tap (a|your) checker/)).toBeVisible();
+  await expect(page.getByText(/Tap a checker|Bring back your captured checker/)).toBeVisible();
 });
 
 test('notices a new version that took over before the app had started', async ({ page }) => {
@@ -82,7 +82,7 @@ test('notices a new version that took over before the app had started', async ({
   });
   await page.reload();
   await expect(page).toHaveTitle('Second');
-  await expect(page.getByText(/Tap (a|your) checker/)).toBeVisible();
+  await expect(page.getByText(/Tap a checker|Bring back your captured checker/)).toBeVisible();
 });
 
 test('finds a new version when it comes back into view', async ({ page }) => {
@@ -90,7 +90,7 @@ test('finds a new version when it comes back into view', async ({ page }) => {
   await publish('Second');
   await comeBack(page);
   await expect(page).toHaveTitle('Second');
-  await expect(page.getByText(/Tap (a|your) checker/)).toBeVisible();
+  await expect(page.getByText(/Tap a checker|Bring back your captured checker/)).toBeVisible();
 });
 
 test('never restarts a half-made turn by itself', async ({ page }) => {

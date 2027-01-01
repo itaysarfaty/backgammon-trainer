@@ -51,8 +51,8 @@ describe('what the two moves do on the board', () => {
   it('names a hit', () => {
     const position = whiteToPlay(opening, { 24: 1, 21: 1, 13: 5, 8: 3, 6: 5 }, [4, 2]);
     expect(explainPlays(position, '24/18', '8/4* 6/4')).toMatchObject({
-      played: 'Misses a chance to hit.',
-      best: 'Hits a checker, so it has to start over.',
+      played: 'Misses a chance to capture.',
+      best: 'Captures a checker, so it has to start over.',
     });
   });
 
@@ -60,17 +60,17 @@ describe('what the two moves do on the board', () => {
     // A hit checker of mine comes in on 21 in both moves, and hits there.
     const entering = whiteToPlay({ 25: 1, 22: 1, 13: 3, 8: 5, 6: 5 }, { 6: 3, 5: 2, 4: 1, 8: 2, 13: 5, 16: 1, 22: 1 }, [6, 4]);
     expect(explainPlays(entering, 'bar/21*/15', 'bar/21* 22/16')).toEqual({
-      played: 'The computer can hit you on almost every roll.',
-      best: 'The computer can hit you less often.',
+      played: 'You can be captured on almost every roll.',
+      best: 'You’re harder to capture.',
       risk: { played: 33 / 36, best: 22 / 36 },
     });
     const start = whiteToPlay(opening, opening, [3, 1]);
-    expect(explainPlays(start, '8/7 8/5', '8/5 6/5').best).toBe('The computer can’t hit you.');
+    expect(explainPlays(start, '8/7 8/5', '8/5 6/5').best).toBe('You can’t be captured.');
   });
 
   it('admits when the best move takes more risk', () => {
     const position = whiteToPlay(opening, opening, [3, 1]);
-    expect(explainPlays(position, '8/5 6/5', '8/7 8/5').best).toBe('Easier to hit, but worth the risk.');
+    expect(explainPlays(position, '8/5 6/5', '8/7 8/5').best).toBe('Easier to capture, but worth the risk.');
   });
 });
 
@@ -111,7 +111,7 @@ describe('a hint', () => {
 
   it('points at what the best move does', () => {
     const hitting = whiteToPlay(opening, { 24: 1, 21: 1, 13: 5, 8: 3, 6: 5 }, [4, 2]);
-    expect(hint(hitting, '24/18', '8/4* 6/4')).toBe('You can hit a checker here.');
+    expect(hint(hitting, '24/18', '8/4* 6/4')).toBe('You can capture a checker here.');
     const start = whiteToPlay(opening, opening, [3, 1]);
     expect(hint(start, '8/7 8/5', '8/5 6/5')).toBe('You can leave your checkers safer than that.');
   });

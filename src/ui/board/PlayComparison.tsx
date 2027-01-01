@@ -48,25 +48,10 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
   return (
     <div className="scene comparison">
       <Headline title={title} tone={tone} />
-      <div className="switch" role="group" aria-label="Move shown on the board">
-        {choices.map(({ choice, name }) => (
-          <button
-            key={choice}
-            type="button"
-            className={choice}
-            aria-pressed={shown === choice}
-            onClick={() => {
-              setShown(choice);
-            }}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
       {/* Both are laid out, so that the board stays put when the other one shows. */}
       <div className="contrast" aria-live="polite">
         {choices.map(({ choice }) => (
-          <p key={choice} className={shown === choice ? undefined : 'is-hidden'}>
+          <p key={choice} className={`${isBest ? 'best' : choice}${shown === choice ? '' : ' is-hidden'}`}>
             {explanation[choice]}
           </p>
         ))}
@@ -80,6 +65,23 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
           <MoveArrows result={result} moves={moves} />
         </BoardView>
       </div>
+      {!isBest && (
+        <div className="switch" role="group" aria-label="Move shown on the board">
+          {choices.map(({ choice, name }) => (
+            <button
+              key={choice}
+              type="button"
+              className={choice}
+              aria-pressed={shown === choice}
+              onClick={() => {
+                setShown(choice);
+              }}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       <details
         onToggle={({ currentTarget }) => {
           // On a phone the numbers would open below the fold.
@@ -129,7 +131,7 @@ function Numbers({ graded, risk, isBest }: NumbersProps) {
         <tbody>
           {risk.played + risk.best > 0 && (
             <tr>
-              <th scope="row">Rolls that can hit you</th>
+              <th scope="row">Rolls that can capture you</th>
               <td>{formatPercent(risk.played)}</td>
               {!isBest && <td>{formatPercent(risk.best)}</td>}
             </tr>
