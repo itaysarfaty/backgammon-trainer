@@ -5,6 +5,7 @@ import { DrillScheduler } from './application/drill-scheduler';
 import { DrillSession } from './application/drill-session';
 import { GameSession } from './application/game-session';
 import { MistakeAnalyzer } from './application/mistake-analyzer';
+import { loadStarterSet } from './application/starter-set';
 import { VariationGenerator } from './application/variation-generator';
 import { ThemeClassifier } from './domain/theme';
 import { BrowserLifecycle } from './infrastructure/browser-lifecycle';
@@ -28,7 +29,7 @@ async function createServices(): Promise<Services> {
   const random = new SystemRandom();
   const classifier = new ThemeClassifier();
   const analyzer = new MistakeAnalyzer(engine, classifier);
-  const scheduler = new DrillScheduler(classifier, random);
+  const scheduler = new DrillScheduler(classifier, random, loadStarterSet());
   const variations = new VariationGenerator(engine, classifier, random);
 
   const newId = () => crypto.randomUUID();

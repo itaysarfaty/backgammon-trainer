@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DrillScheduler } from '../../src/application/drill-scheduler';
 import type { DrillCard } from '../../src/application/records';
+import { loadStarterSet } from '../../src/application/starter-set';
+import { config } from '../../src/config';
 import { Board } from '../../src/domain/board';
 import { Dice } from '../../src/domain/dice';
 import { Position } from '../../src/domain/position';
@@ -8,7 +10,7 @@ import { type Theme, ThemeClassifier } from '../../src/domain/theme';
 import { SeededRandom } from '../support/seeded-random';
 
 const TODAY = 20_000;
-const scheduler = new DrillScheduler(new ThemeClassifier(), new SeededRandom(1));
+const scheduler = new DrillScheduler(new ThemeClassifier(), new SeededRandom(1), loadStarterSet());
 const opening = new Position(Board.initial(), 'white', new Dice(3, 1));
 
 function dueCard(id: string, theme: Theme, dueDay: number): DrillCard {
@@ -44,10 +46,14 @@ describe('repetition', () => {
 });
 
 describe('the daily pick', () => {
-  it('fills up with ten different opening rolls at first', () => {
+  it('starts with a few opening rolls and then a starter for each of several lessons', () => {
     const picked = scheduler.pickDaily([], TODAY);
     expect(new Set(picked.map(({ id }) => id)).size).toBe(10);
-    expect(picked.every(({ source, theme }) => source === 'opening' && theme === 'opening')).toBe(true);
+    const openings = picked.filter(({ source }) => source === 'opening');
+    const starters = picked.filter(({ source }) => source === 'starter');
+    expect(openings).toHaveLength(config.drill.openingsPerDay);
+    expect(starters).toHaveLength(10 - config.drill.openingsPerDay);
+    expect(new Set(starters.map(({ lesson }) => lesson)).size).toBe(starters.length);
   });
 
   it('puts due mistakes first, mixes their themes, and leaves out later ones', () => {
@@ -71,16 +77,24 @@ describe('the daily pick', () => {
     expect(picked.slice(-2).map(({ id }) => id)).toEqual(['a', 'b']);
   });
 
-  it('prefers the openings not seen for longest', () => {
-    const seen = scheduler.pickDaily([], TODAY).map((card) => scheduler.review(card, 0, TODAY));
-    const next = scheduler.pickDaily(seen, TODAY + 1);
-    const seenIds = new Set(seen.map(({ id }) => id));
-    expect(next.slice(0, 5).every(({ id }) => !seenIds.has(id))).toBe(true);
-    expect(next).toHaveLength(10);
+  it('shows nothing twice until everything of its kind has been shown', () => {
+    const seen = new Map<string, DrillCard>();
+    const count = (source: string) => [...seen.values()].filter((card) => card.source === source).length;
+    for (let day = TODAY; count('starter') < loadStarterSet().length; day++) {
+      const isOpeningNew = count('opening') < 15;
+      for (const card of scheduler.pickDaily([...seen.values()], day)) {
+        if (card.source === 'opening' ? isOpeningNew : count('starter') < loadStarterSet().length) {
+          expect(seen.has(card.id)).toBe(false);
+        }
+        seen.set(card.id, scheduler.review(card, 0, day));
+      }
+    }
+    expect(count('opening')).toBe(15);
   });
 
-  it('still offers ten positions when most openings are scheduled for later', () => {
-    const missed = scheduler.pickDaily([], TODAY).map((card) => scheduler.review(card, 0.5, TODAY));
-    expect(scheduler.pickDaily(missed, TODAY)).toHaveLength(10);
+  it('still offers ten positions when everything else is scheduled for later', () => {
+    const few = new DrillScheduler(new ThemeClassifier(), new SeededRandom(1), loadStarterSet().slice(0, 9));
+    const missed = few.pickDaily([], TODAY).map((card) => few.review(card, 0.5, TODAY));
+    expect(few.pickDaily(missed, TODAY)).toHaveLength(10);
   });
 });

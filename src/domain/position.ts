@@ -24,6 +24,13 @@ export class Position {
     return new Position(Board.fromData(data.board), data.side, new Dice(...data.dice));
   }
 
+  /** The decision with this key, for the given side. */
+  static fromKey(key: string, side: Side): Position {
+    const [mine = '', theirs = '', dice = ''] = key.split(':');
+    const [high = 0, low = 0] = dice.split('-').map(Number);
+    return new Position(Board.fromKey(mine, theirs, side), side, new Dice(high, low));
+  }
+
   toData(): PositionData {
     return { board: this.board.toData(), side: this.side, dice: this.dice.toData() };
   }

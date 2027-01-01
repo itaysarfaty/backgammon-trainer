@@ -18,6 +18,8 @@ export const config = {
   },
   drill: {
     positionsPerDay: 10,
+    /** How many opening rolls may fill places that no due position needs. The starter set fills the rest. */
+    openingsPerDay: 3,
     /** Days until the next repetition after each correct answer. */
     intervalsInDays: [1, 3, 7, 14, 30],
     /** How many of the day's positions may be variations of saved mistakes. */

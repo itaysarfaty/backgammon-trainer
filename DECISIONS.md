@@ -46,12 +46,14 @@ Smaller choices made while building version 1, with the reasons.
 - Each missed position is asked once more at the end of the same drill, without a hint. That changes its mark for the day but not its schedule.
 - An answer is correct when it loses less than 0.05, the same line that makes a play a mistake.
 - Making the same mistake again in a game restarts its schedule.
-- Opening rolls and variations are scheduled only after I miss them. Otherwise they would crowd out real mistakes.
+- Opening rolls, starters and variations are scheduled only after I miss them. Otherwise they would crowd out real mistakes.
 - A mistake that I have answered correctly comes back as a new board with the same theme and lesson, so that remembering the old board doesn't help. Without a lesson, the new board has the same theme and a clear best play. The answer moves the mistake's own schedule. If no new board is found in time, the old one is asked.
 - A missed position first comes back unchanged, because the next day is about fixing that very mistake. Opening rolls always stay as they are.
 - Up to two positions, the last ones before those repeats, become variations of that day's new mistakes. A mistake that gives up its place stays due.
 - New boards are found in the background, so the drill can start at once. Positions that need one are asked last. In a test on 47 positions from simulated games, ten tries found a board for all 14 that had a lesson and for 26 of the other 33.
-- When due positions, variations and unscheduled opening rolls don't fill ten places, the positions due soonest do.
+- Places that no due position needs go to three opening rolls and the starter set: 313 positions from 128 games that the engine played against itself. Each has a lesson, and the best plays on both sides were searched to full depth to confirm that ignoring it costs at least 0.08. Positions where it costs more than 0.70 were left out as too obvious.
+- Starters come one per lesson in turn, the unseen ones first. There are fewest about bringing checkers home (11), because most such moves are equally good.
+- Only if all of these are scheduled for later do the positions due soonest fill the rest.
 - A "clear best play" beats the second best by at least 0.05.
 
 ## Progress

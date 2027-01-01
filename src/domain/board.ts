@@ -59,6 +59,11 @@ export class Board {
     return new Board({ white: [...data.white], black: [...data.black] });
   }
 
+  /** The board that a side sees as this key, given as its two halves. */
+  static fromKey(mine: string, theirs: string, side: Side): Board {
+    return side === 'white' ? Board.of(pointsOf(mine), pointsOf(theirs)) : Board.of(pointsOf(theirs), pointsOf(mine));
+  }
+
   toData(): BoardData {
     return this.checkers;
   }
@@ -151,6 +156,11 @@ function digits(counts: readonly number[]): string {
   let text = '';
   for (let point = 1; point <= BAR; point++) text += DIGITS[counts[point] ?? 0] ?? '';
   return text;
+}
+
+/** Undoes digits(). */
+function pointsOf(text: string): PointCounts {
+  return Object.fromEntries(Array.from(text, (digit, index) => [index + 1, DIGITS.indexOf(digit)]));
 }
 
 function toCounts(points: PointCounts): number[] {

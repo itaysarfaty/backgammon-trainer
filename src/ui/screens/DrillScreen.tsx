@@ -55,6 +55,7 @@ function DrillContent({ state }: { state: DrillState }) {
           key={`${state.attempt}:${state.index}`}
           position={state.position}
           title={QUESTION_TEXT[state.attempt]}
+          isTitleVital={state.attempt !== 'first'}
           note={state.hint ?? describeItem(state.drill.items[state.index])}
           keepsOpen={state.attempt === 'second'}
           onConfirm={(play) => void session.answer(play)}

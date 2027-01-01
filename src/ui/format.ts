@@ -22,6 +22,7 @@ export const SOURCE_TEXT: Record<DrillSource, string> = {
   mistake: 'From one of your games',
   opening: 'The first move of a game',
   variation: 'Like a mistake you made',
+  starter: 'From a practice game',
 };
 
 export function formatRoll({ high, low, isDouble }: Dice): string {
