@@ -11,18 +11,13 @@ const ATTACKED: PointCounts = { 25: 1, 23: 1, 13: 5, 8: 3, 6: 5 };
 const decision = (theme: Theme, loss: number, mine = START, theirs = START) =>
   ({ theme, loss, position: { board: Board.of(mine, theirs).toData(), side: 'white', dice: [3, 1] } }) as unknown as Decision;
 
-it('averages the loss per decision and puts the theme with the fewest good moves first', () => {
-  const report = reportProgress([decision('race', 0), decision('race', 0.02), decision('blitz', 0.3)]);
-  expect(report.overall.decisions).toBe(3);
-  expect(report.overall.averageLoss).toBeCloseTo(0.32 / 3);
-  expect(report.themes).toEqual([
-    { theme: 'blitz', decisions: 1, good: 0, averageLoss: 0.3 },
-    { theme: 'race', decisions: 2, good: 2, averageLoss: 0.01 },
-  ]);
+it('counts the good moves', () => {
+  const { overall } = reportProgress([decision('race', 0), decision('race', 0.02), decision('blitz', 0.3)]);
+  expect(overall).toEqual({ decisions: 3, good: 2 });
 });
 
-it('has no average without decisions', () => {
-  expect(reportProgress([])).toEqual({ overall: { decisions: 0, good: 0, averageLoss: null }, themes: [], costliest: null });
+it('has nothing to say without decisions', () => {
+  expect(reportProgress([])).toEqual({ overall: { decisions: 0, good: 0 }, costliest: null });
 });
 
 it('names the costliest theme only among those with enough decisions', () => {

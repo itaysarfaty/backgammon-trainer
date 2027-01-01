@@ -56,22 +56,35 @@ describe('what the two moves do on the board', () => {
     });
   });
 
-  it('compares the chances of being hit in words, and keeps them as numbers', () => {
+  it('compares the chances of being hit in words', () => {
     // A hit checker of mine comes in on 21 in both moves, and hits there.
     const entering = whiteToPlay({ 25: 1, 22: 1, 13: 3, 8: 5, 6: 5 }, { 6: 3, 5: 2, 4: 1, 8: 2, 13: 5, 16: 1, 22: 1 }, [6, 4]);
     expect(explainPlays(entering, 'bar/21*/15', 'bar/21* 22/16')).toMatchObject({
       played: 'You can be captured on almost every roll.',
       best: 'You’re harder to capture.',
-      risk: { played: 33 / 36, best: 22 / 36 },
     });
     const start = whiteToPlay(opening, opening, [3, 1]);
     expect(explainPlays(start, '8/7 8/5', '8/5 6/5').best).toBe('You can’t be captured.');
   });
 
-  it('points at the checkers that my move left open', () => {
+  it('marks the checkers that my move left open', () => {
     const start = whiteToPlay(opening, opening, [3, 1]);
-    expect(explainPlays(start, '8/7 8/5', '8/5 6/5').exposed).toEqual({ points: [8, 7, 5], isAvoidable: true });
-    expect(explainPlays(start, '8/5 6/5', '8/7 8/5').exposed).toBeNull();
+    const at = (point: number) => ({ side: 'white', point, count: 1 });
+    expect(explainPlays(start, '8/7 8/5', '8/5 6/5').why).toEqual({
+      sentence: 'These 3 checkers can be captured.',
+      shows: 'played',
+      tone: 'bad',
+      marks: [at(8), at(7), at(5)],
+    });
+  });
+
+  it('marks the checker that my move could have hit', () => {
+    const position = whiteToPlay(opening, { 24: 1, 21: 1, 13: 5, 8: 3, 6: 5 }, [4, 2]);
+    expect(explainPlays(position, '24/18', '8/4* 6/4').why).toMatchObject({
+      sentence: 'You could have sent this checker back to the start.',
+      shows: 'played',
+      marks: [{ side: 'black', point: 21, count: 1 }],
+    });
   });
 
   it('admits when the best move takes more risk', () => {
@@ -80,15 +93,22 @@ describe('what the two moves do on the board', () => {
   });
 });
 
-describe('what my move cost', () => {
-  it('is the outcome that lost the most points', () => {
-    expect(inRace({ win: 0.54, loseGammon: 0.11 }).cost).toEqual({ kind: 'win', played: 0.5, best: 0.54 });
-    expect(inRace({ win: 0.51, loseGammon: 0.1 }).cost).toEqual({ kind: 'lose double', played: 0.14, best: 0.1 });
-    expect(inRace({ win: 0.49, winGammon: 0.3 }).cost).toEqual({ kind: 'win double', played: 0.14, best: 0.3 });
+describe('why, when the boards show no reason', () => {
+  const sentence = (change: Parameters<typeof outlook>[1]) => inRace(change).why?.sentence;
+
+  it('tells the outcome that gains the most points', () => {
+    expect(sentence({ win: 0.54, loseGammon: 0.11 })).toBe('The best move wins 4 more games in 100.');
+    expect(sentence({ win: 0.51, loseGammon: 0.1 })).toBe('The best move loses double 4 fewer times in 100.');
+    expect(sentence({ win: 0.49, winGammon: 0.3 })).toBe('The best move wins double 16 more times in 100.');
   });
 
   it('skips a difference that rounding would hide', () => {
-    expect(inRace({ win: 0.504, loseGammon: 0.134 }).cost.kind).toBe('lose double');
+    expect(sentence({ win: 0.504, loseGammon: 0.134 })).toBe('The best move loses double 1 fewer time in 100.');
+  });
+
+  it('marks where the best move puts checkers and mine doesn’t', () => {
+    // 6/3 against 5/3 4/3.
+    expect(inRace({ win: 0.54 }).why).toMatchObject({ shows: 'best', marks: [{ side: 'white', point: 6, count: 1 }, { side: 'white', point: 3, count: 1 }] });
   });
 });
 
@@ -112,7 +132,10 @@ describe('a lesson', () => {
   });
 
   it('is given for a right answer too', () => {
-    expect(explain(graded('8/5 6/5', 0)).best).toBe('Makes a safe pair near your home.');
+    expect(explain(graded('8/5 6/5', 0))).toMatchObject({
+      best: 'Makes a safe pair near your home.',
+      why: { sentence: 'Checkers in a pair can’t be captured.', marks: [{ point: 5, count: 2 }] },
+    });
   });
 });
 

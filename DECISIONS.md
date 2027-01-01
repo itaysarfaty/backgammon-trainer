@@ -38,13 +38,13 @@ Smaller choices made while building version 1, with the reasons.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
 - That board is the one after the move, so a hit checker is gone from its place. Before, each view mixed the start and the end.
 - Both views show the whole turn, in one color. With arrows only for the part that differs, the best move looked unfinished.
-- Each of the two moves has one short sentence, such as "You can be captured on almost every roll" and "You’re harder to capture". Percentages, games out of 100 and marks on checkers were too much at once. The exact numbers are a tap further, under "All the numbers".
+- Each of the two moves has one short sentence, such as "You can be captured on almost every roll" and "You’re harder to capture". Percentages, games out of 100 and tables were too much, even behind a tap, so they are gone.
 - Arrows are straight, one for each die. With a double it's one for each checker, from where it starts to where it ends, because four dice would be too many. The start is a faded outline and the end a solid checker.
 - On screen a checker is captured, never "hit". That is a backgammon term, and its label beside a checker in the middle said nothing to me. The code and these notes say hit.
 - Below the board, three things look different because they do different things: words with an underline change what I see, plain arrows move between mistakes, and the shaded band is the menu. The arrows never change place.
-- The switch below the board has three views: my move, the best move and why it's better, which takes the place of the board at the same size. So below the board there is only one switch and one button. When the numbers opened below it, they pushed everything down, away from the board.
-- "Why" gives one sentence and one picture. If my move left checkers open that the best move didn't, or left them open to more rolls, the board marks them, because that shows the reason itself. Otherwise a hundred small squares show the games that the move cost. Two pairs of bars had to be compared, and longer was good in one and bad in the other.
-- Nothing outside the numbers uses backgammon terms or points, and move notation such as "13/7" is shown nowhere, because it was too technical. Moves are shown with arrows, a gammon is a "double win", and progress is the share of good moves.
+- The switch below the board has three views: my move, the best move and why it's better. The board always stays, and below it there is only one switch and one button.
+- "Why" is one sentence to remember, and the board marks the checkers that it is about: the ones I left open in red, and a missed capture or what the best move placed in green. The sentence is a rule that holds in every such position, because the aim is to play better next time. Only when the boards show no reason does it give a number, and then a single one.
+- Nothing uses backgammon terms or points, and move notation such as "13/7" is shown nowhere, because it was too technical. Moves are shown with arrows, a gammon is a "double win", and progress is the share of good moves.
 - My own checkers slide too, but faster than the computer's.
 - The Home Screen app on an iPhone starts 36px below the status bar, because the blur there reaches past the bar. The distance was measured on a real screenshot.
 - The page itself never scrolls. Only the area above the navigation does, and only when a screen is too tall for it. On an iPhone's Home Screen the whole page could slide under the status bar even when it fitted.
@@ -79,13 +79,11 @@ Smaller choices made while building version 1, with the reasons.
 - A "clear best play" beats the second best by at least 0.05.
 
 ## Progress
-- The page shows ten circles for the share of good moves, and one thing to practice with what to do about it. Strong and weak situations and the numbers wait behind a tap, because all of it at once was too much to take in. Here, being easy to understand comes before the style of the rest.
-- Situations are grouped by whether I do worse or better there than over all my moves. Those with fewer than 5 moves are kept apart and have no percentage, because "0%" of two moves looked like my worst side.
+- The page is about one thing to work on: what to do, a drawing of it, when to do it, and my own latest mistake of that kind. The share of good moves takes one line. Strong and weak situations and all other numbers were removed, because they were hard to follow and didn't say what to do. Here, being easy to understand comes before the style of the rest.
 - Settings, backups and the version have a page of their own, so Progress is only about how I play.
 - Averages count decisions from games only. Drill positions are picked for being hard, so they would distort the trend.
 - Once a habit can be named, it takes the place of the costliest theme, so that the app gives one piece of advice.
-- Advice says right there what the thing is, what to do, and why it came up. A name alone, such as "Waiting for a chance", told me nothing.
-- Advice is four short pieces, each with its own place and look: the name, what it is, what to try, and the number of mistakes behind it. As running text it was too dense.
+- The title of the advice is what to do, never a name. A name alone, such as "Waiting for a chance", told me nothing.
 - Advice on a theme speaks to my side of it. Attacking and being attacked ask for different things, so the mistakes of each are counted apart, and only the one that fits is shown.
 - The costliest theme is the one whose mistakes cost the most. Small losses in good moves used to count, so a theme with only good moves could be named.
 - A theme needs 5 decisions, and 2 mistakes on the same side of it, before advice can be about it. Mixed positions are never named, because there is no one thing to practice.

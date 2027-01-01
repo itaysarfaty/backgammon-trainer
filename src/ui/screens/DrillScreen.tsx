@@ -6,7 +6,7 @@ import { BoardScene } from '../board/BoardScene';
 import { PlayComparison } from '../board/PlayComparison';
 import { TurnInput } from '../board/TurnInput';
 import { Failure } from '../Failure';
-import { SOURCE_TEXT, THEME_TEXT } from '../format';
+import { SOURCE_TEXT, THEME_NAME } from '../format';
 import { Headline } from '../Headline';
 import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
@@ -136,7 +136,7 @@ function describeItem(item: DailyDrillItem | undefined): string {
   if (!item) return '';
   const { card, variant } = item;
   const source = SOURCE_TEXT[variant ? 'variation' : card.source];
-  return card.source === 'opening' ? source : `${source}. ${THEME_TEXT[card.theme].name}`;
+  return card.source === 'opening' ? source : `${source}. ${THEME_NAME[card.theme]}`;
 }
 
 /** One mark for each of the day's positions, colored by how it went. */

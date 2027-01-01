@@ -17,9 +17,16 @@ async function saveMoves(page: Page): Promise<void> {
     const white = toCounts({ 25: 1, 23: 1, 13: 5, 8: 3, 6: 5 });
     const black = toCounts({ 24: 2, 13: 2, 9: 1, 8: 3, 6: 4, 5: 1, 4: 2 });
     const position = { board: { white, black }, side: 'white', dice: [3, 1] };
+    const evaluation = { equity: 0, win: 0.5, winGammon: 0.1, winBackgammon: 0, loseGammon: 0.1, loseBackgammon: 0 };
+    const playOf = (...steps: number[][]) => ({ steps: steps.map(([from, to]) => ({ from, to })), evaluation });
+    const best = playOf([25, 22], [23, 22]);
+    const mine = playOf([25, 22], [6, 5]);
     const totals = { opening: [14, 12], race: [9, 8], bearoff: [6, 6], blitz: [11, 6], priming: [8, 5], holding: [12, 8], 'back game': [1, 0], other: [23, 17] };
     const decisions = Object.entries(totals).flatMap(([theme, [all = 0, good = 0]]) =>
-      Array.from({ length: all }, (_, index) => ({ id: `${theme} ${index}`, decidedAt: index, theme, lesson: null, position, loss: index < good ? 0 : 0.2 })),
+      Array.from({ length: all }, (_, index) => {
+        const isGood = index < good;
+        return { id: `${theme} ${index}`, decidedAt: index, theme, lesson: null, position, played: isGood ? best : mine, best, loss: isGood ? 0 : 0.2 };
+      }),
     );
     const [info] = await indexedDB.databases();
     const database = await new Promise<IDBDatabase>((resolve) => {
@@ -35,34 +42,19 @@ async function saveMoves(page: Page): Promise<void> {
   });
 }
 
-test('shows one picture and one thing to practice first, and the rest after a tap', async ({ page }) => {
+test('shows how I do in one line, and one thing to work on', async ({ page }) => {
   await page.goto('http://localhost:4179/');
   await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
   await saveMoves(page);
   await page.getByRole('button', { name: 'Progress' }).click();
 
-  await expect(page.getByText('About 7 in 10 of your moves are good')).toBeVisible();
-  const advice = page.getByRole('region', { name: 'Practice this next' });
-  await expect(advice).toContainText('Being attacked');
-  await expect(advice).toContainText('Make a pair in its home');
-  await expect(advice).toContainText('5 mistakes here in 11 moves');
+  await expect(page.getByText('7 in 10 of your moves are good')).toBeVisible();
+  const advice = page.getByRole('region', { name: 'Work on this' });
+  await expect(advice).toContainText('Make a pair in the computer’s home');
+  await expect(advice).toContainText('two together are safe');
 
-  const weaker = page.getByRole('region', { name: 'Weaker than your usual' });
-  await expect(weaker).toBeHidden();
-  await page.getByText('Where you’re strong and weak').click();
-  const details = page.getByText('One side captures lone checkers near its home before they find a safe spot. 6 of 11 moves were good.');
-  await expect(details).toBeHidden();
-  await weaker.getByText('Attacking').click();
-  await expect(details).toBeVisible();
-
-  // A single move says little, so it is kept apart and has no share.
-  await expect(page.getByRole('region', { name: 'Too few moves to tell' }).locator('summary')).toHaveText('Coming from behind');
-
-  // One situation at a time.
-  await page.getByText('Racing home').first().click();
-  await expect(details).toBeHidden();
-
-  await page.getByText('All the numbers').click();
-  await expect(page.getByText('74% good moves: 62 of 84 moves')).toBeVisible();
-  await expect(page.getByRole('row', { name: 'All moves 0.05' })).toBeVisible();
+  await page.getByRole('button', { name: 'See where you missed it' }).click();
+  await expect(page.getByRole('button', { name: 'Best move' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(advice).toBeVisible();
 });
