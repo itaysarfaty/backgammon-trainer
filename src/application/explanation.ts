@@ -1,11 +1,12 @@
 import { config } from '../config';
 import { BAR, type Board, HOME_TOP, OFF, opposite, type Step } from '../domain/board';
 import { hitChance } from '../domain/hit-chance';
-import { followsLesson, type Lesson } from '../domain/lesson';
+import type { Lesson } from '../domain/lesson';
 import { checkerMoves, Play } from '../domain/play';
 import { Position } from '../domain/position';
 import { opponentOf, type Side } from '../domain/side';
 import type { Evaluation } from './engine';
+import { learnedLesson } from './lesson-finder';
 import { isMistake } from './mistake-analyzer';
 import type { GradedPlay } from './records';
 
@@ -23,7 +24,7 @@ export interface Explanation {
  */
 export function explain(graded: GradedPlay): Explanation {
   const { played, best, loss } = graded;
-  const lesson = relevantLesson(graded);
+  const lesson = learnedLesson(graded);
   const text = lesson && LESSON_TEXT[lesson];
   return {
     lesson: text?.title ?? null,
@@ -42,14 +43,6 @@ export function explain(graded: GradedPlay): Explanation {
 
 function compareMoves(sentences: readonly Sentence[]): string[] {
   return sentences.map((says, index) => says(index === 0 ? 'The best move' : 'It'));
-}
-
-/** The position's lesson, unless my move was wrong for another reason. */
-function relevantLesson({ lesson, position: data, played, loss }: GradedPlay): Lesson | null {
-  if (!lesson) return null;
-  const position = Position.fromData(data);
-  const isFollowed = followsLesson(lesson, position, Play.from(position.board, position.side, played.steps));
-  return isFollowed === isMistake(loss) ? null : lesson;
 }
 
 interface LessonText {
@@ -112,7 +105,7 @@ const LESSON_TEXT: Record<Lesson, LessonText> = {
  * same fact that the explanation opens with.
  */
 export function hintFor(graded: GradedPlay): string {
-  const lesson = relevantLesson(graded);
+  const lesson = learnedLesson(graded);
   if (lesson) return LESSON_TEXT[lesson].hint;
   const comparison = compareBoards(graded);
   const reason = findReason(comparison);

@@ -1,3 +1,4 @@
+import type { Habit } from '../application/habits';
 import { MY_SIDE } from '../application/players';
 import type { DrillSource } from '../application/records';
 import { config } from '../config';
@@ -16,6 +17,15 @@ export const THEME_TEXT: Record<Theme, { readonly name: string; readonly meaning
   holding: { name: 'Waiting for a chance', meaning: 'Sitting safely until the other side leaves a lone checker' },
   'back game': { name: 'Coming from behind', meaning: 'Far behind, and hoping for a late hit' },
   other: { name: 'Everything else', meaning: 'Positions that mix several of these' },
+};
+
+/** Each fits after "Next:" and "You’re getting better at". */
+export const HABIT_TEXT: Record<Habit, string> = {
+  hitting: 'choosing when to hit',
+  safety: 'choosing when to play it safe',
+  pairs: 'making pairs',
+  leaving: 'choosing when to leave the computer’s home',
+  finishing: 'getting your checkers home and off',
 };
 
 export const SOURCE_TEXT: Record<DrillSource, string> = {

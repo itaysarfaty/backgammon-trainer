@@ -1,6 +1,8 @@
 import { type MoveSummary, type ProgressReport, reportProgress } from '../../application/progress-report';
+import { type HabitReport, reportHabits } from '../../application/habits';
 import { config } from '../../config';
 import { count, formatPoints, THEME_TEXT } from '../format';
+import { HabitNote } from '../HabitNote';
 import { Headline } from '../Headline';
 import { useLoaded } from '../hooks/use-loaded';
 import { useServices } from '../services';
@@ -11,13 +13,16 @@ import { Settings } from './Settings';
 
 export function ProgressScreen() {
   const { storage } = useServices();
-  const loaded = useLoaded(async () => reportProgress(await storage.listDecisions()));
+  const loaded = useLoaded(async () => {
+    const decisions = await storage.listDecisions();
+    return { progress: reportProgress(decisions), habits: reportHabits(decisions) };
+  });
   return (
     <section aria-label="Progress">
       <UpdateNotice />
       {loaded.status === 'loading' && <Headline title="Loading…" />}
       {loaded.status === 'failed' && <Headline title="Your progress could not be loaded" tone="bad" />}
-      {loaded.status === 'loaded' && <Report report={loaded.value} />}
+      {loaded.status === 'loaded' && <Report {...loaded.value} />}
       <Settings />
       <DataControls />
       <AboutApp />
@@ -26,7 +31,11 @@ export function ProgressScreen() {
   );
 }
 
-function Report({ report: { overall, themes, costliest } }: { report: ProgressReport }) {
+function Report({ progress, habits }: { progress: ProgressReport; habits: HabitReport }) {
+  const { overall, themes } = progress;
+  // A habit says more about what to do than a kind of position, so it comes first.
+  const hasHabit = habits.focus !== null || habits.improving !== null;
+  const costliest = hasHabit ? null : progress.costliest;
   if (overall.averageLoss === null) {
     return <Headline title="Nothing to show yet" note="Play a few moves to see how many of them are good." />;
   }
@@ -36,16 +45,20 @@ function Report({ report: { overall, themes, costliest } }: { report: ProgressRe
         title={`${shareOfGood(overall)} good moves`}
         note={`A good move is the best one or close to it. Counted over ${count(overall.decisions, 'move')} where you had a choice.`}
       />
-      <p className="focus">
-        {costliest ? (
-          <>
-            Work on <strong>{THEME_TEXT[costliest].name.toLowerCase()}</strong>. That’s where your mistakes cost you the
-            most.
-          </>
-        ) : (
-          `After ${config.progress.minDecisionsToHighlight} moves of one kind, you’ll see what to work on.`
-        )}
-      </p>
+      {hasHabit ? (
+        <HabitNote report={habits} />
+      ) : (
+        <p className="focus">
+          {costliest ? (
+            <>
+              Work on <strong>{THEME_TEXT[costliest].name.toLowerCase()}</strong>. That’s where your mistakes cost you the
+              most.
+            </>
+          ) : (
+            `After ${config.progress.minDecisionsToHighlight} moves of one kind, you’ll see what to work on.`
+          )}
+        </p>
+      )}
       <table className="themes">
         <thead>
           <tr>
