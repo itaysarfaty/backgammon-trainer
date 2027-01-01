@@ -41,7 +41,7 @@ async function saveGameAfterHit(page: Page): Promise<void> {
 test("shows the computer's last move only when I ask", async ({ page }) => {
   await page.goto('http://localhost:4178/');
   await page.getByRole('button', { name: 'New game' }).click();
-  await expect(page.getByText(/Tap (a|your) checker/)).toBeVisible();
+  await expect(page.getByText(/Tap a checker|Bring back your captured checker/)).toBeVisible();
   await saveGameAfterHit(page);
   await page.reload();
 
