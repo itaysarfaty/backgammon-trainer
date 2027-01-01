@@ -726,7 +726,7 @@ nav button[aria-current]::before {
   background: linear-gradient(to right, var(--bad) 50%, var(--good) 50%);
 }
 
-/* Moves between pages: two blocks at the edges, in reach of either thumb. */
+/* Moves between pages: an arrow at each edge, in reach of either thumb. */
 .pager {
   flex: 1;
   display: flex;
@@ -739,10 +739,11 @@ nav button[aria-current]::before {
   place-items: center;
   width: 4.5rem;
   padding: 0;
+  background: none;
+  color: var(--fg);
 }
 
 .pager button:disabled {
-  background: none;
   color: var(--faint);
   cursor: default;
 }
@@ -873,30 +874,24 @@ nav button[aria-current]::before {
   margin: 0.25rem var(--cell) 0;
 }
 
-/* Words with a bar, like the menu's. Filled blocks are for what does something. */
+/* Words, with the chosen one underlined. */
 .switch button {
-  position: relative;
   flex: 1;
   min-height: 52px;
   padding: 0;
   background: none;
   color: var(--muted);
   font-family: inherit;
-  font-size: 1rem;
-  letter-spacing: 0;
+  font-size: 1.125rem;
+  letter-spacing: -0.01em;
   text-transform: none;
 }
 
 .switch button[aria-pressed='true'] {
   color: var(--bad);
-}
-
-.switch button[aria-pressed='true']::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: currentcolor;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 7px;
 }
 
 .switch button.best[aria-pressed='true'] {

@@ -2,6 +2,7 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { explain } from '../../application/explanation';
 import { alignPlays } from '../../application/play-routes';
 import type { GradedPlay } from '../../application/records';
+import { BAR } from '../../domain/board';
 import { checkerMoves, Play } from '../../domain/play';
 import { Position } from '../../domain/position';
 import { Headline } from '../Headline';
@@ -64,6 +65,7 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
           board={result}
           label={shown === 'best' ? 'The best move' : 'Your move'}
           roll={{ dice, isMine: true }}
+          cameBack={moves.filter(({ from }) => from === BAR).length}
         >
           <MoveArrows result={result} moves={moves} />
         </BoardView>

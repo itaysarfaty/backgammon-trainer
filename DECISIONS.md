@@ -29,8 +29,8 @@ Smaller choices made while building version 1, with the reasons.
 - Buttons appear only when they work. Ink always means "you can do this", and green and red only mean right and wrong.
 - Nothing shows which checkers can move until I tap one. Tapping one shows where it can go, or says that it can't move. A setting marks the movable ones in advance; it is off at first and stays on the device, outside backups.
 - The computer's turn is shown in steps: its roll, then each checker sliding to its place. A hit is named and rests longer. The times are in `config.ts`.
-- The dice lie in the very middle of the board, in their player's color. Hit checkers wait right above and below them, mine above and the computer's below, with the word "captured". At the edge they looked like any other stack.
-- Between the two halves of the board there is only space. A shaded bar looked like something that should hold something, and it was empty most of the time.
+- A solid ridge joins the two halves, as on a real board. Captured checkers wait in the middle of it, mine above the computer's, under the word "captured", which is written along the ridge so that it covers no points. I chose this over a band across the middle and a thin line.
+- My dice lie in the right half, where I would roll them, and the computer's in the left.
 - Each place where a checker can go shows the dice that the move takes. A single die has a ring and a shaded column. Several dice have neither. When all places looked alike, a move with both dice couldn't be told from one with a single die.
 - A double shows two dice. Each stands for two moves and fades in two steps.
 - The board in my turn shows only how things are now. "Show its move" plays the computer's last turn again, and then leaves it marked in gold until I go back. Marks that stayed on the board by themselves were confusing. The link goes away once I move a checker.
@@ -41,7 +41,7 @@ Smaller choices made while building version 1, with the reasons.
 - Each of the two moves has one short sentence, such as "You can be captured on almost every roll" and "You’re harder to capture". Percentages, games out of 100 and marks on checkers were too much at once. The exact numbers are a tap further, under "All the numbers".
 - Arrows are straight, one for each die. With a double it's one for each checker, from where it starts to where it ends, because four dice would be too many. The start is a faded outline and the end a solid checker.
 - On screen a checker is captured, never "hit". That is a backgammon term, and its label beside a checker in the middle said nothing to me. The code and these notes say hit.
-- Below the board, three things look different because they do different things: words with a line above them change what I see, filled blocks do something, and the shaded band is the menu. Between mistakes there are two arrows that never change place.
+- Below the board, three things look different because they do different things: words with an underline change what I see, plain arrows move between mistakes, and the shaded band is the menu. The arrows never change place.
 - The switch below the board has three views: my move, the best move and why it's better, which takes the place of the board at the same size. So below the board there is only one switch and one button. When the numbers opened below it, they pushed everything down, away from the board.
 - "Why" says in words what my move cost, such as "You win less often", with two bars as proof. It names the outcome that cost the most points, and the risk of capture if that clearly differs. Percentages in a table left it to me to work out what they meant and which was better. Everything counts out of 100.
 - Nothing outside the numbers uses backgammon terms, notation or points. Moves are shown with arrows, a gammon is a "double win", and progress is the share of good moves.

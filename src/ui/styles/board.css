@@ -2,6 +2,7 @@
 :root {
   --triangle-odd: light-dark(#e9e2d3, #2a2723);
   --triangle-even: light-dark(#d6ccb9, #3d3831);
+  --ridge: light-dark(#b8a98d, #635b49);
   --checker-light: light-dark(#fffdf8, #e9e5de);
   --checker-dark: light-dark(#1b1915, #4d463d);
   --checker-edge: light-dark(#1b1915, #a39c91);
@@ -95,12 +96,11 @@
   outline: none;
 }
 
-.hit-label {
-  text-anchor: end;
-  /* Keeps it readable over the tips of the triangles. */
-  paint-order: stroke;
-  stroke: var(--bg);
-  stroke-width: 4;
+.ridge {
+  fill: var(--ridge);
+}
+
+.captured-label {
   font-family: var(--mono);
   font-size: 12px;
   fill: var(--fg);

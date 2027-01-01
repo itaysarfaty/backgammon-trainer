@@ -13,8 +13,8 @@ const MAX_HEIGHT = 520;
 const MIDDLE = 20;
 
 const BAR_COLUMN = 6;
-/** Room for the dice between the hit checkers of the two sides. */
-const BAR_GAP = 22;
+/** How many captured checkers of a side are drawn, which leaves room for the word beside them. The rest are a number. */
+const MAX_CAPTURED = 3;
 
 export interface Spot {
   readonly x: number;
@@ -32,8 +32,8 @@ export function spotOf(point: number): Spot {
 }
 
 /**
- * Hit checkers wait on the bar beside the quarter where they have to come back in: mine in the upper half,
- * and the engine's in the lower half.
+ * Captured checkers wait in the middle of the ridge, on the side of the quarter where they have to come back in:
+ * mine in the upper half, and the engine's in the lower half.
  */
 export function barSpot(isMine: boolean): Spot {
   return { x: (BAR_COLUMN + 0.5) * COLUMN, isTop: isMine, isBar: true };
@@ -66,10 +66,16 @@ export class BoardLayout {
     return isTop ? 13 + fromLeft : 12 - fromLeft;
   }
 
+  /** How many checkers are drawn at a spot. */
+  maxShown({ isBar = false }: Spot): number {
+    return isBar ? MAX_CAPTURED : this.maxStack;
+  }
+
   /** The height of the nth checker of a stack, counted from the edge, or from the middle on the bar. */
-  checkerY({ isTop, isBar = false }: Spot, index: number): number {
-    const inStack = CHECKER_RADIUS + 1 + Math.min(index, this.maxStack - 1) * CHECKER_RADIUS * 2;
-    if (isBar) return this.middle + (isTop ? -1 : 1) * (BAR_GAP + inStack);
+  checkerY(spot: Spot, index: number): number {
+    const { isTop, isBar = false } = spot;
+    const inStack = CHECKER_RADIUS + 1 + Math.min(index, this.maxShown(spot) - 1) * CHECKER_RADIUS * 2;
+    if (isBar) return this.middle + (isTop ? -1 : 1) * inStack;
     const fromEdge = LABEL_HEIGHT + inStack;
     return isTop ? fromEdge : this.height - fromEdge;
   }

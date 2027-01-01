@@ -11,7 +11,6 @@ export function Pager({ name, index, count, onChange }: PagerProps) {
   const button = (label: string, to: number, path: string) => (
     <button
       type="button"
-      className="primary"
       aria-label={`${label} ${name.toLowerCase()}`}
       disabled={to < 0 || to >= count}
       onClick={() => {
