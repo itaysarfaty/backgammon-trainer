@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Step } from '../domain/board';
 import { Game, type GameData } from '../domain/game';
+import { LESSONS } from '../domain/lesson';
 import { Play } from '../domain/play';
 import { Position, type PositionData } from '../domain/position';
 import { SIDES } from '../domain/side';
@@ -18,6 +19,8 @@ const probability = z.number().min(0).max(1);
 const loss = z.number().min(0).max(6);
 const side = z.enum(SIDES);
 const theme = z.enum(THEMES);
+/** Left out of records made before there were lessons, and null when a position teaches no one thing. */
+const lesson = z.enum(LESSONS).nullable().optional();
 const die = z.number().int().min(1).max(6);
 const dice = z.tuple([die, die]).readonly();
 const board = z.object({ white: z.array(whole), black: z.array(whole) });
@@ -53,6 +56,7 @@ const evaluatedPlay = z.object({ steps, evaluation }).readonly();
 const gradedPlay = z.object({
   position,
   theme,
+  lesson,
   played: evaluatedPlay,
   best: evaluatedPlay,
   /** Equity lost against the best play. */

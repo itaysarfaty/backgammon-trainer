@@ -3,6 +3,7 @@ import type { Play } from '../domain/play';
 import type { Position } from '../domain/position';
 import type { ThemeClassifier } from '../domain/theme';
 import type { BackgammonEngine, Evaluation, RankedPlay } from './engine';
+import { findLesson } from './lesson-finder';
 import type { GradedPlay } from './records';
 
 /** Whether a play lost enough to be drilled. In a drill, such an answer is wrong. */
@@ -37,6 +38,7 @@ export class MistakeAnalyzer {
     return {
       position: position.toData(),
       theme: this.classifier.classify(position),
+      lesson: findLesson(position, ranked),
       played,
       // A deeper look can show that my play was the better one after all.
       best: loss === 0 ? played : { steps: best.play.steps, evaluation: bestOutlook },

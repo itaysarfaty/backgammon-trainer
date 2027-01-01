@@ -26,6 +26,8 @@ export const config = {
     variationMinGap: 0.05,
     /** Engine searches spent looking for one variation before giving up. */
     variationAttempts: 6,
+    /** At least this share of the plays that follow a lesson must be good, or it says too little. */
+    lessonMinShare: 0.34,
   },
   progress: {
     /** A theme needs this many decisions before it can be named the costliest. */

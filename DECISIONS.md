@@ -33,7 +33,9 @@ Smaller choices made while building version 1, with the reasons.
 - A play is forced when there is at most one possible final board. Forced plays are neither graded nor counted.
 - If a deeper search shows that my play beats the engine's first choice, the loss is zero.
 - The review shows only plays that lost at least 0.05, so it may show fewer than three.
-- An explanation first says what the best move does on the board that mine doesn't: a hit, fewer rolls that hit me, checkers off, a longer wall, a new pair near home, or a back checker on its way. These are facts about the two boards, picked in that order, and not a claim about what the engine valued most.
+- A lesson is a claim about all plays of a position, not a reason from the engine, which gives none. It is named only when every good play does it, every play that doesn't is a mistake, and at least a third of the plays that do it are good. In 279 positions from simulated games, 100 had a lesson. Searching the best plays on both sides to full depth confirmed 99 of them, and the other missed the 0.05 line by 0.01.
+- A lesson is shown only when my move followed it and was good, or ignored it and was a mistake. It replaces the facts about the boards, so the text stays as short. Other positions show no lesson.
+- Without a lesson, an explanation first says what the best move does on the board that mine doesn't: a hit, fewer rolls that hit me, checkers off, a longer wall, a new pair near home, or a back checker on its way. These are facts about the two boards, picked in that order, and not a claim about what the engine valued most.
 - It then says what the move is worth in the engine's numbers: the biggest gain, and a cost if that is the next biggest difference. Differences under half a percentage point are left out.
 - The chance of being hit counts every roll that can hit any of my checkers, even one that has little to lose.
 
