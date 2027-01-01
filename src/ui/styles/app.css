@@ -26,7 +26,7 @@
 @media (display-mode: standalone) and (orientation: portrait) {
   @supports (-webkit-touch-callout: none) {
     :root {
-      --top: calc(env(safe-area-inset-top, 0px) + 2.25rem);
+      --top: calc(env(safe-area-inset-top, 0px) + 1.75rem);
     }
   }
 }
@@ -39,21 +39,23 @@ body {
   margin: 0;
 }
 
-main {
-  max-width: 32rem;
-  margin: 0 auto;
-  padding: calc(0.5rem + var(--top)) 0.625rem
-    calc(var(--nav-height) + 1rem + env(safe-area-inset-bottom));
+/*
+ * The page itself never scrolls, because an iPhone's Home Screen lets it slide under the status bar even when
+ * everything fits. Only main scrolls, and only when its content is too tall.
+ */
+#root {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-/* Covers the status bar, so that nothing scrolls into its blur. */
-body::before {
-  content: '';
-  position: fixed;
-  z-index: 1;
-  inset: 0 0 auto;
-  height: var(--top);
-  background: var(--paper);
+main {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  padding: calc(0.5rem + var(--top)) max(0.625rem, calc((100% - 32rem) / 2)) 0.5rem;
 }
 
 p {
@@ -166,7 +168,7 @@ select {
 /* Always the same place and height, and never below the fold. */
 .actions {
   position: sticky;
-  bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  bottom: 0;
   min-height: 64px;
   padding: 0.5rem 0;
   background: var(--paper);
@@ -333,8 +335,7 @@ tbody th {
 }
 
 nav {
-  position: fixed;
-  inset: auto 0 0;
+  flex: none;
   display: flex;
   justify-content: center;
   background: var(--paper);

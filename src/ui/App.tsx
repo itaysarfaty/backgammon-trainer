@@ -16,7 +16,8 @@ export function App() {
   const [screen, setScreen] = useState<Screen>('Play');
   return (
     <>
-      <main>
+      {/* The key makes each screen start at its top. */}
+      <main key={screen}>
         <h1 className="visually-hidden">Backgammon Trainer</h1>
         {screen === 'Play' && (
           <PlayScreen
@@ -55,7 +56,6 @@ export function App() {
             aria-current={name === screen ? 'page' : undefined}
             onClick={() => {
               setScreen(name);
-              window.scrollTo(0, 0);
             }}
           >
             <Icon name={name} />

@@ -25,7 +25,8 @@ Smaller choices made while building version 1, with the reasons.
 - Arrows are straight, one for each checker from where it starts to where it ends, with no stops. The start is a faded outline and the end a solid checker.
 - Nothing outside "See the numbers" uses backgammon terms, notation or points. Moves are shown with arrows, a lost position costs games out of 100, a gammon is a "double win", and progress is the share of good moves.
 - My own checkers slide too, but faster than the computer's.
-- The Home Screen app on an iPhone starts 36px below the status bar, because the blur there reaches past the bar. The distance was measured on a real screenshot. A plain strip keeps scrolled content out of it.
+- The Home Screen app on an iPhone starts 28px below the status bar, because the blur there reaches past the bar. The distance was measured on a real screenshot.
+- The page itself never scrolls. Only the area above the navigation does, and only when a screen is too tall for it. On an iPhone's Home Screen the whole page could slide under the status bar even when it fitted.
 - On screen the engine is called the computer, and each theme has a plain name with a short meaning. Both texts are in `src/ui/format.ts`.
 
 ## Feedback
