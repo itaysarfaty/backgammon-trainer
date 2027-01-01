@@ -77,8 +77,10 @@ Smaller choices made while building version 1, with the reasons.
 - Averages count decisions from games only. Drill positions are picked for being hard, so they would distort the trend.
 - Once a habit can be named, it takes the place of the costliest theme, so that the app gives one piece of advice. Progress and the end of a drill take it from the same place, so they can't disagree.
 - Advice says right there what the thing is, what to do, and why it came up. A name alone, such as "Waiting for a chance", told me nothing.
+- Advice is four short pieces, each with its own place and look: the name, what it is, what to try, and the number of mistakes behind it. As running text it was too dense.
+- Advice on a theme speaks to my side of it. Attacking and being attacked ask for different things, so the mistakes of each are counted apart, and only the one that fits is shown.
 - The costliest theme is the one whose mistakes cost the most. Small losses in good moves used to count, so a theme with only good moves could be named.
-- A theme needs 5 decisions and 2 mistakes before it can be named the costliest. Mixed positions are never named, because there is no one thing to practice.
+- A theme needs 5 decisions, and 2 mistakes on the same side of it, before advice can be about it. Mixed positions are never named, because there is no one thing to practice.
 
 ## Data and offline
 - Importing replaces all data, after showing what the file holds. Merging two histories would need rules that nobody has asked for.

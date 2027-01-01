@@ -35,13 +35,14 @@ function Report({ progress, advice }: { progress: ProgressReport; advice: Advice
     <>
       <Headline
         title={`${shareOfGood(overall)} good moves`}
-        note={`Out of ${count(overall.decisions, 'move')} where you had a choice. A good move is the best one or close to it.`}
+        note={`${overall.good} of ${count(overall.decisions, 'move')} were the best or close to it.`}
       />
       <AdviceNote advice={advice} />
       {!advice.next && (
         <section className="group advice" aria-label="Work on next">
           <h3>Work on next</h3>
-          <p>Nothing stands out yet. After a few mistakes of the same kind, you’ll see here what to work on and how.</p>
+          <strong>Nothing stands out yet</strong>
+          <p className="soft">After a few mistakes of the same kind, you’ll see here what to do about them.</p>
         </section>
       )}
       <section className="group" aria-labelledby="themes">
@@ -99,7 +100,7 @@ function Numbers({ overall, themes }: { overall: number; themes: readonly ThemeP
           ))}
         </tbody>
       </table>
-      <p className="soft">A game is worth 1 point, or more when it counts double or triple. Lower is better.</p>
+      <p className="soft">A game is worth 1 point, or more when it counts double or triple. Lower is better. Moves without a choice don’t count.</p>
     </details>
   );
 }

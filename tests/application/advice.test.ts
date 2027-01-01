@@ -1,13 +1,15 @@
 import { expect, it } from 'vitest';
 import { adviseOn } from '../../src/application/advice';
 import type { Decision } from '../../src/application/records';
+import { Board } from '../../src/domain/board';
 import type { Theme } from '../../src/domain/theme';
 
-const moves = (theme: Theme, losses: number[]) => losses.map((loss) => ({ theme, loss, lesson: null }) as unknown as Decision);
+const position = { board: Board.initial().toData(), side: 'white', dice: [3, 1] };
+const moves = (theme: Theme, losses: number[]) => losses.map((loss) => ({ theme, loss, lesson: null, position }) as unknown as Decision);
 
 it('advises on real mistakes only', () => {
   const allGood = moves('holding', [0.04, 0.04, 0.04, 0.04, 0.04, 0.04]);
   expect(adviseOn(allGood)).toEqual({ next: null, improving: null });
   const attacks = moves('blitz', [0.1, 0.1, 0, 0, 0, 0, 0, 0]);
-  expect(adviseOn([...allGood, ...attacks]).next).toMatchObject({ theme: { theme: 'blitz', decisions: 8, good: 6 } });
+  expect(adviseOn([...allGood, ...attacks]).next).toMatchObject({ situation: { theme: 'blitz', decisions: 8, good: 6 } });
 });

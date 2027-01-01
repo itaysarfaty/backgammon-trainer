@@ -439,28 +439,35 @@ summary::after {
   color: var(--muted);
 }
 
+.advice {
+  margin: 1rem 0 1.5rem;
+}
+
+.advice h3 {
+  display: flex;
+  justify-content: space-between;
+}
+
 .advice > :not(h3) {
   display: block;
   margin: 0 var(--cell);
+  text-wrap: pretty;
 }
 
 .advice strong {
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   font-weight: 400;
   line-height: 1.25;
 }
 
-.advice p {
+.advice .soft {
   padding-top: 0.25rem;
-  text-wrap: pretty;
+  font-size: 1rem;
 }
 
-.advice b {
-  font-weight: 600;
-}
-
-.advice small {
-  padding-top: 0.25rem;
+/* What to do stands apart from what it is. */
+.advice * + h3 {
+  padding-top: 1.25rem;
 }
 
 .theme summary {

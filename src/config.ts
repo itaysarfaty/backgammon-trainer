@@ -44,7 +44,7 @@ export const config = {
     minGain: 0.2,
   },
   progress: {
-    /** A theme needs this many decisions before it can be named the costliest. */
+    /** A theme needs this many decisions before advice can be about it. */
     minDecisionsToHighlight: 5,
     /** And this many mistakes, because one can be a slip. */
     minMistakesToHighlight: 2,
