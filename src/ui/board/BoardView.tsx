@@ -51,6 +51,8 @@ export function BoardView({ board, label, roll, choices, trail = NO_TRAIL, move,
   const { layout, ref } = useFillingLayout();
   const { held, handlers } = useDrag(board, choices, layout);
   const arriving = move && arrivalsOf(move);
+  const theirsOnBar = board.count(ENGINE_SIDE, BAR) - (arriving?.theirsHit ?? 0);
+  const mineOnBar = board.count(MY_SIDE, BAR) - (arriving?.mineHit ?? 0);
   return (
     <LayoutContext value={layout}>
       <div className="board-space" ref={ref}>
@@ -60,7 +62,15 @@ export function BoardView({ board, label, roll, choices, trail = NO_TRAIL, move,
           {[...POINTS, BAR].map((point) => (
             <PointView key={point} board={board} point={point} choices={choices} trail={trail} arriving={arriving} isHeld={held !== null} />
           ))}
-          <CheckerStack side={ENGINE_SIDE} count={board.count(ENGINE_SIDE, BAR) - (arriving?.theirsHit ?? 0)} spot={barSpot(false)} ringed={0} />
+          <g className="on-bar">
+            <CheckerStack side={ENGINE_SIDE} count={theirsOnBar} spot={barSpot(false)} ringed={0} />
+            {/* Says why checkers wait here, between mine and the computer's. */}
+            {theirsOnBar + mineOnBar > 0 && (
+              <text className="hit-label" x={barSpot(true).x} y={layout.middle + 3.5}>
+                hit
+              </text>
+            )}
+          </g>
           {roll && <DiceOnBoard {...roll} />}
           {move && <SlidingCheckers move={move} />}
           {children}
@@ -145,7 +155,7 @@ function PointView({ board, point, choices, trail, arriving, isHeld }: PointView
         x={spot.x - COLUMN / 2}
         y={spot.isTop ? 0 : layout.middle}
         width={COLUMN}
-        height={layout.middle}
+        height={isBar ? layout.height : layout.middle}
       />
       {!isBar && (
         <text className="point-number" x={spot.x} y={spot.isTop ? 12 : layout.height - 4}>
@@ -190,7 +200,7 @@ function CheckerStack({ side, count, spot, ringed, dot = 0 }: CheckerStackProps)
       ))}
       {dot > 0 && shown > 0 && <circle className="pick" {...checkerCircle(layout, spot, shown - 1)} r={dot} />}
       {count > layout.maxStack && (
-        <text className={`checker-count ${side}`} x={spot.x} y={layout.checkerY(spot.isTop, layout.maxStack - 1) + 5}>
+        <text className={`checker-count ${side}`} x={spot.x} y={layout.checkerY(spot, layout.maxStack - 1) + 5}>
           {count}
         </text>
       )}
@@ -199,7 +209,7 @@ function CheckerStack({ side, count, spot, ringed, dot = 0 }: CheckerStackProps)
 }
 
 function checkerCircle(layout: BoardLayout, spot: Spot, index: number) {
-  return { cx: spot.x, cy: layout.checkerY(spot.isTop, index), r: CHECKER_RADIUS - 1.5 };
+  return { cx: spot.x, cy: layout.checkerY(spot, index), r: CHECKER_RADIUS - 1.5 };
 }
 
 function trianglePath({ height, middle }: BoardLayout, { x, isTop }: Spot): string {
@@ -215,7 +225,7 @@ function describePoint(
   isSource: boolean,
   isDestination: boolean,
 ): string {
-  const name = point === BAR ? 'Bar' : `Point ${point}`;
+  const name = point === BAR ? 'Hit checkers' : `Point ${point}`;
   const content = mine > 0 ? `${mine} of yours` : theirs > 0 ? `${theirs} of the computer's` : 'empty';
   const state = isDestination ? ', legal destination' : isSource ? ', can move' : '';
   return `${name}, ${content}${state}`;

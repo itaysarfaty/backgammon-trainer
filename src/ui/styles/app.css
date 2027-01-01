@@ -35,7 +35,7 @@
   --cell: 1rem;
   --row: 44px;
   --player-height: 34px;
-  --actions-height: 56px;
+  --actions-height: 72px;
   --nav-height: 60px;
   /* Where the content stands. The line that closes an iPhone app may come near the navigation, but not touch it. */
   --top: max(0.75rem, env(safe-area-inset-top, 0px));
@@ -257,7 +257,8 @@ button:active,
 
 .button-row {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
 }
 
 .button-row > * {
@@ -269,9 +270,9 @@ button:active,
   position: sticky;
   bottom: 0;
   display: flex;
-  gap: 0.5rem;
+  gap: 0.75rem;
   min-height: var(--actions-height);
-  padding: 0 var(--cell) 8px;
+  padding: 12px var(--cell);
   background: var(--bg);
 }
 
