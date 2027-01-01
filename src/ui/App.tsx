@@ -6,9 +6,10 @@ import { DrillScreen } from './screens/DrillScreen';
 import { PlayScreen } from './screens/PlayScreen';
 import { ProgressScreen } from './screens/ProgressScreen';
 import { ReviewScreen } from './screens/ReviewScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
 import { useServices } from './services';
 
-const SCREENS = ['Play', 'Review', 'Drill', 'Progress'] as const;
+const SCREENS = ['Play', 'Review', 'Drill', 'Progress', 'Settings'] as const;
 type Screen = (typeof SCREENS)[number];
 
 export function App() {
@@ -31,6 +32,7 @@ export function App() {
         {screen === 'Review' && <ReviewScreen />}
         {screen === 'Drill' && <DrillScreen />}
         {screen === 'Progress' && <ProgressScreen />}
+        {screen === 'Settings' && <SettingsScreen />}
       </main>
       {engine === 'failed' && (
         <p className="engine-status" role="alert">
@@ -57,7 +59,7 @@ export function App() {
           >
             <Icon name={name} />
             {name}
-            {name === 'Progress' && update === 'ready' && (
+            {name === 'Settings' && update === 'ready' && (
               <span className="badge">
                 <span className="visually-hidden">, update ready</span>
               </span>

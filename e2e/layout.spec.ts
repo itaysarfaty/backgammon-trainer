@@ -34,7 +34,7 @@ test('a game fits on a phone without scrolling', async ({ page }) => {
 test('a long screen scrolls inside the app, and the next one starts at its top', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 360 });
   await page.goto('http://localhost:4175/');
-  await page.getByRole('button', { name: 'Progress' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
   const scrolled = await scrollAll(page);
   expect(scrolled.page).toBe(0);
   expect(scrolled.main).toBeGreaterThan(0);
