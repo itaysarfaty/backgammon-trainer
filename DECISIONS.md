@@ -73,13 +73,14 @@ Smaller choices made while building version 1, with the reasons.
 - Places that no due position needs go to three opening rolls and the starter set: 313 positions from 128 games that the engine played against itself. Each has a lesson, and the best plays on both sides were searched to full depth to confirm that ignoring it costs at least 0.08. Positions where it costs more than 0.70 were left out as too obvious.
 - Starters come one per lesson in turn, the unseen ones first. There are fewest about bringing checkers home (11), because most such moves are equally good.
 - Only if all of these are scheduled for later do the positions due soonest fill the rest.
+- The finished drill only says how many I got right and to come back tomorrow. Advice has its place on Progress, and a second copy here was too much.
 - A "clear best play" beats the second best by at least 0.05.
 
 ## Progress
 - The page answers one question at a time: how many of my moves are good, what to work on next, and how I do in each situation. What a situation means and how many moves were counted show after a tap, because all of it at once was too much to take in.
 - Settings, backups and the version have a page of their own, so Progress is only about how I play.
 - Averages count decisions from games only. Drill positions are picked for being hard, so they would distort the trend.
-- Once a habit can be named, it takes the place of the costliest theme, so that the app gives one piece of advice. Progress and the end of a drill take it from the same place, so they can't disagree.
+- Once a habit can be named, it takes the place of the costliest theme, so that the app gives one piece of advice.
 - Advice says right there what the thing is, what to do, and why it came up. A name alone, such as "Waiting for a chance", told me nothing.
 - Advice is four short pieces, each with its own place and look: the name, what it is, what to try, and the number of mistakes behind it. As running text it was too dense.
 - Advice on a theme speaks to my side of it. Attacking and being attacked ask for different things, so the mistakes of each are counted apart, and only the one that fits is shown.
