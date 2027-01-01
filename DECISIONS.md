@@ -37,11 +37,11 @@ Smaller choices made while building version 1, with the reasons.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
 - That board is the one after the move, so a hit checker is gone from its place. Before, each view mixed the start and the end.
 - Both views show the whole turn, in one color. With arrows only for the part that differs, the best move looked unfinished.
-- Each of the two moves has one short sentence, such as "You can be captured on almost every roll" and "You’re harder to capture". Percentages, games out of 100 and marks on checkers were too much at once. The exact numbers are in a view of their own.
+- Each of the two moves has one short sentence, such as "You can be captured on almost every roll" and "You’re harder to capture". Percentages, games out of 100 and marks on checkers were too much at once. The exact numbers are a tap further, under "All the numbers".
 - Arrows are straight, one for each die. With a double it's one for each checker, from where it starts to where it ends, because four dice would be too many. The start is a faded outline and the end a solid checker.
 - On screen a checker is captured, never "hit". That is a backgammon term, and its label beside a checker in the middle said nothing to me. The code and these notes say hit.
-- The switch below the board has three views: my move, the best move and the numbers, which take the place of the board at the same size. So below the board there is only one switch and one button. When the numbers opened below it, they pushed everything down, away from the board.
-- The numbers start with the two that say most: how often I win, and how often I can be captured. The others are a tap further, under "More numbers".
+- The switch below the board has three views: my move, the best move and why it's better, which takes the place of the board at the same size. So below the board there is only one switch and one button. When the numbers opened below it, they pushed everything down, away from the board.
+- "Why" says in words what my move cost, such as "You win less often", with two bars as proof. It names the outcome that cost the most points, and the risk of capture if that clearly differs. Percentages in a table left it to me to work out what they meant and which was better. Everything counts out of 100.
 - Nothing outside the numbers uses backgammon terms, notation or points. Moves are shown with arrows, a gammon is a "double win", and progress is the share of good moves.
 - My own checkers slide too, but faster than the computer's.
 - The Home Screen app on an iPhone starts 36px below the status bar, because the blur there reaches past the bar. The distance was measured on a real screenshot.
