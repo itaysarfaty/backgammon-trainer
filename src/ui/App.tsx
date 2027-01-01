@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useStore } from './hooks/use-store';
-import { Icon } from './Icon';
 import { DrillScreen } from './screens/DrillScreen';
 import { PlayScreen } from './screens/PlayScreen';
 import { ProgressScreen } from './screens/ProgressScreen';
@@ -58,7 +57,6 @@ export function App() {
               setScreen(name);
             }}
           >
-            <Icon name={name} />
             {name}
             {name === 'Progress' && update === 'ready' && (
               <span className="badge">

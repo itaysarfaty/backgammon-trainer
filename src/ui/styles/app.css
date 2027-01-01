@@ -1,22 +1,73 @@
-/* Layout and controls. All colors are variables, so a theme can replace them. */
+/*
+ * Layout and controls. The look is that of itay.fyi: one frame of hairlines on warm paper, square corners,
+ * a light title, and small monospace labels. All colors are variables, and each has a dark version.
+ */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  src: url('@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2')
+    format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('@fontsource/geist-mono/files/geist-mono-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
-  --ink: #17232b;
-  --ink-soft: #52616b;
-  --paper: #ffffff;
-  --panel: #eef3f1;
-  --line: #c3cfca;
-  /* One color means "you can do this". Green and red only ever mean right and wrong. */
-  --action: #1b4fd1;
-  --on-action: #ffffff;
-  --good: #0a6b3b;
-  --bad: #b3261e;
-  --nav-height: 60px;
-  /* Where the page may start. */
-  --top: env(safe-area-inset-top, 0px);
-  color-scheme: light;
-  font: 16px/1.4 ui-rounded, system-ui, sans-serif;
-  color: var(--ink);
-  background: var(--paper);
+  --bg: #f8f5ee;
+  /* Ink also means "you can do this": the main button, the chosen checker and where it can go. */
+  --fg: #1b1915;
+  --muted: #625d54;
+  --faint: #8e887f;
+  --line: #3c280a24;
+  /* Gold marks what the computer did. Green and red only ever mean right and wrong. */
+  --accent: #c4891b;
+  --good: #2f6b3a;
+  --bad: #a33420;
+
+  --mono: 'Geist Mono', ui-monospace, monospace;
+  --label: 0.8125rem;
+  --hairline: 1px;
+  --cell: 1rem;
+  --row: 44px;
+  --actions-height: 52px;
+  --nav-height: 52px;
+  --drill-bar: 36px;
+  /* Where the frame stands. */
+  --gap: 0.75rem;
+  --top: max(var(--gap), env(safe-area-inset-top, 0px));
+  --bottom: max(var(--gap), env(safe-area-inset-bottom, 0px));
+  --side: max(var(--gap), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), calc((100vw - 32rem) / 2));
+
+  color-scheme: light dark;
+  font: 16px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161513;
+    --fg: #e9e5de;
+    --muted: #bab4ab;
+    --faint: #8a847b;
+    --line: #fff0dc1f;
+    --accent: #e6b54a;
+    --good: #8fc28a;
+    --bad: #f0907c;
+  }
+}
+
+@media (min-resolution: 2x) {
+  :root {
+    --hairline: 0.5px;
+  }
 }
 
 /*
@@ -26,7 +77,7 @@
 @media (display-mode: standalone) and (orientation: portrait) {
   @supports (-webkit-touch-callout: none) {
     :root {
-      --top: calc(env(safe-area-inset-top, 0px) + 1.75rem);
+      --top: calc(env(safe-area-inset-top, 0px) + 2.625rem);
     }
   }
 }
@@ -53,29 +104,80 @@ body {
 main {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
   overflow-y: auto;
   overscroll-behavior: none;
-  padding: calc(0.5rem + var(--top)) max(0.625rem, calc((100% - 32rem) / 2)) 0.5rem;
+  scrollbar-width: none;
+  padding: var(--top) var(--side) 0;
+}
+
+/* The frame. It scrolls with its content, so nothing covers the top of the screen. */
+main > section {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  border: var(--hairline) solid var(--line);
+  border-bottom: 0;
+}
+
+/* The board and what belongs to it stand at the bottom, near the thumb, so the board stays put between screens. */
+.scene {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
 }
 
 p {
   margin: 0.5rem 0;
 }
 
+strong {
+  font-weight: 600;
+}
+
 a {
-  color: var(--action);
+  color: inherit;
+  text-decoration-color: var(--faint);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 small,
 .soft {
-  color: var(--ink-soft);
+  color: var(--muted);
   font-size: 0.875rem;
+}
+
+.footnote {
+  margin: 0;
+  padding: 0.75rem var(--cell);
+  border-top: var(--hairline) solid var(--line);
+}
+
+/* Small labels and everything that can be pressed. */
+button,
+.button,
+select,
+summary,
+thead th,
+.player,
+.drill-progress,
+.engine-status,
+.version strong {
+  font-family: var(--mono);
+  font-size: var(--label);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  text-transform: lowercase;
 }
 
 /* The one thing to read on a screen. */
 .headline {
   /* A title and two lines. */
-  min-height: 5.125rem;
+  min-height: 6.5rem;
+  padding: 0.75rem var(--cell);
 }
 
 .headline.is-brief {
@@ -90,19 +192,21 @@ small,
 
 .headline h2 {
   margin: 0;
-  font-size: 1.5rem;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  font-size: 1.625rem;
+  font-weight: 250;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
 .headline p {
-  margin: 0.125rem 0 0.25rem;
-  color: var(--ink-soft);
+  margin: 0.375rem 0 0;
+  color: var(--muted);
+  text-wrap: pretty;
 }
 
 .headline p strong {
-  color: var(--ink);
-  font-weight: 600;
+  color: var(--fg);
 }
 
 .headline.good h2 {
@@ -116,31 +220,50 @@ small,
 button,
 .button,
 select {
-  min-height: 48px;
-  padding: 0.5rem 1rem;
-  border: 0;
-  border-radius: 12px;
-  background: var(--panel);
-  color: var(--ink);
-  font: inherit;
-  font-weight: 600;
+  min-height: var(--row);
+  padding: 0.5rem var(--cell);
+  border: var(--hairline) solid var(--faint);
+  border-radius: 0;
+  background: none;
+  color: var(--fg);
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.primary {
-  background: var(--action);
-  color: var(--on-action);
+button {
+  cursor: pointer;
+}
+
+button:active,
+.button:active {
+  background: var(--line);
+}
+
+.primary,
+.primary:active {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.primary:active {
+  opacity: 0.8;
 }
 
 :focus-visible {
-  outline: 3px solid var(--action);
-  outline-offset: 2px;
+  outline: 2px solid var(--fg);
+  outline-offset: -4px;
+}
+
+.primary:focus-visible {
+  outline-color: var(--bg);
 }
 
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
 }
 
 .button input {
@@ -151,43 +274,80 @@ select {
 }
 
 .button:focus-within {
-  outline: 3px solid var(--action);
+  outline: 2px solid var(--fg);
+  outline-offset: -4px;
 }
 
-.button-row,
-.actions {
+.button-row {
   display: flex;
   gap: 0.5rem;
 }
 
-.button-row > *,
-.actions > .primary {
+.button-row > * {
   flex: 1;
 }
 
-/* Always the same place and height, and never below the fold. */
+/* A bar of buttons. It is always in the same place and as high, and never below the fold. */
 .actions {
   position: sticky;
   bottom: 0;
-  min-height: 64px;
-  padding: 0.5rem 0;
-  background: var(--paper);
+  display: flex;
+  min-height: var(--actions-height);
+  border-top: var(--hairline) solid var(--line);
+  background: var(--bg);
 }
 
-.actions > * {
-  min-width: 6rem;
+.actions > button {
+  flex: 1;
+  border: 0;
+}
+
+.actions > .primary {
+  flex: 2;
+}
+
+.actions > .focus {
+  flex: 1;
+  margin: 0;
+  border: 0;
+}
+
+/* A bar with the chosen game. */
+.field {
+  position: relative;
+  display: block;
+  border-bottom: var(--hairline) solid var(--line);
 }
 
 .field select {
+  appearance: none;
   width: 100%;
-  margin-bottom: 0.5rem;
+  padding-right: 2.5rem;
+  border: 0;
+  /* A smaller size makes an iPhone zoom in. */
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+}
+
+.field::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 5px);
+  right: calc(var(--cell) + 2px);
+  width: 7px;
+  height: 7px;
+  border: solid var(--fg);
+  border-width: 0 1px 1px 0;
+  rotate: 45deg;
+  pointer-events: none;
 }
 
 .notice,
 .focus {
-  border-radius: 12px;
-  padding: 0.75rem 1rem;
-  background: var(--panel);
+  margin: 0 var(--cell) 1rem;
+  padding: 0.75rem var(--cell);
+  border: var(--hairline) solid var(--line);
 }
 
 .notice p:first-child {
@@ -196,18 +356,41 @@ select {
 
 details {
   scroll-margin-top: var(--top);
-  border-top: 1px solid var(--line);
+  padding: 0 var(--cell);
+  border-top: var(--hairline) solid var(--line);
 }
 
 details[open] {
   padding-bottom: 0.75rem;
 }
 
+details .notice {
+  margin: 1rem 0 0;
+}
+
 summary {
-  min-height: 48px;
-  padding: 0.75rem 0;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--row);
+  margin: 0 calc(-1 * var(--cell));
+  padding: 0 var(--cell);
   cursor: pointer;
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::after {
+  content: '+' / '';
+  color: var(--muted);
+}
+
+[open] > summary::after {
+  content: '−' / '';
 }
 
 .setting {
@@ -215,12 +398,33 @@ summary {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-height: 48px;
+  min-height: var(--row);
+  cursor: pointer;
+}
+
+.setting small {
+  display: block;
+}
+
+.setting input {
+  appearance: none;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  border: 1px solid var(--faint);
+  border-radius: 0;
+}
+
+.setting input:checked {
+  border-color: var(--fg);
+  background: var(--fg);
+  box-shadow: inset 0 0 0 4px var(--bg);
 }
 
 .version {
-  padding: 0.25rem 0 0.75rem;
-  border-top: 1px solid var(--line);
+  padding: 0 var(--cell) 1rem;
+  border-top: var(--hairline) solid var(--line);
 }
 
 /* Keeps its height while the button is away. */
@@ -228,7 +432,7 @@ summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 48px;
+  min-height: var(--row);
 }
 
 .version .is-newest::before {
@@ -239,8 +443,11 @@ summary {
 /* A small action that shouldn't draw the eye. */
 .link {
   padding-right: 0;
-  background: none;
-  color: var(--action);
+  border: 0;
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 
 .update {
@@ -248,7 +455,7 @@ summary {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1rem;
+  margin: 1rem var(--cell) 0;
 }
 
 .update p {
@@ -263,17 +470,6 @@ summary {
   flex: none;
 }
 
-.setting small {
-  display: block;
-}
-
-.setting input {
-  flex: none;
-  width: 28px;
-  height: 28px;
-  accent-color: var(--action);
-}
-
 table {
   width: 100%;
   border-collapse: collapse;
@@ -281,106 +477,90 @@ table {
 
 th,
 td {
-  padding: 0.5rem;
+  padding: 0.5rem 0 0.5rem 0.75rem;
   text-align: right;
   vertical-align: top;
   font-variant-numeric: tabular-nums;
 }
 
-th:first-child {
+th:first-child,
+td:first-child {
+  padding-left: 0;
   text-align: left;
 }
 
 thead th {
-  color: var(--ink-soft);
-  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+tbody th {
   font-weight: 400;
 }
 
 tbody tr {
-  border-top: 1px solid var(--line);
+  border-top: var(--hairline) solid var(--line);
 }
 
-tbody th {
-  font-weight: 600;
+.themes :is(th, td):first-child {
+  padding-left: var(--cell);
 }
 
-.themes {
-  margin-bottom: 1rem;
-}
-
-.themes td {
-  font-weight: 600;
+.themes :is(th, td):last-child {
+  padding-right: var(--cell);
 }
 
 .themes small {
   display: block;
-  font-weight: 400;
 }
 
-.is-highlighted > * {
-  background: var(--panel);
+/* The same kind of line as under the current screen's name. */
+.is-highlighted > th {
+  box-shadow: inset 2px 0 var(--fg);
 }
 
-/* Floats above the navigation, so that the board doesn't move when it goes away. */
+/* Lies over the player's line above the buttons, so that nothing moves when it goes away. */
 .engine-status {
   position: fixed;
-  inset: auto 0 calc(var(--nav-height) + env(safe-area-inset-bottom));
+  inset: auto var(--side) calc(var(--bottom) + var(--nav-height) + var(--actions-height));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--row);
   margin: 0;
-  padding: 0.375rem 0.5rem;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: 0.875rem;
-  text-align: center;
+  padding: 0 var(--cell);
+  border: solid var(--line);
+  border-width: var(--hairline);
+  background: var(--bg);
 }
 
 nav {
   flex: none;
   display: flex;
-  justify-content: center;
-  background: var(--paper);
-  border-top: 1px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom);
+  height: var(--nav-height);
+  margin: 0 var(--side) var(--bottom);
+  border: var(--hairline) solid var(--line);
 }
 
 nav button {
   position: relative;
   flex: 1;
-  max-width: 8rem;
-  min-height: calc(var(--nav-height) - 1px);
-  padding: 0.25rem 0;
-  border-radius: 0;
-  background: none;
-  color: var(--ink-soft);
-  font-size: 0.8125rem;
-  font-weight: 500;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
 }
 
 nav button[aria-current] {
-  color: var(--action);
-  font-weight: 700;
-}
-
-.icon {
-  display: block;
-  width: 26px;
-  height: 26px;
-  margin: 0 auto 1px;
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  color: var(--fg);
+  box-shadow: inset 0 -2px var(--fg);
 }
 
 .badge {
   position: absolute;
-  top: 8px;
-  left: calc(50% + 12px);
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--action);
+  top: 10px;
+  right: 10px;
+  width: 7px;
+  height: 7px;
+  background: var(--fg);
 }
 
 .visually-hidden {
@@ -396,16 +576,16 @@ nav button[aria-current] {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin-bottom: 0.25rem;
-  color: var(--ink-soft);
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
+  min-height: var(--drill-bar);
+  padding: 0 var(--cell);
+  border-bottom: var(--hairline) solid var(--line);
+  color: var(--muted);
 }
 
 .drill-progress ol {
   display: flex;
   flex: 1;
-  gap: 4px;
+  gap: 3px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -413,8 +593,7 @@ nav button[aria-current] {
 
 .drill-progress li {
   flex: 1;
-  height: 8px;
-  border-radius: 4px;
+  height: 6px;
   background: var(--line);
 }
 
@@ -427,7 +606,7 @@ nav button[aria-current] {
 }
 
 .drill-progress .is-current {
-  background: var(--action);
+  background: var(--fg);
 }
 
 /* Missed at first, and right at the end. */
@@ -438,30 +617,24 @@ nav button[aria-current] {
 /* My move or the best move, on the same board. */
 .switch {
   display: flex;
-  gap: 0.25rem;
-  margin: 0.25rem 0 0.5rem;
-  padding: 0.25rem;
-  border-radius: 14px;
-  background: var(--panel);
+  height: var(--row);
+  border: solid var(--line);
+  border-width: var(--hairline) 0;
 }
 
 .switch button {
   flex: 1;
-  padding: 0.25rem;
-  border-radius: 10px;
-  background: none;
-  color: var(--ink-soft);
-  line-height: 1.25;
+  border: 0;
+  color: var(--muted);
 }
 
 .switch button[aria-pressed='true'] {
-  background: var(--paper);
-  box-shadow: 0 0 0 2px var(--bad);
+  box-shadow: inset 0 -2px var(--bad);
   color: var(--bad);
 }
 
 .switch button.best[aria-pressed='true'],
 .switch button:only-child {
-  box-shadow: 0 0 0 2px var(--good);
+  box-shadow: inset 0 -2px var(--good);
   color: var(--good);
 }

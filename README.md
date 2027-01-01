@@ -70,6 +70,7 @@ It builds on the work of others:
 
 - [GNU Backgammon](https://www.gnu.org/software/gnubg/), by its authors: the evaluation code, neural network weights and bearoff databases. GPL, version 3 or later.
 - [bgweb-api](https://github.com/foochu/bgweb-api), by Rami Keränen: the Go port and JSON interface. Its own [license file](licenses/bgweb-api-MIT.txt) is MIT, while its README states that it is based on GNU Backgammon under the GPL, so this project treats the whole engine as GPL.
+- [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) and [Geist Mono](https://github.com/vercel/geist-font): the fonts. SIL Open Font License, [here](licenses/atkinson-hyperlegible-next-OFL.txt) and [here](licenses/geist-mono-OFL.txt).
 - [Go](https://go.dev): `wasm_exec.js` and the runtime inside the WebAssembly file. [BSD license](licenses/go-BSD.txt).
 
 The complete source of the engine is the pinned upstream commit plus `engine/extension`, built by `scripts/build-engine.sh`.

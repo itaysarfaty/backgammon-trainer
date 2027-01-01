@@ -17,13 +17,13 @@ interface BoardSceneProps extends Omit<BoardViewProps, 'label'> {
 /** One moment of a game: what is going on, the board between its two players, and what I can do. */
 export function BoardScene({ title, note, isBrief = false, actions, ...view }: BoardSceneProps) {
   return (
-    <>
+    <div className="scene">
       <Headline title={title} note={note} isBrief={isBrief} />
       <Player name="Computer" board={view.board} side={ENGINE_SIDE} />
       <BoardView {...view} label="Board" />
       <Player name="You" board={view.board} side={MY_SIDE} />
       <div className="actions">{actions}</div>
-    </>
+    </div>
   );
 }
 

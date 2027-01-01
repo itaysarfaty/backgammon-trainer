@@ -40,7 +40,7 @@ export function DiceOnBoard({ dice, isMine, remaining = dice.pips, isThrown = fa
       {shown.map(({ die, use }, index) => (
         <g key={index} transform={`translate(${left + index * (SIZE + GAP)} ${(HEIGHT - SIZE) / 2})`}>
           <g className={`die ${use}`}>
-            <rect width={SIZE} height={SIZE} rx={7} />
+            <rect width={SIZE} height={SIZE} rx={2} />
             {FACES[die]?.map(([x, y]) => (
               <circle key={`${x}${y}`} cx={SIZE / 2 + x * 9} cy={SIZE / 2 + y * 9} r={3.2} />
             ))}

@@ -146,5 +146,5 @@ function describeLastTurn(game: Game): string {
   const rolled = `Computer rolled ${formatRoll(new Dice(...turn.dice))}`;
   if (turn.steps.length === 0) return `${rolled} and couldn’t move.`;
   const hasHit = countHits(game.boardBeforeLastTurn, game.board) > 0;
-  return `${rolled}${hasHit ? ' and hit you' : ''}. Its move is marked in orange.`;
+  return `${rolled}${hasHit ? ' and hit you' : ''}. Its move is marked in gold.`;
 }
