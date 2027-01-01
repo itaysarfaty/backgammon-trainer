@@ -1,4 +1,4 @@
-import { type ProgressReport, reportProgress } from '../../application/progress-report';
+import { type MoveSummary, type ProgressReport, reportProgress } from '../../application/progress-report';
 import { config } from '../../config';
 import { count, formatPoints, THEME_TEXT } from '../format';
 import { Headline } from '../Headline';
@@ -27,46 +27,74 @@ export function ProgressScreen() {
 
 function Report({ report: { overall, themes, costliest } }: { report: ProgressReport }) {
   if (overall.averageLoss === null) {
-    return <Headline title="Nothing to show yet" note="Play a few moves to see how much they cost you." />;
+    return <Headline title="Nothing to show yet" note="Play a few moves to see how many of them are good." />;
   }
   return (
     <>
       <Headline
-        title={`You lose ${formatPoints(overall.averageLoss)} points per move`}
-        note={`Lower is better. Based on ${count(overall.decisions, 'move')} in games where you had a choice.`}
+        title={`${shareOfGood(overall)} good moves`}
+        note={`A good move is the best one or close to it. Counted over ${count(overall.decisions, 'move')} where you had a choice.`}
       />
       <p className="focus">
         {costliest ? (
           <>
-            Work on <strong>{THEME_TEXT[costliest].name}</strong>. Of the types you’ve met at least
-            {` ${config.progress.minDecisionsToHighlight} times`}, it costs you the most.
+            Work on <strong>{THEME_TEXT[costliest].name.toLowerCase()}</strong>. That’s where your mistakes cost you the
+            most.
           </>
         ) : (
-          `After ${config.progress.minDecisionsToHighlight} moves of one type, you’ll see what to work on.`
+          `After ${config.progress.minDecisionsToHighlight} moves of one kind, you’ll see what to work on.`
         )}
       </p>
       <table className="themes">
         <thead>
           <tr>
-            <th scope="col">Type of position</th>
-            <th scope="col">Points lost per move</th>
+            <th scope="col">What you were doing</th>
+            <th scope="col">Good moves</th>
           </tr>
         </thead>
         <tbody>
-          {themes.map(({ theme, averageLoss, decisions }) => (
+          {themes.map(({ theme, ...summary }) => (
             <tr key={theme} className={theme === costliest ? 'is-highlighted' : undefined}>
               <th scope="row">
                 {THEME_TEXT[theme].name}
                 <small>{THEME_TEXT[theme].meaning}</small>
               </th>
               <td>
-                {averageLoss !== null && formatPoints(averageLoss)}
-                <small>{count(decisions, 'move')}</small>
+                {shareOfGood(summary)}
+                <small>
+                  {summary.good} of {summary.decisions}
+                </small>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      <details>
+        <summary>See the numbers</summary>
+        <table>
+          <thead>
+            <tr>
+              <td />
+              <th scope="col">Points lost per move</th>
+            </tr>
+          </thead>
+          <tbody>
+            {[{ name: 'All moves', averageLoss: overall.averageLoss }, ...themes.map(({ theme, averageLoss }) => ({ name: THEME_TEXT[theme].name, averageLoss }))].map(
+              ({ name, averageLoss }) => (
+                <tr key={name}>
+                  <th scope="row">{name}</th>
+                  <td>{averageLoss !== null && formatPoints(averageLoss)}</td>
+                </tr>
+              ),
+            )}
+          </tbody>
+        </table>
+        <p className="soft">A game is worth 1 point, or more when it counts double or triple. Lower is better.</p>
+      </details>
     </>
   );
+}
+
+function shareOfGood({ good, decisions }: MoveSummary): string {
+  return `${Math.round((good / decisions) * 100)}%`;
 }

@@ -16,5 +16,5 @@ it("picks each game's three costliest mistakes, worst first, and shows the lates
     ['b', []],
     ['a', [0.3, 0.2, 0.1]],
   ]);
-  expect(reviews[1]?.average.decisions).toBe(5);
+  expect(reviews[1]?.summary.decisions).toBe(5);
 });

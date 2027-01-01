@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { type GameReview, reviewGames } from '../../application/game-review';
 import { config } from '../../config';
 import { PlayComparison } from '../board/PlayComparison';
-import { count, formatPoints, formatResult, gradeName } from '../format';
+import { count, formatResult, gradeName } from '../format';
 import { Headline } from '../Headline';
 import { useLoaded } from '../hooks/use-loaded';
 import { useServices } from '../services';
@@ -26,7 +26,7 @@ function Reviews({ reviews }: { reviews: readonly GameReview[] }) {
     return (
       <Headline
         title="No finished games yet"
-        note={`When you finish a game, its ${config.feedback.reviewSize} costliest mistakes appear here.`}
+        note={`When you finish a game, its ${config.feedback.reviewSize} biggest mistakes appear here.`}
       />
     );
   }
@@ -53,13 +53,11 @@ function Reviews({ reviews }: { reviews: readonly GameReview[] }) {
 }
 
 /** Steps through a game's costliest mistakes, one at a time. */
-function Mistakes({ review: { worst, average } }: { review: GameReview }) {
+function Mistakes({ review: { worst, summary } }: { review: GameReview }) {
   const [index, setIndex] = useState(0);
-  const summary =
-    average.averageLoss !== null &&
-    `Over ${count(average.decisions, 'move')} you lost ${formatPoints(average.averageLoss)} points per move.`;
+  const result = summary.decisions > 0 && `${summary.good} of your ${count(summary.decisions, 'move')} in this game were good.`;
   const mistake = worst[index];
-  if (!mistake) return <Headline title="No real mistakes" note={summary} tone="good" />;
+  if (!mistake) return <Headline title="No real mistakes" note={result} tone="good" />;
 
   const step = (by: number) => () => {
     setIndex(index + by);
@@ -86,7 +84,7 @@ function Mistakes({ review: { worst, average } }: { review: GameReview }) {
           </>
         }
       />
-      <p className="soft">{summary}</p>
+      <p className="soft">{result}</p>
     </>
   );
 }

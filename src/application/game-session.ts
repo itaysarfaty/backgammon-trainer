@@ -5,6 +5,7 @@ import { Game } from '../domain/game';
 import { type Play, stepsByChecker } from '../domain/play';
 import type { Position } from '../domain/position';
 import type { RandomSource } from '../domain/random';
+import type { Side } from '../domain/side';
 import type { Clock } from './clock';
 import type { DrillScheduler } from './drill-scheduler';
 import type { BackgammonEngine } from './engine';
@@ -14,8 +15,9 @@ import type { Decision, GradedPlay } from './records';
 import { type FailedState, runStep, Store } from './store';
 import type { TrainingStorage } from './training-storage';
 
-/** One checker of the computer's on its way, with the board before and after. */
+/** One checker on its way, with the board before and after. */
 export interface CheckerMove {
+  readonly side: Side;
   readonly steps: readonly Step[];
   readonly before: Board;
   readonly after: Board;
@@ -183,7 +185,7 @@ export class GameSession {
     let before = game.board;
     for (const steps of stepsByChecker(play.steps)) {
       const after = steps.reduce((board, step) => board.step(game.sideToMove, step), before);
-      const move = { steps, before, after };
+      const move = { side: game.sideToMove, steps, before, after };
       this.state.set({ phase: 'engine-move', game, move });
       await this.deps.wait(slideMs + (countHits(before, after) > 0 ? afterHitMs : afterMoveMs));
       before = after;

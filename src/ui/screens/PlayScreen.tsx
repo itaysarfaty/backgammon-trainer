@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
 import { countHits, type GameSession, type GameState } from '../../application/game-session';
-import { ENGINE_SIDE, MY_SIDE } from '../../application/players';
-import { Board } from '../../domain/board';
+import { MY_SIDE } from '../../application/players';
+import { BAR, Board } from '../../domain/board';
 import { Dice } from '../../domain/dice';
 import type { Game } from '../../domain/game';
-import { formatPlay } from '../../domain/play';
 import { BoardScene } from '../board/BoardScene';
 import type { Roll } from '../board/Dice';
 import { TravelArrow } from '../board/MoveArrows';
@@ -12,7 +11,7 @@ import { PlayComparison } from '../board/PlayComparison';
 import { trailOf } from '../board/trail';
 import { TurnInput } from '../board/TurnInput';
 import { Failure } from '../Failure';
-import { formatResult, gradeName } from '../format';
+import { formatResult, formatRoll, gradeName } from '../format';
 import { Headline } from '../Headline';
 import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
@@ -33,7 +32,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
       return (
         <BoardScene
           title="Play a game"
-          note="You have the light checkers. Bring them home along the arrow."
+          note="Yours are the light checkers. Follow the arrow home, then take them off."
           board={Board.initial()}
           actions={<NewGameButton session={session} isPrimary />}
         >
@@ -54,7 +53,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
     case 'cannot-move':
       return (
         <BoardScene
-          title="You can’t move this turn"
+          title={state.game.board.count(MY_SIDE, BAR) > 0 ? 'Your hit checker can’t get in' : 'You can’t move this turn'}
           note={describeLastTurn(state.game)}
           board={state.game.board}
           roll={rollOf(state.game)}
@@ -67,23 +66,22 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
         />
       );
     case 'grading':
-      return <BoardScene title="Checking your move…" board={state.game.board} />;
+      return <BoardScene isBrief title="Checking your move…" board={state.game.board} />;
     case 'engine-roll':
       return (
         <BoardScene
           key={turnKey(state.game)}
-          title={state.canMove ? `Computer rolled ${state.game.dice?.toString() ?? ''}` : 'Computer can’t move'}
+          title={state.canMove ? state.game.dice ? `Computer rolled ${formatRoll(state.game.dice)}` : '' : 'Computer can’t move'}
           board={state.game.board}
           roll={rollOf(state.game)}
         />
       );
     case 'engine-move': {
-      const { steps, before, after } = state.move;
+      const { before, after } = state.move;
       return (
         <BoardScene
           key={turnKey(state.game)}
           title={countHits(before, after) > 0 ? 'Computer hit your checker' : 'Computer moves'}
-          note={<strong>{formatPlay(before, ENGINE_SIDE, steps)}</strong>}
           board={after}
           roll={rollOf(state.game)}
           move={state.move}
@@ -142,15 +140,11 @@ function turnKey(game: Game): string {
 }
 
 /** Says what the computer just did. */
-function describeLastTurn(game: Game): ReactNode {
+function describeLastTurn(game: Game): string {
   const turn = game.lastTurn;
-  if (!turn) return 'You won the opening roll, so you go first.';
-  const roll = new Dice(...turn.dice).toString();
-  if (turn.steps.length === 0) return `Computer rolled ${roll} and couldn’t move.`;
+  if (!turn) return 'You go first this time.';
+  const rolled = `Computer rolled ${formatRoll(new Dice(...turn.dice))}`;
+  if (turn.steps.length === 0) return `${rolled} and couldn’t move.`;
   const hasHit = countHits(game.boardBeforeLastTurn, game.board) > 0;
-  return (
-    <>
-      Computer rolled {roll} and {hasHit ? 'hit you' : 'played'} <strong>{formatPlay(game.boardBeforeLastTurn, turn.side, turn.steps)}</strong>
-    </>
-  );
+  return `${rolled}${hasHit ? ' and hit you' : ''}. Its move is marked in orange.`;
 }

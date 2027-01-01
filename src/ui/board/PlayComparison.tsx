@@ -1,7 +1,7 @@
-import { type ReactNode, useState } from 'react';
-import type { Evaluation } from '../../application/engine';
+import { type ReactNode, useMemo, useState } from 'react';
 import { explain } from '../../application/explanation';
 import type { GradedPlay } from '../../application/records';
+import { Board } from '../../domain/board';
 import { formatPlay } from '../../domain/play';
 import { Position } from '../../domain/position';
 import { formatEquity, formatPercent, formatPoints, THEME_TEXT } from '../format';
@@ -23,6 +23,7 @@ type Choice = 'played' | 'best';
 export function PlayComparison({ graded, title, tone, actions }: PlayComparisonProps) {
   const isBest = graded.loss === 0;
   const [shown, setShown] = useState<Choice>(isBest ? 'played' : 'best');
+  const reason = useMemo(() => explain(graded), [graded]);
   const position = Position.fromData(graded.position);
   const choices: readonly { choice: Choice; name: string }[] = isBest
     ? [{ choice: 'played', name: 'Your move' }]
@@ -35,12 +36,7 @@ export function PlayComparison({ graded, title, tone, actions }: PlayComparisonP
       <Headline
         title={title}
         tone={tone}
-        note={
-          <>
-            {!isBest && <strong>You lost {formatPoints(graded.loss)} points. </strong>}
-            {explain(graded)}
-          </>
-        }
+        note={reason}
       />
       <div className="switch" role="group" aria-label="Move shown on the board">
         {choices.map(({ choice, name }) => (
@@ -53,7 +49,7 @@ export function PlayComparison({ graded, title, tone, actions }: PlayComparisonP
               setShown(choice);
             }}
           >
-            {name} <strong>{formatPlay(position.board, position.side, graded[choice].steps)}</strong>
+            {name}
           </button>
         ))}
       </div>
@@ -66,7 +62,12 @@ export function PlayComparison({ graded, title, tone, actions }: PlayComparisonP
           <MoveArrows board={position.board} steps={graded[shown].steps} />
         </BoardView>
       </div>
-      <details>
+      <details
+        onToggle={({ currentTarget }) => {
+          // On a phone the numbers would open below the fold.
+          if (currentTarget.open) currentTarget.scrollIntoView({ behavior: 'smooth' });
+        }}
+      >
         <summary>See the numbers</summary>
         <Numbers graded={graded} isBest={isBest} />
       </details>
@@ -75,11 +76,17 @@ export function PlayComparison({ graded, title, tone, actions }: PlayComparisonP
   );
 }
 
-const ROWS: readonly { name: string; format: (evaluation: Evaluation) => string }[] = [
-  { name: 'Win', format: ({ win }) => formatPercent(win) },
-  { name: 'Win a gammon', format: ({ winGammon }) => formatPercent(winGammon) },
-  { name: 'Lose a gammon', format: ({ loseGammon }) => formatPercent(loseGammon) },
-  { name: 'Average points', format: ({ equity }) => formatEquity(equity) },
+type Row = readonly [name: string, format: (move: GradedPlay['played'], graded: GradedPlay) => string];
+
+const ROWS: readonly Row[] = [
+  ['You win', ({ evaluation }) => formatPercent(evaluation.win)],
+  ['You win double', ({ evaluation }) => formatPercent(evaluation.winGammon)],
+  ['You lose double', ({ evaluation }) => formatPercent(evaluation.loseGammon)],
+  ['Average points', ({ evaluation }) => formatEquity(evaluation.equity)],
+  [
+    'In backgammon notation',
+    ({ steps }, { position: { board, side } }) => formatPlay(Board.fromData(board), side, steps),
+  ],
 ];
 
 function Numbers({ graded, isBest }: { graded: GradedPlay; isBest: boolean }) {
@@ -89,23 +96,27 @@ function Numbers({ graded, isBest }: { graded: GradedPlay; isBest: boolean }) {
       <table>
         <thead>
           <tr>
-            <th scope="col">Chance to</th>
+            <td />
             <th scope="col">Your move</th>
             {!isBest && <th scope="col">Best move</th>}
           </tr>
         </thead>
         <tbody>
-          {ROWS.map((row) => (
-            <tr key={row.name}>
-              <th scope="row">{row.name}</th>
-              <td>{row.format(graded.played.evaluation)}</td>
-              {!isBest && <td>{row.format(graded.best.evaluation)}</td>}
+          {ROWS.map(([rowName, format]) => (
+            <tr key={rowName}>
+              <th scope="row">{rowName}</th>
+              <td>{format(graded.played, graded)}</td>
+              {!isBest && <td>{format(graded.best, graded)}</td>}
             </tr>
           ))}
         </tbody>
       </table>
       <p className="soft">
-        Average points is what you would win or lose per game from here. Position type: {name}. {meaning}.
+        A game counts double when the loser hasn’t taken any checkers off yet. Average points is what you would win or
+        lose per game from here{isBest ? '' : `, and your move cost you ${formatPoints(graded.loss)}`}.
+      </p>
+      <p className="soft">
+        This kind of position: {name}. {meaning}.
       </p>
     </>
   );

@@ -1,14 +1,14 @@
 import { config } from '../config';
 import { Game, type GameResult } from '../domain/game';
 import { isMistake } from './mistake-analyzer';
-import { averageLoss, type LossAverage } from './progress-report';
+import { type MoveSummary, summarize } from './progress-report';
 import type { Decision, FinishedGame } from './records';
 
 export interface GameReview {
   readonly id: string;
   readonly finishedAt: number;
   readonly result: GameResult | null;
-  readonly average: LossAverage;
+  readonly summary: MoveSummary;
   /** The game's costliest mistakes, worst first. */
   readonly worst: readonly Decision[];
 }
@@ -24,7 +24,7 @@ export function reviewGames(finished: readonly FinishedGame[], decisions: readon
         id: game.id,
         finishedAt,
         result: Game.fromData(game).result,
-        average: averageLoss(own),
+        summary: summarize(own),
         worst: own
           .filter(({ loss }) => isMistake(loss))
           .sort((a, b) => b.loss - a.loss)

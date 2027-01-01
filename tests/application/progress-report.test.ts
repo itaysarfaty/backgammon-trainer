@@ -10,13 +10,13 @@ it('averages the loss per decision and puts the costliest theme first', () => {
   expect(report.overall.decisions).toBe(3);
   expect(report.overall.averageLoss).toBeCloseTo(0.32 / 3);
   expect(report.themes).toEqual([
-    { theme: 'blitz', decisions: 1, averageLoss: 0.3 },
-    { theme: 'race', decisions: 2, averageLoss: 0.01 },
+    { theme: 'blitz', decisions: 1, good: 0, averageLoss: 0.3 },
+    { theme: 'race', decisions: 2, good: 2, averageLoss: 0.01 },
   ]);
 });
 
 it('has no average without decisions', () => {
-  expect(reportProgress([])).toEqual({ overall: { decisions: 0, averageLoss: null }, themes: [], costliest: null });
+  expect(reportProgress([])).toEqual({ overall: { decisions: 0, good: 0, averageLoss: null }, themes: [], costliest: null });
 });
 
 it('names the costliest theme only among those with enough decisions', () => {

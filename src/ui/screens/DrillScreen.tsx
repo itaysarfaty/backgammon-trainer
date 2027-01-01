@@ -58,6 +58,7 @@ function DrillContent({ state }: { state: DrillState }) {
     case 'grading':
       return (
         <BoardScene
+          isBrief
           title="Checking your move…"
           board={state.position.board}
           roll={{ dice: state.position.dice, isMine: true }}

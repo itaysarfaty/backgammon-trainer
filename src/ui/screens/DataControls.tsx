@@ -65,7 +65,7 @@ export function DataControls() {
         <div className="notice" role="alertdialog" aria-label="Confirm import">
           <p>
             This file has {count(pending.finishedGames.length, 'finished game')},{' '}
-            {count(pending.decisions.length, 'graded move')} and {count(pending.cards.length, 'drill position')}.
+            {count(pending.decisions.length, 'checked move')} and {count(pending.cards.length, 'drill position')}.
             Importing it replaces everything on this device, including a game in progress.
           </p>
           <div className="button-row">

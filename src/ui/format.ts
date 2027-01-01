@@ -1,27 +1,32 @@
 import { MY_SIDE } from '../application/players';
 import type { DrillSource } from '../application/records';
 import { config } from '../config';
+import type { Dice } from '../domain/dice';
 import type { GameResult } from '../domain/game';
 import type { Theme } from '../domain/theme';
 
 /** All wording that depends on data, in one place. */
 
 export const THEME_TEXT: Record<Theme, { readonly name: string; readonly meaning: string }> = {
-  opening: { name: 'Opening', meaning: 'The first few moves' },
-  race: { name: 'Race', meaning: 'Both sides have passed each other' },
-  bearoff: { name: 'Bearing off', meaning: 'All your checkers are home' },
-  blitz: { name: 'Blitz', meaning: 'Attacking checkers near home' },
-  priming: { name: 'Priming', meaning: 'Blocking with a wall of points' },
-  holding: { name: 'Holding game', meaning: 'Waiting on a safe point for a shot' },
-  'back game': { name: 'Back game', meaning: 'Far behind, holding two points deep' },
-  other: { name: 'Mixed positions', meaning: 'Anything that fits no other type' },
+  opening: { name: 'Starting out', meaning: 'The first few moves of a game' },
+  race: { name: 'Racing home', meaning: 'Both sides have passed each other, so nobody can be hit' },
+  bearoff: { name: 'Taking checkers off', meaning: 'All your checkers are home' },
+  blitz: { name: 'Attacking', meaning: 'Hitting lone checkers before they find a safe spot' },
+  priming: { name: 'Building a wall', meaning: 'Pairs in a row that checkers can’t get past' },
+  holding: { name: 'Waiting for a chance', meaning: 'Sitting safely until the other side leaves a lone checker' },
+  'back game': { name: 'Coming from behind', meaning: 'Far behind, and hoping for a late hit' },
+  other: { name: 'Everything else', meaning: 'Positions that mix several of these' },
 };
 
 export const SOURCE_TEXT: Record<DrillSource, string> = {
-  mistake: 'From your own game',
-  opening: 'Opening roll',
-  variation: 'Variation of your mistake',
+  mistake: 'From one of your games',
+  opening: 'The first move of a game',
+  variation: 'Like a mistake you made',
 };
+
+export function formatRoll({ high, low, isDouble }: Dice): string {
+  return isDouble ? `double ${high}` : `${high} and ${low}`;
+}
 
 /** Names a loss in words, so that the number isn't needed to understand it. */
 export function gradeName(loss: number): string {
@@ -45,12 +50,14 @@ export function formatPercent(probability: number): string {
 }
 
 export function formatResult({ winner, kind }: GameResult): { title: string; detail: string } {
+  const isMine = winner === MY_SIDE;
+  const nobodyOff = isMine ? 'The computer hadn’t taken any checkers off yet' : 'You hadn’t taken any checkers off yet';
   return {
-    title: winner === MY_SIDE ? 'You won' : 'The computer won',
+    title: isMine ? 'You won' : 'The computer won',
     detail: {
-      single: 'A single game, worth 1 point.',
-      gammon: 'A gammon, worth 2 points.',
-      backgammon: 'A backgammon, worth 3 points.',
+      single: isMine ? 'All your checkers are off the board.' : 'All its checkers are off the board.',
+      gammon: `${nobodyOff}, so this game counts double.`,
+      backgammon: `${nobodyOff} and still had one far behind, so this game counts triple.`,
     }[kind],
   };
 }

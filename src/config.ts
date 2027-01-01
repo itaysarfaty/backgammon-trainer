@@ -11,6 +11,10 @@ export const config = {
     reviewSize: 3,
     /** Changes in win and gammon chances below this are left out of explanations. */
     explainMinChange: 0.005,
+    /** The chance of being hit must differ by at least this much to be mentioned. */
+    explainMinRisk: 0.1,
+    /** The shortest row of pairs that is called a wall. */
+    explainMinWall: 3,
   },
   drill: {
     positionsPerDay: 10,
@@ -36,5 +40,7 @@ export const config = {
     afterMoveMs: 400,
     /** The rest after a checker has hit one of mine, which also slides to the bar. */
     afterHitMs: 1500,
+    /** My own checkers slide faster, because I know where they go. */
+    mySlideMs: 220,
   },
 } as const;
