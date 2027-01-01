@@ -22,15 +22,17 @@ export function ProgressScreen() {
   );
 }
 
-/** Three steps, each answering one question: how am I doing, what should I work on, and where does it go wrong? */
+/** A few small groups, each answering one question: how am I doing, what should I work on, and where am I weak or strong? */
 function Report({ progress, advice }: { progress: ProgressReport; advice: Advice }) {
   const { overall, themes } = progress;
   if (overall.averageLoss === null) {
     return <Headline title="Nothing to show yet" note="Play a few moves to see how many of them are good." />;
   }
-  // One or two moves say little, so such situations come last.
+  // One or two moves say little, so such situations are kept apart.
   const isTelling = ({ decisions }: MoveSummary) => decisions >= config.progress.minDecisionsToHighlight;
-  const inOrder = [...themes.filter(isTelling), ...themes.filter((each) => !isTelling(each))];
+  const telling = themes.filter(isTelling);
+  const isWeak = (theme: MoveSummary) => theme.good / theme.decisions < overall.good / overall.decisions;
+  const unclear = themes.filter((theme) => !isTelling(theme));
   return (
     <>
       <Headline
@@ -45,14 +47,32 @@ function Report({ progress, advice }: { progress: ProgressReport; advice: Advice
           <p className="soft">After a few mistakes of the same kind, you’ll see here what to do about them.</p>
         </section>
       )}
-      <section className="group" aria-labelledby="themes">
-        <h3 id="themes">Good moves by situation</h3>
-        {inOrder.map((progressOfTheme) => (
-          <ThemeRow key={progressOfTheme.theme} {...progressOfTheme} />
-        ))}
-      </section>
+      <ThemeGroup title="Weaker than your usual" themes={telling.filter(isWeak)} />
+      <ThemeGroup title="Your usual or better" themes={telling.filter((theme) => !isWeak(theme)).reverse()} />
+      {unclear.length > 0 && (
+        <details>
+          <summary>Too few moves to tell ({unclear.length})</summary>
+          <div className="themes">
+            {unclear.map((theme) => (
+              <ThemeRow key={theme.theme} {...theme} />
+            ))}
+          </div>
+        </details>
+      )}
       <Numbers overall={overall.averageLoss} themes={themes} />
     </>
+  );
+}
+
+function ThemeGroup({ title, themes }: { title: string; themes: readonly ThemeProgress[] }) {
+  if (themes.length === 0) return null;
+  return (
+    <section className="group themes" aria-label={title}>
+      <h3>{title}</h3>
+      {themes.map((theme) => (
+        <ThemeRow key={theme.theme} {...theme} />
+      ))}
+    </section>
   );
 }
 
@@ -64,9 +84,6 @@ function ThemeRow({ theme, ...summary }: ThemeProgress) {
     <details name="theme" className="theme">
       <summary>
         <span>{name}</span>
-        <span className="bar" aria-hidden="true">
-          <span style={{ width: share }} />
-        </span>
         <span>{share}</span>
       </summary>
       <p className="soft">

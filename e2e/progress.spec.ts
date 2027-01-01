@@ -47,11 +47,14 @@ test('shows the share of good moves first, and the details of a situation after 
   await expect(page.getByText('5 mistakes in 11 moves')).toBeVisible();
   const details = page.getByText('One side captures lone checkers near its home before they find a safe spot. 6 of 11 moves were good.');
   await expect(details).toBeHidden();
-  await page.getByRole('region', { name: 'Good moves by situation' }).getByText('Attacking').click();
+  await page.getByRole('region', { name: 'Weaker than your usual' }).getByText('Attacking').click();
   await expect(details).toBeVisible();
 
-  // A single move says little, so it comes last.
-  await expect(page.locator('.theme').last()).toContainText('Coming from behind');
+  // A single move says little, so it is kept apart.
+  const unclear = page.getByText('Coming from behind');
+  await expect(unclear.first()).toBeHidden();
+  await page.getByText(/^Too few moves to tell/).click();
+  await expect(unclear.first()).toBeVisible();
 
   // One situation at a time.
   await page.getByText('Racing home').first().click();
