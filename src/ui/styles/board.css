@@ -3,6 +3,8 @@
   --triangle-odd: light-dark(#e9e2d3, #2a2723);
   --triangle-even: light-dark(#d6ccb9, #3d3831);
   --ridge: light-dark(#b8a98d, #635b49);
+  --target: color-mix(in srgb, var(--ridge), var(--fg) 45%);
+  --far-target: color-mix(in srgb, var(--ridge), var(--fg) 6%);
   --checker-light: light-dark(#fffdf8, #e9e5de);
   --checker-dark: light-dark(#1b1915, #4d463d);
   --checker-edge: light-dark(#1b1915, #a39c91);
@@ -110,7 +112,7 @@
   pointer-events: none;
 }
 
-/* A dot marks a checker that can move, and a larger one the checker I chose. */
+/* A dot marks a checker that can move, if I asked for that. */
 .pick {
   fill: var(--checker-dark);
   pointer-events: none;
@@ -122,19 +124,28 @@
   font-size: 11px;
 }
 
-.is-destination .point-area {
-  fill: color-mix(in srgb, var(--fg) 12%, transparent);
+/* Where the chosen checker can go: dark with one die, and lighter with more, so that the next single move is easy to find. */
+.is-destination .triangle {
+  fill: var(--target);
 }
 
-.landing {
-  fill: var(--bg);
-  stroke: var(--fg);
-  stroke-width: 3;
+.takes-several .triangle {
+  fill: var(--far-target);
 }
 
-/* A place that takes more than one die stands back, so that the next single move is easy to find. */
-.takes-several .point-area {
-  fill: transparent;
+.is-destination .point-number {
+  fill: var(--fg);
+}
+
+/* It stays clear of the dark point behind it. */
+.would-capture .checker.black {
+  stroke: var(--bg);
+  stroke-width: 2.5;
+}
+
+.checker.is-chosen {
+  stroke: var(--checker-dark);
+  stroke-width: 4.5;
 }
 
 /* The computer's last move: where it came from and where it went. */
@@ -171,10 +182,6 @@
 
 .dice.mine circle {
   fill: var(--checker-dark);
-}
-
-.dice.is-small rect {
-  stroke-width: 1;
 }
 
 .die.is-used {
@@ -361,4 +368,12 @@
 
 .swatch.black {
   background: var(--checker-dark);
+}
+
+/* A checker of mine that the computer can capture after my move. */
+.exposed {
+  fill: color-mix(in srgb, var(--bad) 25%, var(--checker-light));
+  stroke: var(--bad);
+  stroke-width: 4.5;
+  pointer-events: none;
 }

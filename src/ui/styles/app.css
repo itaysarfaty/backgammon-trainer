@@ -434,37 +434,72 @@ summary::after {
   color: var(--muted);
 }
 
+.score {
+  padding: 0 var(--cell);
+}
+
+.score div {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.625rem;
+  max-width: 24rem;
+}
+
+.score i {
+  aspect-ratio: 1;
+  border: 2px dashed var(--faint);
+  border-radius: 50%;
+}
+
+.score i.good {
+  border: 0;
+  background: var(--good);
+}
+
+.score h2 {
+  margin: 1.25rem 0 0;
+  font-size: 1.625rem;
+  font-weight: 400;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
 .advice {
-  margin: 1rem 0 2.5rem;
-}
-
-.advice h3 {
-  display: flex;
-  justify-content: space-between;
-}
-
-.advice > :not(h3) {
-  display: block;
-  margin: 0 var(--cell);
+  margin: 2.5rem var(--cell) 2rem;
   text-wrap: pretty;
 }
 
+.advice h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
 .advice strong {
-  font-size: 1.5rem;
+  display: block;
+  font-size: 1.625rem;
   font-weight: 400;
   line-height: 1.25;
 }
 
+.advice p {
+  margin: 0.375rem 0 0;
+  font-size: 1.125rem;
+}
+
 .advice .soft {
-  padding-top: 0.25rem;
   font-size: 1rem;
 }
 
-/* What to do stands apart from what it is. */
-.advice * + h3 {
-  padding-top: 1.25rem;
+.advice .improving {
+  margin-top: 1rem;
+  color: var(--good);
+  font-size: 1rem;
 }
 
+/* What waits behind a tap is quiet, so that the picture above it comes first. */
+.more > summary,
 .theme summary {
   gap: 0.75rem;
   font: inherit;
@@ -487,17 +522,12 @@ summary::after {
 }
 
 /* Rows of one group lie close, and groups far apart. */
-.themes .theme summary {
-  min-height: 44px;
-}
-
-/* Situations kept behind a tap line up with the others. */
-details > .themes {
-  margin: 0 calc(-1 * var(--cell));
-}
-
 .group.themes {
-  margin: 0 0 2rem;
+  margin: 0.5rem calc(-1 * var(--cell)) 1.5rem;
+}
+
+.more > summary {
+  color: var(--muted);
 }
 
 .version {
@@ -822,55 +852,81 @@ nav button[aria-current]::before {
 }
 
 .cost h3 {
-  margin: 0 0 0.25rem;
-  font-size: 1.375rem;
+  margin: 0.5rem 0 1rem;
+  font-size: 1.625rem;
   font-weight: 400;
-  line-height: 1.25;
+  line-height: 1.2;
+  text-wrap: balance;
 }
 
-/* A statement with its picture close below, and a lot of space before the next one. */
-.fact {
-  margin-bottom: 2.5rem;
+.games {
+  margin-bottom: 1.5rem;
 }
 
-.fact p {
-  margin: 0.125rem 0 0;
-  font-size: 0.875rem;
+.squares {
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  gap: 4px;
+}
+
+.games i {
+  border-radius: 2px;
+  background: var(--tint);
+}
+
+.squares i {
+  aspect-ratio: 1;
+}
+
+.games .good {
+  background: color-mix(in srgb, var(--good) 55%, var(--bg));
+}
+
+.games .plain {
+  background: var(--faint);
+}
+
+.games .lost {
+  background: var(--bad);
+}
+
+/* What the colors mean. */
+.games p {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0.75rem 0 0;
   color: var(--muted);
 }
 
-.fact dl {
-  display: grid;
-  grid-template-columns: max-content 1fr 2.25rem;
-  align-items: center;
-  gap: 0 0.75rem;
-  margin: 0;
-}
-
-.fact dl div {
-  display: contents;
-}
-
-.fact dd {
-  margin: 0;
-}
-
-.fact .share {
+.games p i {
+  display: inline-block;
+  width: 0.75rem;
   height: 0.75rem;
-  background: linear-gradient(currentColor, currentColor) no-repeat var(--tint);
+  margin-right: 0.375rem;
 }
 
-.fact .figure {
-  font-size: 1.25rem;
-  text-align: right;
+/* Looks like a closed part of the screen, and opens over the board. */
+.reveal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
 }
 
-.fact .played {
-  color: var(--bad);
+.reveal::after {
+  content: '+' / '';
 }
 
-.fact .best {
-  color: var(--good);
+.reveal[aria-expanded='true']::after {
+  content: '−' / '';
+}
+
+.reveal.is-hidden {
+  visibility: hidden;
 }
 
 /* All the numbers, in a few small groups. */
@@ -917,6 +973,6 @@ nav button[aria-current]::before {
   color: var(--good);
 }
 
-.switch button.cost-tab[aria-pressed='true'] {
+.switch button.why[aria-pressed='true'] {
   color: var(--fg);
 }

@@ -5,7 +5,7 @@ import { BAR, type Board, OFF, opposite } from '../../domain/board';
 import type { Side } from '../../domain/side';
 import { nameDice } from '../format';
 import { SlidingCheckers } from './SlidingCheckers';
-import { DiceOfMove, DiceOnBoard, type Roll } from './Dice';
+import { DiceOnBoard, type Roll } from './Dice';
 import {
   barSpot,
   type BoardLayout,
@@ -46,7 +46,8 @@ export interface BoardViewProps {
 }
 
 const OFFERED_DOT = 3.5;
-const SELECTED_DOT = 8;
+/** Leaves room for its thick edge, which would be cut off beside the board. */
+const CHOSEN_RADIUS = CHECKER_RADIUS - 2.25;
 
 const POINTS = Array.from({ length: 24 }, (_, index) => index + 1);
 
@@ -141,15 +142,13 @@ function PointView({ board, point, choices, trail, arriving, isHeld }: PointView
   const mineShown =
     mine - isArriving(MY_SIDE) - (isBar ? (arriving?.mineHit ?? 0) : 0) - Number(isSelected && isHeld);
   const theirsShown = theirs - isArriving(ENGINE_SIDE);
-  const isOffered = isSelected || (isSource && choices?.selected === null && choices.markSources);
+  const isOffered = isSource && choices?.selected === null && choices.markSources;
   const wasHit = isBar && trail.hits > 0;
   const landed = trail.landed.filter((each) => each === point).length;
   const hasLeft = !isBar && trail.left.includes(point) && theirs < layout.maxStack;
-  // Above a checker that the move would hit, so that the hit can be seen coming.
-  const landing = checkerCircle(layout, spot, mine + theirs);
   return (
     <g
-      className={['point', isOffered && 'is-offered', isSelected && 'is-selected', isDestination && 'is-destination', diceToHere && diceToHere.length > 1 && 'takes-several', wasHit && 'was-hit']
+      className={['point', isOffered && 'is-offered', isDestination && 'is-destination', diceToHere && diceToHere.length > 1 && 'takes-several', isDestination && theirs > 0 && 'would-capture', wasHit && 'was-hit']
         .filter(Boolean)
         .join(' ')}
       role={isButton ? 'button' : 'img'}
@@ -180,17 +179,12 @@ function PointView({ board, point, choices, trail, arriving, isHeld }: PointView
         side={MY_SIDE}
         count={mineShown}
         spot={spot}
-        ringed={wasHit && !isOffered ? trail.hits : 0}
-        dot={!isOffered || isHeld ? 0 : isSelected ? SELECTED_DOT : OFFERED_DOT}
+        ringed={wasHit && !isOffered && !isSelected ? trail.hits : 0}
+        dot={isOffered ? OFFERED_DOT : 0}
+        isChosen={isSelected && !isHeld}
       />
       <CheckerStack side={ENGINE_SIDE} count={theirsShown} spot={spot} ringed={landed} />
       {hasLeft && <circle className="left-behind" {...checkerCircle(layout, spot, theirs)} />}
-      {diceToHere && (
-        <>
-          {diceToHere.length === 1 && <circle className="landing" {...landing} />}
-          <DiceOfMove dice={diceToHere} x={landing.cx} y={landing.cy} />
-        </>
-      )}
     </g>
   );
 }
@@ -203,9 +197,11 @@ interface CheckerStackProps {
   readonly ringed: number;
   /** The size of a dot on the top checker, if any. */
   readonly dot?: number;
+  /** Whether the top checker is the one I chose. */
+  readonly isChosen?: boolean;
 }
 
-function CheckerStack({ side, count, spot, ringed, dot = 0 }: CheckerStackProps) {
+function CheckerStack({ side, count, spot, ringed, dot = 0, isChosen = false }: CheckerStackProps) {
   const layout = useBoardLayout();
   const maxShown = layout.maxShown(spot);
   const shown = Math.min(count, maxShown);
@@ -218,6 +214,7 @@ function CheckerStack({ side, count, spot, ringed, dot = 0 }: CheckerStackProps)
           {...checkerCircle(layout, spot, index)}
         />
       ))}
+      {isChosen && shown > 0 && <circle className={`checker ${side} is-chosen`} {...checkerCircle(layout, spot, shown - 1)} r={CHOSEN_RADIUS} />}
       {dot > 0 && shown > 0 && <circle className="pick" {...checkerCircle(layout, spot, shown - 1)} r={dot} />}
       {count > maxShown && (
         <text className={`checker-count ${side}`} x={spot.x} y={layout.checkerY(spot, maxShown - 1) + 5}>

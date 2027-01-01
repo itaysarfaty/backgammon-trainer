@@ -65,7 +65,7 @@ test('works offline from a cold start: resume, play, drill and progress', async 
   if (await continueGame.isVisible()) {
     await expect(page.getByRole('button', { name: /^Best move/ })).toBeVisible();
     await page.getByRole('button', { name: 'Why' }).click();
-    await expect(page.getByText('What your move cost you.')).toBeVisible();
+    await expect(page.getByText(/^(Th(is|ese) .*can be captured|Safer, but|What your move cost you)/)).toBeVisible();
     await continueGame.click();
   }
   await expect(nextTurn).toBeVisible();
@@ -85,6 +85,6 @@ test('works offline from a cold start: resume, play, drill and progress', async 
   }
 
   await page.getByRole('button', { name: 'Progress' }).click();
-  await expect(page.getByText(/\d+% good moves/)).toBeVisible();
+  await expect(page.getByText(/your moves are good/)).toBeVisible();
   expect(errors).toEqual([]);
 });

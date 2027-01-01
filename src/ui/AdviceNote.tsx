@@ -2,34 +2,33 @@ import type { Advice } from '../application/advice';
 import { config } from '../config';
 import { count, HABIT_TEXT, situationText } from './format';
 
-/** Names what to work on and explains it in place, one short line each: why it came up, what it is, and what to do. */
+/** Names the one thing to practice and says what to do about it, one short line each. */
 export function AdviceNote({ advice: { next, improving } }: { advice: Advice }) {
   const topic = next && ('habit' in next ? HABIT_TEXT[next.habit] : situationText(next.situation));
   return (
-    <>
-      {topic && (
-        <section className="group advice" aria-label="Work on next">
-          <h3>
-            Work on next <span>{explainChoice(next)}</span>
-          </h3>
+    <section className="advice" aria-label="Practice this next">
+      <h3>Practice this next</h3>
+      {topic ? (
+        <>
           <strong>{topic.name}</strong>
-          <p className="soft">{topic.meaning}</p>
-          <h3>Try this</h3>
           <p>{topic.tip}</p>
-        </section>
+          <p className="soft">
+            {topic.meaning} {explainChoice(next)}
+          </p>
+        </>
+      ) : (
+        <>
+          <strong>Nothing stands out yet</strong>
+          <p className="soft">After a few mistakes of the same kind, you’ll see here what to do about them.</p>
+        </>
       )}
-      {improving && (
-        <section className="group advice" aria-label="Getting better at">
-          <h3>Getting better at</h3>
-          <strong>{HABIT_TEXT[improving].name}</strong>
-        </section>
-      )}
-    </>
+      {improving && <p className="improving">Getting better at: {HABIT_TEXT[improving].name}</p>}
+    </section>
   );
 }
 
 function explainChoice(next: NonNullable<Advice['next']>): string {
-  if ('habit' in next) return `${config.habits.minMisses}+ recent mistakes`;
+  if ('habit' in next) return `You made at least ${config.habits.minMisses} such mistakes lately.`;
   const { decisions, good } = next.situation;
-  return `${count(decisions - good, 'mistake')} in ${count(decisions, 'move')}`;
+  return `You made ${count(decisions - good, 'mistake')} here in ${count(decisions, 'move')}.`;
 }

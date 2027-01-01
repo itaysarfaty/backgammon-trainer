@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { type Cost, type Explanation, outOf100 } from '../../application/explanation';
 import type { GradedPlay } from '../../application/records';
-import { config } from '../../config';
-import { formatEquity, formatPercent, formatPoints, THEME_TEXT } from '../format';
+import { count, formatEquity, formatPercent, formatPoints, THEME_TEXT } from '../format';
+import { GamesPicture } from '../GamesPicture';
 
 interface MoveCostProps {
   readonly graded: GradedPlay;
@@ -10,32 +10,32 @@ interface MoveCostProps {
   readonly footnote: ReactNode;
 }
 
-/** What my move cost me, in words with a picture as proof. All the numbers are there after a tap. */
+/** What my move cost me, as one sentence and one picture. All the numbers are there after a tap. */
 export function MoveCost({ graded, explanation: { cost, risk }, footnote }: MoveCostProps) {
-  const isBest = graded.loss === 0;
-  const text = COST_TEXT[cost.kind];
-  const isWorse = outOf100(cost.played) !== outOf100(cost.best);
-  const saferBy = risk.best - risk.played;
+  const [played, best] = [outOf100(cost.played), outOf100(cost.best)];
+  const { isGood, name, tell } = COST_TEXT[cost.kind];
+  const difference = Math.abs(best - played);
   return (
     <div className="cost">
-      {isBest ? (
+      {graded.loss === 0 ? (
         <>
-          <Fact title="How often you win" meaning={COST_TEXT.win.meaning} played={graded.played.evaluation.win} />
-          <Fact title="How often you can be captured" meaning={RISK_MEANING} played={risk.played} />
+          <h3>You win about {count(outOf100(graded.played.evaluation.win), 'game')} in 100</h3>
+          <GamesPicture count={outOf100(graded.played.evaluation.win)} name={COST_TEXT.win.name} isGood />
         </>
       ) : (
         <>
-          <Fact title={isWorse ? text.title : 'You win about as often'} meaning={text.meaning} {...cost} />
-          {Math.abs(saferBy) >= config.feedback.explainMinRisk && (
-            <Fact
-              title={saferBy < 0 ? 'You’re easier to capture' : 'You’re safer, but it isn’t worth it'}
-              meaning={RISK_MEANING}
-              {...risk}
-            />
-          )}
+          <h3>{difference > 0 ? tell(difference) : 'You win about as often'}</h3>
+          <GamesPicture
+            count={Math.min(played, best)}
+            name={name}
+            lost={difference}
+            lostName={isGood ? 'lost by this move' : 'added by this move'}
+            isGood={isGood}
+          />
         </>
       )}
       <details
+        className="more"
         onToggle={({ currentTarget }) => {
           if (currentTarget.open) currentTarget.scrollIntoView();
         }}
@@ -53,52 +53,21 @@ export function MoveCost({ graded, explanation: { cost, risk }, footnote }: Move
   );
 }
 
-const COST_TEXT: Record<Cost['kind'], { readonly title: string; readonly meaning: string }> = {
-  win: { title: 'You win less often', meaning: 'Games you’d win from here, out of 100' },
-  'win double': {
-    title: 'You win double less often',
-    meaning: 'Games out of 100 you’d win before the computer takes any checker off. Those count double.',
-  },
-  'lose double': {
-    title: 'You lose double more often',
-    meaning: 'Games out of 100 you’d lose before you take any checker off. Those count double.',
-  },
-  'win triple': { title: 'You win triple less often', meaning: 'Games out of 100 you’d win by so much that they count triple' },
-  'lose triple': { title: 'You lose triple more often', meaning: 'Games out of 100 you’d lose by so much that they count triple' },
+interface CostText {
+  /** Whether the outcome is one that I want. */
+  readonly isGood: boolean;
+  readonly name: string;
+  /** Says how many games out of 100 the move cost. */
+  readonly tell: (games: number) => string;
+}
+
+const COST_TEXT: Record<Cost['kind'], CostText> = {
+  win: { isGood: true, name: 'you win', tell: (games) => `You lose ${games} more ${games === 1 ? 'game' : 'games'} in every 100` },
+  'win double': { isGood: true, name: 'you win double', tell: (games) => `You win double in ${games} fewer of 100 games` },
+  'lose double': { isGood: false, name: 'you lose double', tell: (games) => `You lose double in ${games} more of 100 games` },
+  'win triple': { isGood: true, name: 'you win triple', tell: (games) => `You win triple in ${games} fewer of 100 games` },
+  'lose triple': { isGood: false, name: 'you lose triple', tell: (games) => `You lose triple in ${games} more of 100 games` },
 };
-
-const RISK_MEANING = 'Computer rolls that capture you, out of 100';
-
-interface FactProps {
-  readonly title: string;
-  readonly meaning: string;
-  readonly played: number;
-  /** Left out when my move was the best. */
-  readonly best?: number;
-}
-
-function Fact({ title, meaning, played, best }: FactProps) {
-  return (
-    <section className="fact">
-      <h3>{title}</h3>
-      <dl>
-        <Bar name="Your move" look={best === undefined ? 'best' : 'played'} share={played} />
-        {best !== undefined && <Bar name="Best move" look="best" share={best} />}
-      </dl>
-      <p>{meaning}</p>
-    </section>
-  );
-}
-
-function Bar({ name, look, share }: { name: string; look: 'played' | 'best'; share: number }) {
-  return (
-    <div>
-      <dt>{name}</dt>
-      <dd className={`share ${look}`} style={{ backgroundSize: `${share * 100}% 100%` }} aria-hidden="true" />
-      <dd className={`figure ${look}`}>{outOf100(share)}</dd>
-    </div>
-  );
-}
 
 function AllNumbers({ graded, risk }: { graded: GradedPlay; risk: Explanation['risk'] }) {
   const { played, best, loss, theme } = graded;
@@ -132,7 +101,7 @@ function AllNumbers({ graded, risk }: { graded: GradedPlay; risk: Explanation['r
             {row('You can be captured', formatPercent(risk.played), formatPercent(risk.best))}
           </tbody>
         </table>
-        <p className="soft">A game counts double when the loser hasn’t taken any checkers off yet.</p>
+        <p className="soft">A game counts double when the loser hasn’t taken any checkers off yet. “You can be captured” is how many of the computer’s rolls do it.</p>
       </section>
       <section>
         <h4>Points</h4>

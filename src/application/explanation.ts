@@ -1,6 +1,6 @@
 import { config } from '../config';
 import { BAR, type Board, HOME_TOP, OFF, opposite, type Step } from '../domain/board';
-import { hitChance } from '../domain/hit-chance';
+import { hitThreat, type HitThreat } from '../domain/hit-chance';
 import type { Lesson } from '../domain/lesson';
 import { checkerMoves, Play } from '../domain/play';
 import { Position } from '../domain/position';
@@ -17,8 +17,17 @@ interface Contrast {
 export interface Explanation extends Contrast {
   /** How likely the computer is to be able to hit with its next roll, after each move. */
   readonly risk: Shares;
+  /** My checkers that my move left open, or null if it wasn't clearly riskier than the best move. */
+  readonly exposed: Exposed | null;
   /** What my move cost the most of. */
   readonly cost: Cost;
+}
+
+export interface Exposed {
+  /** Where they stand after my move. */
+  readonly points: readonly number[];
+  /** Whether none of them could be hit after the best move. Otherwise they are only hit more often. */
+  readonly isAvoidable: boolean;
 }
 
 interface Shares {
@@ -37,16 +46,25 @@ export interface Cost extends Shares {
 export function explain(graded: GradedPlay): Explanation {
   const comparison = compareBoards(graded);
   const risk = { played: comparison.mine.risk, best: comparison.best.risk };
+  const exposed = findExposed(comparison);
   const cost = costOf(graded);
   const lesson = learnedLesson(graded);
   if (graded.loss === 0) {
     const praise = lesson ? LESSON_TEXT[lesson].best : 'You found the best move.';
-    return { played: praise, best: praise, risk, cost };
+    return { played: praise, best: praise, risk, exposed: null, cost };
   }
   const { played, best } = lesson
     ? LESSON_TEXT[lesson]
     : (findReason(comparison) ?? (isRiskier(comparison) ? contrastRisks(cost) : compareOutlooks(graded)));
-  return { played, best, risk, cost };
+  return { played, best, risk, exposed, cost };
+}
+
+function findExposed({ mine, best }: BoardComparison): Exposed | null {
+  if (mine.risk - best.risk < config.feedback.explainMinRisk) return null;
+  const avoidable = mine.threatened.filter((point) => !best.threatened.includes(point));
+  return avoidable.length > 0
+    ? { points: avoidable, isAvoidable: true }
+    : { points: mine.threatened, isAvoidable: false };
 }
 
 /** The outcome that lost me the most points. Wins count twice, because each one is also a game not lost. */
@@ -250,6 +268,8 @@ interface Outcome {
   readonly hits: number;
   /** How likely the computer is to be able to hit with its next roll. */
   readonly risk: number;
+  /** Where my checkers stand that it can hit. */
+  readonly threatened: HitThreat['points'];
   readonly off: number;
   /** The most pairs in a row with a computer checker still behind them. */
   readonly wall: number;
@@ -274,11 +294,13 @@ function compareBoards({ position: data, played, best }: GradedPlay): BoardCompa
 function outcomeOf(before: Board, after: Board, side: Side): Outcome {
   const opponent = opponentOf(side);
   const points = after.occupiedPoints(side);
+  const threat = hitThreat(after, opponent);
   const checkersWhere = (isIncluded: (point: number) => boolean) =>
     points.filter(isIncluded).reduce((total, point) => total + after.count(side, point), 0);
   return {
     hits: after.count(opponent, BAR) - before.count(opponent, BAR),
-    risk: hitChance(after, opponent),
+    risk: threat.chance,
+    threatened: threat.points,
     off: after.count(side, OFF),
     wall: longestWall(after, side),
     homePairs: points.filter((point) => point <= HOME_TOP && after.holds(side, point)).length,
