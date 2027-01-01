@@ -22,69 +22,86 @@ export function ProgressScreen() {
   );
 }
 
-/** A few small groups, each answering one question: how am I doing, what should I work on, and where am I weak or strong? */
+/** One picture and one thing to practice. Everything else waits behind a tap. */
 function Report({ progress, advice }: { progress: ProgressReport; advice: Advice }) {
   const { overall, themes } = progress;
   if (overall.averageLoss === null) {
     return <Headline title="Nothing to show yet" note="Play a few moves to see how many of them are good." />;
   }
-  // One or two moves say little, so such situations are kept apart.
-  const isTelling = ({ decisions }: MoveSummary) => decisions >= config.progress.minDecisionsToHighlight;
-  const telling = themes.filter(isTelling);
-  const isWeak = (theme: MoveSummary) => theme.good / theme.decisions < overall.good / overall.decisions;
-  const unclear = themes.filter((theme) => !isTelling(theme));
   return (
     <>
-      <Headline
-        title={`${shareOfGood(overall)} good moves`}
-        note={`${overall.good} of ${count(overall.decisions, 'move')} were the best or close to it.`}
-      />
+      <Score {...overall} />
       <AdviceNote advice={advice} />
-      {!advice.next && (
-        <section className="group advice" aria-label="Work on next">
-          <h3>Work on next</h3>
-          <strong>Nothing stands out yet</strong>
-          <p className="soft">After a few mistakes of the same kind, you’ll see here what to do about them.</p>
-        </section>
-      )}
-      <ThemeGroup title="Weaker than your usual" themes={telling.filter(isWeak)} />
-      <ThemeGroup title="Your usual or better" themes={telling.filter((theme) => !isWeak(theme)).reverse()} />
-      {unclear.length > 0 && (
-        <details>
-          <summary>Too few moves to tell ({unclear.length})</summary>
-          <div className="themes">
-            {unclear.map((theme) => (
-              <ThemeRow key={theme.theme} {...theme} />
-            ))}
-          </div>
-        </details>
-      )}
-      <Numbers overall={overall.averageLoss} themes={themes} />
+      <details className="more">
+        <summary>Where you’re strong and weak</summary>
+        <Situations overall={overall} themes={themes} />
+      </details>
+      <Numbers overall={overall} averageLoss={overall.averageLoss} themes={themes} />
     </>
   );
 }
 
-function ThemeGroup({ title, themes }: { title: string; themes: readonly ThemeProgress[] }) {
+/** The share of good moves, as ten circles. */
+function Score({ good, decisions }: MoveSummary) {
+  const inTen = Math.round((good / decisions) * 10);
+  const title = () => {
+    if (good === decisions) return 'All your moves are good so far';
+    if (inTen === 10) return 'Nearly all your moves are good';
+    return inTen === 0 ? 'Few of your moves are good yet' : `About ${inTen} in 10 of your moves are good`;
+  };
+  return (
+    <div className="score">
+      <div aria-hidden="true">
+        {Array.from({ length: 10 }, (_, index) => (
+          <i key={index} className={index < inTen ? 'good' : undefined} />
+        ))}
+      </div>
+      <h2>{title()}</h2>
+    </div>
+  );
+}
+
+function Situations({ overall, themes }: { overall: MoveSummary; themes: readonly ThemeProgress[] }) {
+  // One or two moves say little, so such situations are kept apart.
+  const isTelling = ({ decisions }: MoveSummary) => decisions >= config.progress.minDecisionsToHighlight;
+  const telling = themes.filter(isTelling);
+  const isWeak = (theme: MoveSummary) => theme.good / theme.decisions < overall.good / overall.decisions;
+  return (
+    <>
+      <ThemeGroup title="Weaker than your usual" themes={telling.filter(isWeak)} />
+      <ThemeGroup title="Your usual or better" themes={telling.filter((theme) => !isWeak(theme)).reverse()} />
+      <ThemeGroup title="Too few moves to tell" themes={themes.filter((theme) => !isTelling(theme))} isTelling={false} />
+    </>
+  );
+}
+
+interface ThemeGroupProps {
+  readonly title: string;
+  readonly themes: readonly ThemeProgress[];
+  /** Whether there are enough moves for a share to mean something. */
+  readonly isTelling?: boolean;
+}
+
+function ThemeGroup({ title, themes, isTelling = true }: ThemeGroupProps) {
   if (themes.length === 0) return null;
   return (
     <section className="group themes" aria-label={title}>
       <h3>{title}</h3>
       {themes.map((theme) => (
-        <ThemeRow key={theme.theme} {...theme} />
+        <ThemeRow key={theme.theme} {...theme} isTelling={isTelling} />
       ))}
     </section>
   );
 }
 
 /** One kind of position. What it means, and how many moves were counted, show after a tap. */
-function ThemeRow({ theme, ...summary }: ThemeProgress) {
+function ThemeRow({ theme, isTelling, ...summary }: ThemeProgress & { isTelling: boolean }) {
   const { name, meaning } = THEME_TEXT[theme];
-  const share = shareOfGood(summary);
   return (
     <details name="theme" className="theme">
       <summary>
         <span>{name}</span>
-        <span>{share}</span>
+        {isTelling && <span>{shareOfGood(summary)}</span>}
       </summary>
       <p className="soft">
         {meaning} {summary.good} of {count(summary.decisions, 'move')} {summary.good === 1 || summary.decisions === 1 ? 'was' : 'were'} good.
@@ -93,14 +110,23 @@ function ThemeRow({ theme, ...summary }: ThemeProgress) {
   );
 }
 
-function Numbers({ overall, themes }: { overall: number; themes: readonly ThemeProgress[] }) {
+interface NumbersProps {
+  readonly overall: MoveSummary;
+  readonly averageLoss: number;
+  readonly themes: readonly ThemeProgress[];
+}
+
+function Numbers({ overall, averageLoss: overallLoss, themes }: NumbersProps) {
   const rows = [
-    { name: 'All moves', averageLoss: overall },
+    { name: 'All moves', averageLoss: overallLoss },
     ...themes.map(({ theme, averageLoss }) => ({ name: THEME_TEXT[theme].name, averageLoss })),
   ];
   return (
-    <details>
-      <summary>See the numbers</summary>
+    <details className="more">
+      <summary>All the numbers</summary>
+      <p>
+        {shareOfGood(overall)} good moves: {overall.good} of {count(overall.decisions, 'move')} were the best or close to it.
+      </p>
       <table>
         <thead>
           <tr>

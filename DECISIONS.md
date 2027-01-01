@@ -20,7 +20,7 @@ Smaller choices made while building version 1, with the reasons.
 - Nothing is boxed in, unlike on the portfolio. I found that its frame and lines made the app feel closed in and took space.
 - The one exception is the navigation, which has a shaded band and icons. As bare words it didn't read as a menu.
 - Text is larger than on the portfolio (16px and 13px instead of 14px and 12px), because it is read at a glance during a game.
-- The chosen checker has a dot, and its place to go a ring. Gold is left for the computer's moves, so the two can't be mixed up.
+- The chosen checker has a thick edge. Gold is left for the computer's moves, so the two can't be mixed up.
 - The board is as wide as the screen and as tall as the space between the words and the buttons. Its columns get longer and show up to seven checkers of a stack before a number. On a small screen it shrinks instead.
 - My line and the buttons share one place below the board. My steps to go are hidden while there is a button, which leaves more room for the board.
 - While the engine loads, the computer's line says so.
@@ -31,7 +31,7 @@ Smaller choices made while building version 1, with the reasons.
 - The computer's turn is shown in steps: its roll, then each checker sliding to its place. A hit is named and rests longer. The times are in `config.ts`.
 - A solid ridge joins the two halves, as on a real board. Captured checkers wait in the middle of it, mine above the computer's, under the word "captured", which is written along the ridge so that it covers no points. I chose this over a band across the middle and a thin line.
 - My dice lie in the right half, where I would roll them, and the computer's in the left.
-- Each place where a checker can go shows the dice that the move takes. A single die has a ring and a shaded column. Several dice have neither. When all places looked alike, a move with both dice couldn't be told from one with a single die.
+- Where a checker can go, the whole point darkens: dark when it takes one die, and a lighter brown when it takes more. Small dice, rings and shaded columns said the same in three ways, and were hard to read.
 - A double shows two dice. Each stands for two moves and fades in two steps.
 - The board in my turn shows only how things are now. "Show its move" plays the computer's last turn again, and then leaves it marked in gold until I go back. Marks that stayed on the board by themselves were confusing. The link goes away once I move a checker.
 - The switch between my move and the best one is below the board, where a thumb reaches it. The sentence above the board has the color of the arrows, so it's still clear which move it is about.
@@ -43,7 +43,7 @@ Smaller choices made while building version 1, with the reasons.
 - On screen a checker is captured, never "hit". That is a backgammon term, and its label beside a checker in the middle said nothing to me. The code and these notes say hit.
 - Below the board, three things look different because they do different things: words with an underline change what I see, plain arrows move between mistakes, and the shaded band is the menu. The arrows never change place.
 - The switch below the board has three views: my move, the best move and why it's better, which takes the place of the board at the same size. So below the board there is only one switch and one button. When the numbers opened below it, they pushed everything down, away from the board.
-- "Why" says in words what my move cost, such as "You win less often", with two bars as proof. It names the outcome that cost the most points, and the risk of capture if that clearly differs. Percentages in a table left it to me to work out what they meant and which was better. Everything counts out of 100.
+- "Why" gives one sentence and one picture. If my move left checkers open that the best move didn't, or left them open to more rolls, the board marks them, because that shows the reason itself. Otherwise a hundred small squares show the games that the move cost. Two pairs of bars had to be compared, and longer was good in one and bad in the other.
 - Nothing outside the numbers uses backgammon terms or points, and move notation such as "13/7" is shown nowhere, because it was too technical. Moves are shown with arrows, a gammon is a "double win", and progress is the share of good moves.
 - My own checkers slide too, but faster than the computer's.
 - The Home Screen app on an iPhone starts 36px below the status bar, because the blur there reaches past the bar. The distance was measured on a real screenshot.
@@ -79,8 +79,8 @@ Smaller choices made while building version 1, with the reasons.
 - A "clear best play" beats the second best by at least 0.05.
 
 ## Progress
-- The page answers one question at a time: how many of my moves are good, what to work on next, and how I do in each situation. What a situation means and how many moves were counted show after a tap, because all of it at once was too much to take in.
-- Progress and "Why" show a few small groups with clear space between them, because that many can be taken in at once. Situations are grouped by whether I do worse or better there than over all my moves. Those with fewer than 5 moves are one closed row, because "0%" of two moves looked like my worst side.
+- The page shows ten circles for the share of good moves, and one thing to practice with what to do about it. Strong and weak situations and the numbers wait behind a tap, because all of it at once was too much to take in. Here, being easy to understand comes before the style of the rest.
+- Situations are grouped by whether I do worse or better there than over all my moves. Those with fewer than 5 moves are kept apart and have no percentage, because "0%" of two moves looked like my worst side.
 - Settings, backups and the version have a page of their own, so Progress is only about how I play.
 - Averages count decisions from games only. Drill positions are picked for being hard, so they would distort the trend.
 - Once a habit can be named, it takes the place of the costliest theme, so that the app gives one piece of advice.

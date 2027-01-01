@@ -61,28 +61,6 @@ function DieFace({ die, size }: { die: number; size: number }) {
   );
 }
 
-/** The dice that a move takes, as large as a checker together: one, two side by side, or up to four in two rows. */
-export function DiceOfMove({ dice, x, y }: { dice: readonly number[]; x: number; y: number }) {
-  const size = dice.length === 1 ? 15 : 12.5;
-  const step = size + 1;
-  const rows = Math.ceil(dice.length / 2);
-  return (
-    <g className="dice mine is-small">
-      {dice.map((die, index) => {
-        const row = Math.floor(index / 2);
-        const inRow = Math.min(2, dice.length - row * 2);
-        const left = x - (inRow * step - 1) / 2 + (index % 2) * step;
-        const top = y - (rows * step - 1) / 2 + row * step;
-        return (
-          <g key={index} transform={`translate(${left} ${top})`}>
-            <DieFace die={die} size={size} />
-          </g>
-        );
-      })}
-    </g>
-  );
-}
-
 /** With a double, each die stands for two moves, so it can also be half used. */
 function useOfDie(dice: Dice, remaining: readonly number[], index: 0 | 1): 'is-unused' | 'is-half-used' | 'is-used' {
   if (!dice.isDouble) return remaining.includes(index === 0 ? dice.high : dice.low) ? 'is-unused' : 'is-used';

@@ -35,31 +35,34 @@ async function saveMoves(page: Page): Promise<void> {
   });
 }
 
-test('shows the share of good moves first, and the details of a situation after a tap', async ({ page }) => {
+test('shows one picture and one thing to practice first, and the rest after a tap', async ({ page }) => {
   await page.goto('http://localhost:4179/');
   await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
   await saveMoves(page);
   await page.getByRole('button', { name: 'Progress' }).click();
 
-  await expect(page.getByText('74% good moves')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Work on next' })).toContainText('Being attacked');
-  await expect(page.getByRole('region', { name: 'Work on next' })).toContainText('Make a pair in its home');
-  await expect(page.getByText('5 mistakes in 11 moves')).toBeVisible();
+  await expect(page.getByText('About 7 in 10 of your moves are good')).toBeVisible();
+  const advice = page.getByRole('region', { name: 'Practice this next' });
+  await expect(advice).toContainText('Being attacked');
+  await expect(advice).toContainText('Make a pair in its home');
+  await expect(advice).toContainText('5 mistakes here in 11 moves');
+
+  const weaker = page.getByRole('region', { name: 'Weaker than your usual' });
+  await expect(weaker).toBeHidden();
+  await page.getByText('Where you’re strong and weak').click();
   const details = page.getByText('One side captures lone checkers near its home before they find a safe spot. 6 of 11 moves were good.');
   await expect(details).toBeHidden();
-  await page.getByRole('region', { name: 'Weaker than your usual' }).getByText('Attacking').click();
+  await weaker.getByText('Attacking').click();
   await expect(details).toBeVisible();
 
-  // A single move says little, so it is kept apart.
-  const unclear = page.getByText('Coming from behind');
-  await expect(unclear.first()).toBeHidden();
-  await page.getByText(/^Too few moves to tell/).click();
-  await expect(unclear.first()).toBeVisible();
+  // A single move says little, so it is kept apart and has no share.
+  await expect(page.getByRole('region', { name: 'Too few moves to tell' }).locator('summary')).toHaveText('Coming from behind');
 
   // One situation at a time.
   await page.getByText('Racing home').first().click();
   await expect(details).toBeHidden();
 
-  await page.getByText('See the numbers').click();
+  await page.getByText('All the numbers').click();
+  await expect(page.getByText('74% good moves: 62 of 84 moves')).toBeVisible();
   await expect(page.getByRole('row', { name: 'All moves 0.05' })).toBeVisible();
 });

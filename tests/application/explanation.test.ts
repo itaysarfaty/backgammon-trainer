@@ -68,6 +68,12 @@ describe('what the two moves do on the board', () => {
     expect(explainPlays(start, '8/7 8/5', '8/5 6/5').best).toBe('You can’t be captured.');
   });
 
+  it('points at the checkers that my move left open', () => {
+    const start = whiteToPlay(opening, opening, [3, 1]);
+    expect(explainPlays(start, '8/7 8/5', '8/5 6/5').exposed).toEqual({ points: [8, 7, 5], isAvoidable: true });
+    expect(explainPlays(start, '8/5 6/5', '8/7 8/5').exposed).toBeNull();
+  });
+
   it('admits when the best move takes more risk', () => {
     const position = whiteToPlay(opening, opening, [3, 1]);
     expect(explainPlays(position, '8/5 6/5', '8/7 8/5').best).toBe('Easier to capture, but worth the risk.');
