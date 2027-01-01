@@ -32,12 +32,8 @@
   touch-action: none;
 }
 
-/* With the numbers open the screen scrolls anyway, so the board keeps its full width. */
-.comparison:has(details[open]) .board-space {
-  min-height: min(94vw, 30rem);
-}
-
-.comparison > [class^='shows-'] {
+.stage {
+  position: relative;
   flex: 1 0 auto;
   display: flex;
   flex-direction: column;
