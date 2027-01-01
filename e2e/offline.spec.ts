@@ -65,7 +65,7 @@ test('works offline from a cold start: resume, play, drill and progress', async 
   if (await continueGame.isVisible()) {
     await expect(page.getByRole('button', { name: /^Best move/ })).toBeVisible();
     await page.getByRole('button', { name: 'Why' }).click();
-    await expect(page.getByText(/^(Th(is|ese) .*can be captured|Safer, but|What your move cost you)/)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Why' })).toHaveAttribute('aria-pressed', 'true');
     await continueGame.click();
   }
   await expect(nextTurn).toBeVisible();

@@ -56,9 +56,11 @@ function Reviews({ reviews }: { reviews: readonly GameReview[] }) {
 /** Steps through a game's costliest mistakes, one at a time. */
 function Mistakes({ review: { worst, summary } }: { review: GameReview }) {
   const [index, setIndex] = useState(0);
-  const result = summary.decisions > 0 && `${summary.good} of your ${count(summary.decisions, 'move')} in this game were good.`;
   const mistake = worst[index];
-  if (!mistake) return <Headline title="No real mistakes" note={result} tone="good" />;
+  if (!mistake) {
+    const result = summary.decisions > 0 && `${summary.good} of your ${count(summary.decisions, 'move')} in this game were good.`;
+    return <Headline title="No real mistakes" note={result} tone="good" />;
+  }
 
   return (
     <PlayComparison
@@ -66,7 +68,6 @@ function Mistakes({ review: { worst, summary } }: { review: GameReview }) {
       graded={mistake}
       title={gradeName(mistake.loss)}
       tone="bad"
-      footnote={result}
       actions={worst.length > 1 && <Pager name="Mistake" index={index} count={worst.length} onChange={setIndex} />}
     />
   );

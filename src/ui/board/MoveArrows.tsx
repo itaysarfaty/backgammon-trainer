@@ -47,7 +47,7 @@ export function MoveArrows({ result, moves }: MoveArrowsProps) {
   );
 }
 
-function StraightArrow({ start, end, endGap }: { start: Place; end: Place; endGap: number }) {
+export function StraightArrow({ start, end, endGap }: { start: Place; end: Place; endGap: number }) {
   const length = Math.hypot(end.x - start.x, end.y - start.y);
   const tip = length - endGap;
   const neck = tip - HEAD_LENGTH;

@@ -434,100 +434,78 @@ summary::after {
   color: var(--muted);
 }
 
-.score {
+.progress {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   padding: 0 var(--cell);
 }
 
+/* How I'm doing stays small, because the thing to work on matters more. */
 .score div {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 0.625rem;
-  max-width: 24rem;
+  display: flex;
+  gap: 0.375rem;
 }
 
 .score i {
-  aspect-ratio: 1;
-  border: 2px dashed var(--faint);
+  width: 1.125rem;
+  height: 1.125rem;
+  border: 2px solid var(--faint);
   border-radius: 50%;
 }
 
 .score i.good {
-  border: 0;
+  border-color: var(--good);
   background: var(--good);
 }
 
-.score h2 {
-  margin: 1.25rem 0 0;
-  font-size: 1.625rem;
+.score p {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+}
+
+.progress section {
+  margin: auto 0;
+  padding: 1.5rem 0;
+}
+
+.progress h3 {
+  margin: 0 0 0.25rem;
+  color: var(--muted);
+  font-size: 1rem;
   font-weight: 400;
-  line-height: 1.2;
+}
+
+.progress h2 {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
-.advice {
-  margin: 2.5rem var(--cell) 2rem;
-  text-wrap: pretty;
-}
-
-.advice h3 {
-  margin: 0;
-  color: var(--muted);
-  font-size: 1rem;
-  font-weight: 400;
-}
-
-.advice strong {
-  display: block;
-  font-size: 1.625rem;
-  font-weight: 400;
-  line-height: 1.25;
-}
-
-.advice p {
-  margin: 0.375rem 0 0;
+.progress section p {
+  margin: 0.5rem 0 0;
   font-size: 1.125rem;
+  text-wrap: balance;
 }
 
-.advice .soft {
-  font-size: 1rem;
+.tip-drawing {
+  display: block;
+  width: 100%;
+  max-width: 26rem;
+  margin: 1.75rem 0 1.25rem;
 }
 
-.advice .improving {
-  margin-top: 1rem;
+.progress .improving {
+  margin: 0 0 1rem;
   color: var(--good);
-  font-size: 1rem;
 }
 
-/* What waits behind a tap is quiet, so that the picture above it comes first. */
-.more > summary,
-.theme summary {
-  gap: 0.75rem;
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: none;
-}
-
-.theme summary > :first-child {
-  flex: 1;
-}
-
-.theme summary > :nth-child(2) {
-  width: 2.75rem;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.theme p {
-  margin: 0;
-}
-
-/* Rows of one group lie close, and groups far apart. */
-.group.themes {
-  margin: 0.5rem calc(-1 * var(--cell)) 1.5rem;
-}
-
-.more > summary {
-  color: var(--muted);
+.progress .actions {
+  padding-right: 0;
+  padding-left: 0;
 }
 
 .version {
@@ -837,113 +815,7 @@ nav button[aria-current]::before {
   color: var(--good);
 }
 
-/* They take the place of the board, which keeps its size behind them. */
-.cost {
-  position: absolute;
-  inset: 0;
-  overflow-y: auto;
-  padding: 0 var(--cell);
-  background: var(--bg);
-}
-
-.cost details {
-  scroll-margin-top: 0;
-  margin: 0.5rem calc(-1 * var(--cell)) 0;
-}
-
-.cost h3 {
-  margin: 0.5rem 0 1rem;
-  font-size: 1.625rem;
-  font-weight: 400;
-  line-height: 1.2;
-  text-wrap: balance;
-}
-
-.games {
-  margin-bottom: 1.5rem;
-}
-
-.squares {
-  display: grid;
-  grid-template-columns: repeat(20, 1fr);
-  gap: 4px;
-}
-
-.games i {
-  border-radius: 2px;
-  background: var(--tint);
-}
-
-.squares i {
-  aspect-ratio: 1;
-}
-
-.games .good {
-  background: color-mix(in srgb, var(--good) 55%, var(--bg));
-}
-
-.games .plain {
-  background: var(--faint);
-}
-
-.games .lost {
-  background: var(--bad);
-}
-
-/* What the colors mean. */
-.games p {
-  display: flex;
-  gap: 1.25rem;
-  margin: 0.75rem 0 0;
-  color: var(--muted);
-}
-
-.games p i {
-  display: inline-block;
-  width: 0.75rem;
-  height: 0.75rem;
-  margin-right: 0.375rem;
-}
-
-/* Looks like a closed part of the screen, and opens over the board. */
-.reveal {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: none;
-}
-
-.reveal::after {
-  content: '+' / '';
-}
-
-.reveal[aria-expanded='true']::after {
-  content: '−' / '';
-}
-
-.reveal.is-hidden {
-  visibility: hidden;
-}
-
-/* All the numbers, in a few small groups. */
-.cost details section {
-  margin-bottom: 2rem;
-}
-
-.cost details h4 {
-  margin: 0;
-  font-weight: 600;
-}
-
-.cost td:not(:first-child) {
-  width: 5.5rem;
-}
-
-/* My move, the best move or what mine cost, in the same place. Below it, in reach of a thumb. */
+/* My move, the best move or why, in the same place. Below it, in reach of a thumb. */
 .switch {
   display: flex;
   margin: 0.25rem var(--cell) 0;

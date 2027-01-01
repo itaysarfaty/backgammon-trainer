@@ -370,10 +370,19 @@
   background: var(--checker-dark);
 }
 
-/* A checker of mine that the computer can capture after my move. */
-.exposed {
-  fill: color-mix(in srgb, var(--bad) 25%, var(--checker-light));
-  stroke: var(--bad);
+/* Checkers that a sentence or a tip is about. */
+.mark {
+  --mark: var(--good);
+  fill: color-mix(in srgb, var(--mark) 25%, var(--checker-light));
+  stroke: var(--mark);
   stroke-width: 4.5;
   pointer-events: none;
+}
+
+.mark.bad {
+  --mark: var(--bad);
+}
+
+.mark.theirs {
+  fill: var(--checker-dark);
 }

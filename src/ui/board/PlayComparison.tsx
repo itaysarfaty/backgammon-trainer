@@ -1,17 +1,15 @@
 import { type ReactNode, useMemo, useState } from 'react';
-import { explain, type Explanation } from '../../application/explanation';
+import { explain } from '../../application/explanation';
 import { alignPlays } from '../../application/play-routes';
 import type { GradedPlay } from '../../application/records';
 import { BAR } from '../../domain/board';
 import { checkerMoves, Play } from '../../domain/play';
 import { Position } from '../../domain/position';
-import { config } from '../../config';
 import { Headline } from '../Headline';
 import { useRestartHold } from '../hooks/use-restart-hold';
 import { BoardView } from './BoardView';
-import { ExposedCheckers } from './ExposedCheckers';
 import { MoveArrows } from './MoveArrows';
-import { MoveCost } from './MoveCost';
+import { Marks } from './Marks';
 
 interface PlayComparisonProps {
   readonly graded: GradedPlay;
@@ -19,41 +17,31 @@ interface PlayComparisonProps {
   readonly tone: 'good' | 'bad';
   /** The button that leads on. */
   readonly actions: ReactNode;
-  /** A last line, below all the numbers. */
-  readonly footnote?: ReactNode;
 }
 
-type Choice = 'played' | 'best';
-type View = Choice | 'why';
+type View = 'played' | 'best' | 'why';
 
 /**
  * Shows my move and the best move on one board, a tap apart. Each has one sentence and arrows for the
- * whole turn. Why mine was worse is a third view in the same place, so that nothing else has to move: the
- * checkers that it left open, marked on the board, or else what it cost.
+ * whole turn. A third view says why, in one sentence about the checkers that it marks. There are no numbers to study.
  */
-export function PlayComparison({ graded, title, tone, actions, footnote }: PlayComparisonProps) {
+export function PlayComparison({ graded, title, tone, actions }: PlayComparisonProps) {
   const isBest = graded.loss === 0;
   // After a restart, the game would go on without showing this again.
   useRestartHold(true);
   const [view, setView] = useState<View>(isBest ? 'played' : 'best');
-  const [showsCost, setShowsCost] = useState(false);
-  const explanation = useMemo(() => explain(graded), [graded]);
-  const { exposed } = explanation;
-  const marksExposed = view === 'why' && exposed !== null && !showsCost;
+  const { played, best, why } = useMemo(() => explain(graded), [graded]);
   const position = Position.fromData(graded.position);
   const { board, side, dice } = position;
-  // Behind what it cost, the board only keeps its place.
-  const shown = view === 'why' ? 'played' : view;
+  const shown = view === 'why' ? (why?.shows ?? 'played') : view;
   const steps = alignPlays(board, side, { played: graded.played.steps, best: graded.best.steps })[shown];
   // One arrow for each die. With a double that could be too many, so there it's one for each checker.
   const moves = dice.isDouble ? checkerMoves(steps) : steps;
   const result = Play.from(board, side, graded[shown].steps).result;
   const views: readonly { view: View; name: string; sentence: string; look: string }[] = [
-    { view: 'played', name: 'Your move', sentence: explanation.played, look: isBest ? 'best' : 'played' },
-    ...(isBest ? [] : [{ view: 'best' as const, name: 'Best move', sentence: explanation.best, look: 'best' }]),
-    isBest
-      ? { view: 'why', name: 'Your chances', sentence: 'Your chances after this move.', look: 'why' }
-      : { view: 'why', name: 'Why', sentence: showsCost ? COST_SENTENCE : reasonOf(explanation), look: 'why' },
+    { view: 'played', name: 'Your move', sentence: played, look: isBest ? 'best' : 'played' },
+    ...(isBest ? [] : [{ view: 'best' as const, name: 'Best move', sentence: best, look: 'best' }]),
+    ...(why ? [{ view: 'why' as const, name: 'Why', sentence: why.sentence, look: 'why' }] : []),
   ];
   return (
     <div className="scene comparison">
@@ -71,52 +59,33 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
           board={result}
           label={shown === 'best' ? 'The best move' : 'Your move'}
           roll={{ dice, isMine: true }}
-          cameBack={moves.filter(({ from }) => from === BAR).length}
+          cameBack={view === 'why' ? 0 : moves.filter(({ from }) => from === BAR).length}
         >
-          {marksExposed ? <ExposedCheckers points={exposed.points} /> : <MoveArrows result={result} moves={moves} />}
+          {view === 'why' && why ? (
+            <Marks board={result} marks={why.marks} tone={why.tone} />
+          ) : (
+            <MoveArrows result={result} moves={moves} />
+          )}
         </BoardView>
-        {view === 'why' && !marksExposed && <MoveCost graded={graded} explanation={explanation} footnote={footnote} />}
       </div>
-      {/* It keeps its place in every view, so that the board doesn't change its size. */}
-      {exposed && (
-        <button
-          type="button"
-          className={`reveal${view === 'why' ? '' : ' is-hidden'}`}
-          aria-expanded={showsCost}
-          onClick={() => {
-            setShowsCost(!showsCost);
-          }}
-        >
-          What it cost you
-        </button>
+      {views.length > 1 && (
+        <div className="switch" role="group" aria-label="What to show">
+          {views.map((each) => (
+            <button
+              key={each.view}
+              type="button"
+              className={each.look}
+              aria-pressed={view === each.view}
+              onClick={() => {
+                setView(each.view);
+              }}
+            >
+              {each.name}
+            </button>
+          ))}
+        </div>
       )}
-      <div className="switch" role="group" aria-label="What to show">
-        {views.map((each) => (
-          <button
-            key={each.view}
-            type="button"
-            className={each.look}
-            aria-pressed={view === each.view}
-            onClick={() => {
-              setView(each.view);
-            }}
-          >
-            {each.name}
-          </button>
-        ))}
-      </div>
       <div className="actions">{actions}</div>
     </div>
   );
-}
-
-const COST_SENTENCE = 'What your move cost you.';
-
-/** What to see in the picture below it. */
-function reasonOf({ exposed, risk }: Explanation): string {
-  if (exposed) {
-    const which = exposed.points.length === 1 ? 'This checker' : `These ${exposed.points.length} checkers`;
-    return `${which} can be captured${exposed.isAvoidable ? '' : ' more easily'}.`;
-  }
-  return risk.best - risk.played >= config.feedback.explainMinRisk ? 'Safer, but it isn’t worth it.' : COST_SENTENCE;
 }
