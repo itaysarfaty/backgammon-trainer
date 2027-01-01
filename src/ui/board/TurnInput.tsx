@@ -3,6 +3,7 @@ import { MY_SIDE } from '../../application/players';
 import { BAR, OFF } from '../../domain/board';
 import type { Play } from '../../domain/play';
 import type { Position } from '../../domain/position';
+import { count } from '../format';
 import { useStore } from '../hooks/use-store';
 import { useTurn } from '../hooks/use-turn';
 import { useServices } from '../services';
@@ -21,7 +22,7 @@ interface TurnInputProps {
 
 /** The board and controls for choosing a play. It gives no hints, and shows only buttons that work now. */
 export function TurnInput({ position, title, note, trail = NO_TRAIL, onConfirm }: TurnInputProps) {
-  const { turn, sources, selected, destinations, isBlocked, tap, moveTo, undo } = useTurn(position);
+  const { turn, sources, selected, destinations, isBlocked, move, tap, pick, drop, moveTo, undo } = useTurn(position);
   const { preferences } = useServices();
   const { markMovable } = useStore(preferences.current);
   const hasMoved = turn.steps.length > 0;
@@ -29,14 +30,14 @@ export function TurnInput({ position, title, note, trail = NO_TRAIL, onConfirm }
 
   const prompt = () => {
     if (turn.isComplete) return 'Happy with this move?';
-    if (canBearOff && destinations.length === 1) return 'Bear this checker off';
-    if (selected === BAR) return 'Tap where to enter';
+    if (canBearOff && destinations.length === 1) return 'This checker can leave the board';
+    if (selected === BAR) return 'Tap where it gets in';
     if (selected !== null) return 'Tap where it goes';
     const isOnBar = turn.board.count(MY_SIDE, BAR) > 0;
-    if (isBlocked) return isOnBar ? 'Enter from the bar first' : 'That checker can’t move';
-    if (isOnBar) return 'Tap your checker on the bar';
+    if (isBlocked) return isOnBar ? 'Bring back your hit checker first' : 'That checker can’t move';
+    if (isOnBar) return 'Tap your checker that was hit';
     if (!hasMoved) return title;
-    return position.dice.isDouble ? `Next checker, ${turn.remainingDice.length} moves left` : 'Tap your next checker';
+    return position.dice.isDouble ? `Next checker, ${count(turn.remainingDice.length, 'move')} left` : 'Tap your next checker';
   };
 
   return (
@@ -45,7 +46,8 @@ export function TurnInput({ position, title, note, trail = NO_TRAIL, onConfirm }
       note={note}
       board={turn.board}
       roll={{ dice: position.dice, isMine: true, remaining: turn.remainingDice, isThrown: true }}
-      choices={{ sources, selected, destinations, onTap: tap, markSources: markMovable }}
+      choices={{ sources, selected, destinations, onTap: tap, onPick: pick, onDrop: drop, markSources: markMovable }}
+      {...(move && { move })}
       trail={hasMoved ? NO_TRAIL : trail}
       actions={
         <>
@@ -62,7 +64,7 @@ export function TurnInput({ position, title, note, trail = NO_TRAIL, onConfirm }
                 moveTo(OFF);
               }}
             >
-              Bear off
+              Take it off
             </button>
           )}
           {turn.isComplete && (

@@ -21,9 +21,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Dragging a checker must not scroll the page. Browsers ignore this on the points themselves. */
+.board.is-playable {
+  touch-action: none;
+}
+
 /* Leaves room for the reason and the buttons, so that a mistake fits on one screen. */
 .comparison .board {
-  max-height: max(220px, calc(100dvh - 24rem));
+  max-height: max(220px, calc(100dvh - 24rem - var(--top) - env(safe-area-inset-bottom)));
 }
 
 .board-surface {
@@ -193,6 +198,17 @@
   }
 }
 
+.sliding,
+.is-held {
+  pointer-events: none;
+}
+
+/* A checker under my finger, a little larger so that it shows around it. */
+.checker.white.is-held {
+  stroke: var(--action);
+  stroke-width: 4;
+}
+
 .checker.is-hit,
 .was-hit .checker.white.is-ringed {
   stroke: var(--trail);
@@ -276,7 +292,7 @@
   font-weight: 600;
 }
 
-.player .pips {
+.player .steps-left {
   margin-left: auto;
   color: var(--ink-soft);
 }

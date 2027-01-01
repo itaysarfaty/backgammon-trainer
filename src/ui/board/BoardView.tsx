@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { type CheckerMove, countHits } from '../../application/game-session';
+import type { CheckerMove } from '../../application/game-session';
 import { ENGINE_SIDE, MY_SIDE } from '../../application/players';
 import { BAR, type Board, OFF, opposite } from '../../domain/board';
 import type { Side } from '../../domain/side';
@@ -19,13 +19,13 @@ import {
   WIDTH,
 } from './geometry';
 import { NO_TRAIL, type Trail } from './trail';
+import { type BoardInput, useDrag } from './use-drag';
 
 /** What can be tapped. Points are in my numbering. */
-export interface BoardChoices {
+export interface BoardChoices extends BoardInput {
   readonly sources: readonly number[];
   readonly selected: number | null;
   readonly destinations: readonly number[];
-  readonly onTap: (point: number) => void;
   /** Marks the sources before one is selected. */
   readonly markSources: boolean;
 }
@@ -37,7 +37,7 @@ export interface BoardViewProps {
   readonly choices?: BoardChoices;
   /** The computer's last move. */
   readonly trail?: Trail;
-  /** The computer's checker that is moving now; the board is the one after its move. */
+  /** The checker that is moving now; the board is the one after its move. */
   readonly move?: CheckerMove;
   /** Drawn on top, such as arrows. */
   readonly children?: ReactNode;
@@ -47,29 +47,43 @@ const POINTS = Array.from({ length: 24 }, (_, index) => index + 1);
 
 /** Draws a board from my side. */
 export function BoardView({ board, label, roll, choices, trail = NO_TRAIL, move, children }: BoardViewProps) {
+  const { held, handlers } = useDrag(board, choices);
+  const arriving = move && arrivalsOf(move);
   return (
-    <svg className="board" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="group" aria-label={label}>
+    <svg className={choices ? 'board is-playable' : 'board'} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="group" aria-label={label} {...handlers}>
       <rect className="board-surface" width={WIDTH} height={HEIGHT} rx={8} />
       <rect className="board-bar" x={6 * COLUMN} width={COLUMN} height={HEIGHT} />
       {[...POINTS, BAR].map((point) => (
-        <PointView key={point} board={board} point={point} choices={choices} trail={trail} arriving={move && arrivalsOf(move)} />
+        <PointView key={point} board={board} point={point} choices={choices} trail={trail} arriving={arriving} isHeld={held !== null} />
       ))}
-      <CheckerStack side={ENGINE_SIDE} count={board.count(ENGINE_SIDE, BAR)} spot={barSpot(false)} ringed={0} />
+      <CheckerStack side={ENGINE_SIDE} count={board.count(ENGINE_SIDE, BAR) - (arriving?.theirsHit ?? 0)} spot={barSpot(false)} ringed={0} />
       {roll && <DiceOnBoard {...roll} />}
       {move && <SlidingCheckers move={move} />}
       {children}
+      {held && <circle className="checker white is-held" cx={held.x} cy={held.y} r={CHECKER_RADIUS + 2} />}
     </svg>
   );
 }
 
 interface Arrivals {
-  /** Where the computer's checker lands, in my numbering. */
+  readonly side: Side;
+  /** Where the checker lands, in my numbering. */
   readonly point: number;
-  readonly hits: number;
+  /** Checkers on their way to the bar. */
+  readonly mineHit: number;
+  readonly theirsHit: number;
 }
 
-function arrivalsOf({ steps, before, after }: CheckerMove): Arrivals {
-  return { point: opposite(steps.at(-1)?.to ?? OFF), hits: countHits(before, after) };
+function arrivalsOf({ side, steps, before, after }: CheckerMove): Arrivals {
+  const to = steps.at(-1)?.to ?? OFF;
+  const hitsOn = (hitSide: Side) =>
+    hitSide === side ? 0 : after.count(hitSide, BAR) - before.count(hitSide, BAR);
+  return {
+    side,
+    point: side === MY_SIDE ? to : opposite(to),
+    mineHit: hitsOn(MY_SIDE),
+    theirsHit: hitsOn(ENGINE_SIDE),
+  };
 }
 
 interface PointViewProps {
@@ -79,19 +93,25 @@ interface PointViewProps {
   readonly trail: Trail;
   /** Checkers that are still on their way, so not drawn here yet. */
   readonly arriving: Arrivals | undefined;
+  /** Whether the selected checker is being dragged, so that it isn't drawn here. */
+  readonly isHeld: boolean;
 }
 
-function PointView({ board, point, choices, trail, arriving }: PointViewProps) {
+function PointView({ board, point, choices, trail, arriving, isHeld }: PointViewProps) {
   const isBar = point === BAR;
   const spot = isBar ? barSpot(true) : spotOf(point);
-  const mine = board.count(MY_SIDE, point) - (isBar ? (arriving?.hits ?? 0) : 0);
-  const theirs = isBar ? 0 : board.count(ENGINE_SIDE, opposite(point)) - Number(arriving?.point === point);
+  const mine = board.count(MY_SIDE, point);
+  const theirs = isBar ? 0 : board.count(ENGINE_SIDE, opposite(point));
+  const isArriving = (side: Side) => Number(arriving?.point === point && arriving.side === side);
 
   const isSelected = choices?.selected === point;
   const isSource = choices?.sources.includes(point) ?? false;
   const isDestination = choices?.destinations.includes(point) ?? false;
   // All my checkers can be tapped, so that neither the pointer nor the keyboard gives away which ones can move.
   const isButton = choices !== undefined && (mine > 0 || isDestination);
+  const mineShown =
+    mine - isArriving(MY_SIDE) - (isBar ? (arriving?.mineHit ?? 0) : 0) - Number(isSelected && isHeld);
+  const theirsShown = theirs - isArriving(ENGINE_SIDE);
   const isOffered = isSelected || (isSource && choices?.selected === null && choices.markSources);
   const wasHit = isBar && trail.hits > 0;
   const landed = trail.landed.filter((each) => each === point).length;
@@ -125,8 +145,8 @@ function PointView({ board, point, choices, trail, arriving }: PointViewProps) {
           {point}
         </text>
       )}
-      <CheckerStack side={MY_SIDE} count={mine} spot={spot} ringed={isOffered ? 1 : wasHit ? trail.hits : 0} />
-      <CheckerStack side={ENGINE_SIDE} count={theirs} spot={spot} ringed={landed} />
+      <CheckerStack side={MY_SIDE} count={mineShown} spot={spot} ringed={isOffered ? Number(!isHeld) : wasHit ? trail.hits : 0} />
+      <CheckerStack side={ENGINE_SIDE} count={theirsShown} spot={spot} ringed={landed} />
       {hasLeft && <circle className="left-behind" {...checkerCircle(spot, theirs)} />}
       {isDestination && <circle className="landing" {...checkerCircle(spot, mine + (theirs === 1 ? 0 : theirs))} />}
     </g>

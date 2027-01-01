@@ -5,7 +5,7 @@ import { preview } from 'vite';
 async function playAnyMove(page: Page): Promise<void> {
   const confirm = page.getByRole('button', { name: 'Confirm' });
   const destination = page.getByRole('button', { name: /legal destination/ }).first();
-  const bearOff = page.getByRole('button', { name: 'Bear off' });
+  const bearOff = page.getByRole('button', { name: 'Take it off' });
   for (let step = 0; step < 4 && !(await confirm.isVisible()); step++) {
     const canPlace = (await destination.isVisible()) || (await bearOff.isVisible());
     if (!canPlace) await page.getByRole('button', { name: /can move/ }).first().click();
@@ -61,6 +61,6 @@ test('works offline from a cold start: resume, play, drill and progress', async 
   await expect(page.getByText(/\d+ of 10 correct/)).toBeVisible();
 
   await page.getByRole('button', { name: 'Progress' }).click();
-  await expect(page.getByText(/You lose .* points per move/)).toBeVisible();
+  await expect(page.getByText(/\d+% good moves/)).toBeVisible();
   expect(errors).toEqual([]);
 });

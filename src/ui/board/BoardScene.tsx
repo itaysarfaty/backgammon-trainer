@@ -8,15 +8,17 @@ import { BoardView, type BoardViewProps } from './BoardView';
 interface BoardSceneProps extends Omit<BoardViewProps, 'label'> {
   readonly title: string;
   readonly note?: ReactNode;
+  /** Something that is usually over at once, so the words wait a moment before they show. */
+  readonly isBrief?: boolean;
   /** The buttons below the board. */
   readonly actions?: ReactNode;
 }
 
 /** One moment of a game: what is going on, the board between its two players, and what I can do. */
-export function BoardScene({ title, note, actions, ...view }: BoardSceneProps) {
+export function BoardScene({ title, note, isBrief = false, actions, ...view }: BoardSceneProps) {
   return (
     <>
-      <Headline title={title} note={note} />
+      <Headline title={title} note={note} isBrief={isBrief} />
       <Player name="Computer" board={view.board} side={ENGINE_SIDE} />
       <BoardView {...view} label="Board" />
       <Player name="You" board={view.board} side={MY_SIDE} />
@@ -31,8 +33,8 @@ function Player({ name, board, side }: { name: string; board: Board; side: Side 
     <p className="player">
       <span className={`swatch ${side}`} aria-hidden="true" />
       <strong>{name}</strong>
-      {off > 0 && <span>{off} of 15 off</span>}
-      <span className="pips">{board.pipCount(side)} pips to go</span>
+      {off > 0 && <span>{off} of 15 taken off</span>}
+      <span className="steps-left">{board.pipCount(side)} steps to go</span>
     </p>
   );
 }

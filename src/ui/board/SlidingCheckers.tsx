@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react';
-import { type CheckerMove, countHits } from '../../application/game-session';
-import { ENGINE_SIDE, MY_SIDE } from '../../application/players';
+import type { CheckerMove } from '../../application/game-session';
+import { MY_SIDE } from '../../application/players';
 import { config } from '../../config';
 import { BAR, type Board, OFF, opposite } from '../../domain/board';
+import { opponentOf, type Side } from '../../domain/side';
 import { barSpot, CHECKER_RADIUS, checkerY, HEIGHT, spotOf, WIDTH } from './geometry';
 
 interface Place {
@@ -10,28 +11,32 @@ interface Place {
   readonly y: number;
 }
 
-/** The computer's checker on its way, and any checker of mine that it sends to the bar. */
-export function SlidingCheckers({ move: { steps, before, after } }: { move: CheckerMove }) {
+/** A checker on its way, and any checker that it sends to the bar. */
+export function SlidingCheckers({ move: { side, steps, before, after } }: { move: CheckerMove }) {
+  const other = opponentOf(side);
   const from = steps[0]?.from ?? OFF;
   const to = steps.at(-1)?.to ?? OFF;
-  const hitPoints = steps.map((step) => opposite(step.to)).filter((point) => before.count(MY_SIDE, point) === 1);
-  const waiting = before.count(MY_SIDE, BAR);
+  const hitPoints = steps.map((step) => opposite(step.to)).filter((point) => before.count(other, point) === 1);
+  const isMine = side === MY_SIDE;
+  const duration = isMine ? config.play.mySlideMs : config.play.slideMs;
   return (
-    <g aria-hidden="true">
-      {hitPoints.slice(0, countHits(before, after)).map((point, index) => (
+    <g className="sliding" aria-hidden="true">
+      {hitPoints.slice(0, after.count(other, BAR) - before.count(other, BAR)).map((point, index) => (
         <Slide
           key={point}
-          className="checker white is-hit"
-          from={topOfMine(before, point)}
-          to={{ x: barSpot(true).x, y: checkerY(false, waiting + index) }}
-          delay={config.play.slideMs}
+          className={`checker ${other} is-hit`}
+          from={topOf(before, other, point)}
+          to={topOf(before, other, BAR, index + 1)}
+          delay={duration}
+          duration={duration}
         />
       ))}
       <Slide
-        className={to === OFF ? 'checker black is-leaving' : 'checker black is-ringed'}
-        from={topOfTheirs(before, from)}
-        to={to === OFF ? { x: WIDTH - 14, y: HEIGHT / 2 - 24 } : topOfTheirs(after, to)}
+        className={`checker ${side} ${to === OFF ? 'is-leaving' : isMine ? '' : 'is-ringed'}`}
+        from={topOf(before, side, from)}
+        to={to === OFF ? { x: WIDTH - 14, y: HEIGHT / 2 + (isMine ? 24 : -24) } : topOf(after, side, to)}
         delay={0}
+        duration={duration}
       />
     </g>
   );
@@ -42,25 +47,22 @@ interface SlideProps {
   readonly from: Place;
   readonly to: Place;
   readonly delay: number;
+  readonly duration: number;
 }
 
-function Slide({ className, from, to, delay }: SlideProps) {
+function Slide({ className, from, to, delay, duration }: SlideProps) {
   const motion: CSSProperties & Record<`--${string}`, string> = {
     '--from-x': `${from.x - to.x}px`,
     '--from-y': `${from.y - to.y}px`,
-    animationDuration: `${config.play.slideMs}ms`,
+    animationDuration: `${duration}ms`,
     animationDelay: `${delay}ms`,
   };
   return <circle className={`${className} is-sliding`} cx={to.x} cy={to.y} r={CHECKER_RADIUS - 1.5} style={motion} />;
 }
 
-function topOfMine(board: Board, point: number): Place {
-  const { x, isTop } = spotOf(point);
-  return { x, y: checkerY(isTop, board.count(MY_SIDE, point) - 1) };
-}
-
-/** The point is in the computer's numbering. */
-function topOfTheirs(board: Board, point: number): Place {
-  const { x, isTop } = point === BAR ? barSpot(false) : spotOf(opposite(point));
-  return { x, y: checkerY(isTop, Math.max(0, board.count(ENGINE_SIDE, point) - 1)) };
+/** Where a side's top checker lies, or the one that comes on top of it. The point is in the side's own numbering. */
+function topOf(board: Board, side: Side, point: number, above = 0): Place {
+  const isMine = side === MY_SIDE;
+  const { x, isTop } = point === BAR ? barSpot(isMine) : spotOf(isMine ? point : opposite(point));
+  return { x, y: checkerY(isTop, Math.max(0, board.count(side, point) - 1 + above)) };
 }

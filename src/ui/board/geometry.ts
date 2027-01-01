@@ -29,6 +29,16 @@ export function barSpot(isMine: boolean): Spot {
   return { x: (BAR_COLUMN + 0.5) * COLUMN, isTop: !isMine };
 }
 
+/** The point drawn here, or null beside the board and at the computer's end of the bar. */
+export function pointAt({ x, y }: { readonly x: number; readonly y: number }): number | null {
+  if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) return null;
+  const column = Math.floor(x / COLUMN);
+  const isTop = y < HEIGHT / 2;
+  if (column === BAR_COLUMN) return isTop ? null : BAR;
+  const fromLeft = column > BAR_COLUMN ? column - 1 : column;
+  return isTop ? 13 + fromLeft : 12 - fromLeft;
+}
+
 /** The height of the nth checker of a stack, counted from the edge. */
 export function checkerY(isTop: boolean, index: number): number {
   const fromEdge = LABEL_HEIGHT + CHECKER_RADIUS + 1 + Math.min(index, MAX_STACK - 1) * CHECKER_RADIUS * 2;

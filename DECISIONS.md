@@ -10,7 +10,7 @@ Smaller choices made while building version 1, with the reasons.
 ## Rules and play
 - I always play the light checkers and bear off at the bottom right.
 - The dice roll by themselves. Without a cube there is nothing to decide before a roll.
-- Each tap moves one checker by one die. Plays that lead to the same board are the same play.
+- A checker can be tapped or dragged, and can go to its final place in one move with both dice. That place is offered only if every way there gives the same board, because one way may hit a checker that the other misses. Plays that lead to the same board are the same play.
 - A tap just beside a usable point counts for it, because the board's columns are narrower than a fingertip on a phone.
 - With no legal move, the app shows the roll and waits for me to skip the turn.
 
@@ -23,14 +23,18 @@ Smaller choices made while building version 1, with the reasons.
 - Orange marks the computer's last move and any checker of mine that it hit.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
 - Arrows are straight, one for each checker from where it starts to where it ends, with no stops. The start is a faded outline and the end a solid checker.
-- A loss has a name, such as "Mistake" or "Big mistake", next to its points. The engine's chances are under "See the numbers".
+- Nothing outside "See the numbers" uses backgammon terms, notation or points. Moves are shown with arrows, a lost position costs games out of 100, a gammon is a "double win", and progress is the share of good moves.
+- My own checkers slide too, but faster than the computer's.
+- The page starts a little below the iPhone's status bar, and a plain strip covers the bar, so nothing shows through its blur.
 - On screen the engine is called the computer, and each theme has a plain name with a short meaning. Both texts are in `src/ui/format.ts`.
 
 ## Feedback
 - A play is forced when there is at most one possible final board. Forced plays are neither graded nor counted.
 - If a deeper search shows that my play beats the engine's first choice, the loss is zero.
 - The review shows only plays that lost at least 0.05, so it may show fewer than three.
-- Explanations name the biggest gain and the next biggest difference, rounded to whole percentages. They leave out differences under half a percentage point.
+- An explanation first says what the best move does on the board that mine doesn't: a hit, fewer rolls that hit me, checkers off, a longer wall, a new pair near home, or a back checker on its way. These are facts about the two boards, picked in that order, and not a claim about what the engine valued most.
+- It then says what the move is worth in the engine's numbers: the biggest gain, and a cost if that is the next biggest difference. Differences under half a percentage point are left out.
+- The chance of being hit counts every roll that can hit any of my checkers, even one that has little to lose.
 
 ## Drill
 - A new mistake is first due the next day. After the 30-day step a position keeps returning every 30 days.
@@ -43,7 +47,7 @@ Smaller choices made while building version 1, with the reasons.
 
 ## Progress
 - Averages count decisions from games only. Drill positions are picked for being hard, so they would distort the trend.
-- A theme needs 5 decisions before it can be named the costliest.
+- A theme needs 5 decisions before it can be named the costliest. Mixed positions are never named, because there is no one thing to practice.
 
 ## Data and offline
 - Importing replaces all data, after showing what the file holds. Merging two histories would need rules that nobody has asked for.

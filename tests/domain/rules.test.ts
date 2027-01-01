@@ -85,7 +85,7 @@ describe('using the dice', () => {
     // From 12 with 4-2, 12/10 then 10/6 works, while 12/8 is blocked.
     const position = whiteToPlay({ 12: 1 }, { 17: 2 }, [4, 2]);
     const turn = TurnBuilder.start(position);
-    expect(turn.destinationsFrom(12)).toEqual([10]);
+    expect(turn.destinationsFrom(12)).toEqual([10, 6]);
     expect(notations(position)).toEqual(['12/6']);
   });
 
@@ -155,7 +155,21 @@ describe('building a turn', () => {
     expect(one.equals(other)).toBe(true);
   });
 
-  it('undoes one step at a time and cannot finish early', () => {
+  it('moves a checker with both dice at once, and takes both back together', () => {
+    const turn = TurnBuilder.start(position).move(24, 20);
+    expect(turn.isComplete).toBe(true);
+    expect(turn.steps).toHaveLength(2);
+    expect(turn.undo().steps).toHaveLength(0);
+  });
+
+  it('leaves the choice to me when only one of the ways there hits', () => {
+    // 13/10/9 passes a lone checker on 10, and 13/12/9 passes it by.
+    const turn = TurnBuilder.start(whiteToPlay({ 13: 1, 1: 14 }, { 15: 1, 1: 14 }, [3, 1]));
+    expect(turn.destinationsFrom(13)).toEqual([12, 10]);
+    expect(turn.move(13, 10).destinationsFrom(10)).toEqual([9]);
+  });
+
+  it('undoes one move at a time and cannot finish early', () => {
     const turn = TurnBuilder.start(position).move(8, 5);
     expect(turn.isComplete).toBe(false);
     expect(() => turn.toPlay()).toThrow();

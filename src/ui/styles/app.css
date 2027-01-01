@@ -11,6 +11,9 @@
   --good: #0a6b3b;
   --bad: #b3261e;
   --nav-height: 60px;
+  /* The iPhone's status bar. Its blur reaches a little below it, so the page starts lower still. */
+  --status-bar: env(safe-area-inset-top, 0px);
+  --top: calc(var(--status-bar) + min(var(--status-bar), 0.75rem));
   color-scheme: light;
   font: 16px/1.4 ui-rounded, system-ui, sans-serif;
   color: var(--ink);
@@ -28,8 +31,18 @@ body {
 main {
   max-width: 32rem;
   margin: 0 auto;
-  padding: calc(0.5rem + env(safe-area-inset-top)) 0.625rem
+  padding: calc(0.5rem + var(--top)) 0.625rem
     calc(var(--nav-height) + 1rem + env(safe-area-inset-bottom));
+}
+
+/* Covers the status bar, so that nothing scrolls into its blur. */
+body::before {
+  content: '';
+  position: fixed;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: var(--top);
+  background: var(--paper);
 }
 
 p {
@@ -50,6 +63,16 @@ small,
 .headline {
   /* A title and two lines. */
   min-height: 5.125rem;
+}
+
+.headline.is-brief {
+  animation: appear 1ms 500ms backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .headline h2 {
@@ -171,6 +194,7 @@ select {
 }
 
 details {
+  scroll-margin-top: var(--top);
   border-top: 1px solid var(--line);
 }
 
@@ -377,15 +401,7 @@ nav button[aria-current] {
   border-radius: 10px;
   background: none;
   color: var(--ink-soft);
-  font-size: 0.875rem;
-  font-weight: 500;
   line-height: 1.25;
-}
-
-.switch strong {
-  display: block;
-  color: var(--ink);
-  font-size: 1rem;
 }
 
 .switch button[aria-pressed='true'] {

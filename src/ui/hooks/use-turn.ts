@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { CheckerMove } from '../../application/game-session';
 import { MY_SIDE } from '../../application/players';
 import type { Position } from '../../domain/position';
 import { TurnBuilder } from '../../domain/turn-builder';
@@ -11,6 +12,9 @@ export function useTurn(position: Position) {
   /** Whether the last tap was on a checker of mine that can't move. */
   const [isBlocked, setIsBlocked] = useState(false);
 
+  /** My last move, until I touch the board again. */
+  const [move, setMove] = useState<CheckerMove | undefined>();
+
   const { sources } = turn;
   const destinations = selected === null ? [] : turn.destinationsFrom(selected);
 
@@ -18,10 +22,24 @@ export function useTurn(position: Position) {
     setTurn(next);
     setSelected(nextSelected);
     setIsBlocked(blocked);
+    setMove(undefined);
   };
 
   const moveTo = (destination: number) => {
-    if (selected !== null) show(turn.move(selected, destination));
+    if (selected === null) return;
+    const next = turn.move(selected, destination);
+    show(next);
+    setMove({
+      side: position.side,
+      steps: next.steps.slice(turn.steps.length),
+      before: turn.board,
+      after: next.board,
+    });
+  };
+
+  const pick = (point: number) => {
+    if (sources.includes(point)) show(turn, point);
+    else if (!turn.isComplete) show(turn, null, true);
   };
 
   const tap = (point: number) => {
@@ -34,13 +52,19 @@ export function useTurn(position: Position) {
     const isMine = turn.board.count(MY_SIDE, point) > 0;
     const source = isMine ? point : resolveTap(point, sources);
     if (source === null) return;
-    if (sources.includes(source)) show(turn, source === selected ? null : source);
-    else if (!turn.isComplete) show(turn, null, true);
+    if (source === selected) show(turn);
+    else pick(source);
+  };
+
+  /** Lets go of a dragged checker. It stays picked if it can't go there. */
+  const drop = (point: number) => {
+    const destination = resolveTap(point, destinations);
+    if (destination !== null) moveTo(destination);
   };
 
   const undo = () => {
     show(turn.undo());
   };
 
-  return { turn, sources, selected, destinations, isBlocked, tap, moveTo, undo };
+  return { turn, sources, selected, destinations, isBlocked, move, tap, pick, drop, moveTo, undo };
 }
