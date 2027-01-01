@@ -1,9 +1,11 @@
 import { expect, it } from 'vitest';
 import { VariationGenerator } from '../../src/application/variation-generator';
+import { findLesson } from '../../src/application/lesson-finder';
 import { config } from '../../src/config';
 import { Board } from '../../src/domain/board';
 import { ThemeClassifier } from '../../src/domain/theme';
 import { FakeEngine, ranked, ScriptedEngine } from '../support/fakes';
+import { startLocalEngine } from '../support/local-engine';
 import { whiteToPlay } from '../support/positions';
 import { SeededRandom } from '../support/seeded-random';
 
@@ -26,6 +28,18 @@ it('makes legal positions of the same theme with a clear best play', async () =>
   }
   expect(made).toBeGreaterThan(0);
 });
+
+it('keeps the lesson of the original', async () => {
+  const { engine } = await startLocalEngine();
+  // With this roll, every good move hits.
+  const hitting = whiteToPlay({ 24: 2, 13: 5, 8: 3, 6: 5 }, { 24: 1, 21: 1, 13: 5, 8: 3, 6: 5 }, [4, 2]);
+  const lesson = findLesson(hitting, await engine.rankPlays(hitting));
+  expect(lesson).not.toBeNull();
+  const variation = await new VariationGenerator(engine, classifier, new SeededRandom(1)).generate(hitting);
+  if (!variation) throw new Error('No variation');
+  expect(variation.key).not.toBe(hitting.key);
+  expect(findLesson(variation, await engine.rankPlays(variation))).toBe(lesson);
+}, 30_000);
 
 it('gives up when no candidate has a clear best play', async () => {
   const plays = original.legalPlays().slice(0, 2);

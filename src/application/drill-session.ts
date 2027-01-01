@@ -2,7 +2,7 @@ import { config } from '../config';
 import type { Play } from '../domain/play';
 import { Position } from '../domain/position';
 import type { Clock } from './clock';
-import type { DrillScheduler } from './drill-scheduler';
+import { type DrillScheduler, needsNewBoard } from './drill-scheduler';
 import { hintFor } from './explanation';
 import { isMistake, type MistakeAnalyzer } from './mistake-analyzer';
 import type { DailyDrill, DailyDrillItem, GradedPlay } from './records';
@@ -70,8 +70,8 @@ export class DrillSession {
       await this.deps.storage.saveDailyDrill(drill);
       this.drill = drill;
       this.showNext();
-      // A drill is complete without variations, so a failure here is harmless.
-      this.addVariations(today).catch(() => undefined);
+      // A drill is complete without new boards, so a failure here is harmless.
+      this.addNewBoards(today).catch(() => undefined);
     });
   }
 
@@ -115,8 +115,7 @@ export class DrillSession {
     const drill = this.requireDrill();
     const item = drill.items[index];
     if (!item) throw new Error('There is no such position in the drill');
-    this.drill = replaceItem(drill, index, { ...item, repeatLoss });
-    await this.deps.storage.saveDailyDrill(this.drill);
+    await this.change(index, { ...item, repeatLoss });
   }
 
   private showNext(): void {
@@ -129,29 +128,61 @@ export class DrillSession {
       this.state.set({ phase: 'done', drill });
       return;
     }
-    const position = Position.fromData(item.card.position);
+    const position = Position.fromData(item.variant ?? item.card.position);
     this.deps.analyzer.prepare(position);
     this.state.set({ phase: 'question', drill, index, attempt, position, hint: null });
   }
 
+  /** Looks for new boards while I answer the first positions. */
+  private async addNewBoards(day: number): Promise<void> {
+    await this.varyRepeats(day);
+    await this.addVariations(day);
+  }
+
+  /** Gives each position that I have answered correctly before a new board that teaches the same. */
+  private async varyRepeats(day: number): Promise<void> {
+    for (const [index, { card }] of this.requireDrill().items.entries()) {
+      if (!needsNewBoard(card) || !this.canChange(day, index)) continue;
+      const variant = await this.deps.variations.generate(Position.fromData(card.position));
+      if (variant && this.canChange(day, index) && !this.isAsked(variant)) {
+        await this.change(index, { card, variant: variant.toData(), loss: null });
+      }
+    }
+  }
+
   /**
-   * Replaces the day's last positions with variations of its mistakes while I
-   * answer the first ones. A replaced mistake stays due for the next day.
+   * Turns the last positions before the repeats into variations of the day's new
+   * mistakes. A replaced mistake stays due for the next day.
    */
   private async addVariations(day: number): Promise<void> {
-    const mistakes = this.requireDrill().items.filter(({ card }) => card.source === 'mistake');
-    for (const [offset, { card }] of mistakes.slice(0, config.drill.variationsPerDay).entries()) {
+    const mistakes = this.requireDrill().items.filter(({ card }) => card.source === 'mistake' && !needsNewBoard(card));
+    for (const { card } of mistakes.slice(0, config.drill.variationsPerDay)) {
       const variation = await this.deps.variations.generate(Position.fromData(card.position));
-      const drill = this.requireDrill();
-      const index = drill.items.length - 1 - offset;
-      const current = this.state.get();
-      const isReached = !('index' in current) || current.attempt === 'repeat' || index <= current.index;
-      if (drill.day !== day || isReached) return;
-      if (!variation || drill.items.some((item) => item.card.id === variation.key)) continue;
-      const item = { card: this.deps.scheduler.newCard(variation, 'variation'), loss: null };
-      this.drill = replaceItem(drill, index, item);
-      await this.deps.storage.saveDailyDrill(this.drill);
+      const index = this.requireDrill().items.findLastIndex(
+        ({ card: last }) => last.source !== 'variation' && !needsNewBoard(last),
+      );
+      if (!this.canChange(day, index)) return;
+      if (!variation || this.isAsked(variation)) continue;
+      await this.change(index, { card: this.deps.scheduler.newCard(variation, 'variation'), loss: null });
     }
+  }
+
+  /** Whether the day's position at this index hasn't been shown yet. */
+  private canChange(day: number, index: number): boolean {
+    const drill = this.requireDrill();
+    const current = this.state.get();
+    return (
+      drill.day === day && drill.items[index]?.loss === null && 'index' in current && current.index < index
+    );
+  }
+
+  private isAsked(position: Position): boolean {
+    return this.requireDrill().items.some(({ card }) => card.id === position.key);
+  }
+
+  private async change(index: number, item: DailyDrillItem): Promise<void> {
+    this.drill = replaceItem(this.requireDrill(), index, item);
+    await this.deps.storage.saveDailyDrill(this.drill);
   }
 
   private requireDrill(): DailyDrill {

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { type DrillState, isFixed, isMissed, summarizeDrill } from '../../application/drill-session';
 import { isMistake } from '../../application/mistake-analyzer';
-import type { DailyDrill, DailyDrillItem, DrillCard } from '../../application/records';
+import type { DailyDrill, DailyDrillItem } from '../../application/records';
 import { Board } from '../../domain/board';
 import { BoardScene } from '../board/BoardScene';
 import { PlayComparison } from '../board/PlayComparison';
@@ -55,7 +55,7 @@ function DrillContent({ state }: { state: DrillState }) {
           key={`${state.attempt}:${state.index}`}
           position={state.position}
           title={QUESTION_TEXT[state.attempt]}
-          note={state.hint ?? describeCard(state.drill.items[state.index]?.card)}
+          note={state.hint ?? describeItem(state.drill.items[state.index])}
           keepsOpen={state.attempt === 'second'}
           onConfirm={(play) => void session.answer(play)}
         />
@@ -124,9 +124,10 @@ function describeDay(drill: DailyDrill): string {
     : `You got ${fixed} of the ${missed} you missed right at the end. They all come back tomorrow.`;
 }
 
-function describeCard(card: DrillCard | undefined): string {
-  if (!card) return '';
-  const source = SOURCE_TEXT[card.source];
+function describeItem(item: DailyDrillItem | undefined): string {
+  if (!item) return '';
+  const { card, variant } = item;
+  const source = SOURCE_TEXT[variant ? 'variation' : card.source];
   return card.source === 'opening' ? source : `${source}. ${THEME_TEXT[card.theme].name}`;
 }
 

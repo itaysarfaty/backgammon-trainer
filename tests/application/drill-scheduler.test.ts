@@ -63,6 +63,14 @@ describe('the daily pick', () => {
     expect(ids).not.toContain('later');
   });
 
+  it('asks those that get a new board last', () => {
+    const fixed = (id: string) => ({ ...dueCard(id, 'race', TODAY - 5), schedule: { stage: 1, dueDay: TODAY - 5 } });
+    const picked = scheduler.pickDaily([fixed('a'), dueCard('new', 'race', TODAY), fixed('b')], TODAY);
+    expect(picked).toHaveLength(10);
+    expect(picked[0]?.id).toBe('new');
+    expect(picked.slice(-2).map(({ id }) => id)).toEqual(['a', 'b']);
+  });
+
   it('prefers the openings not seen for longest', () => {
     const seen = scheduler.pickDaily([], TODAY).map((card) => scheduler.review(card, 0, TODAY));
     const next = scheduler.pickDaily(seen, TODAY + 1);
