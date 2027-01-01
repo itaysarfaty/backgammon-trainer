@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { type DrillState, isFixed, isMissed, summarizeDrill } from '../../application/drill-session';
-import { adviseOn } from '../../application/advice';
 import { isMistake } from '../../application/mistake-analyzer';
 import type { DailyDrill, DailyDrillItem } from '../../application/records';
 import { BoardScene } from '../board/BoardScene';
@@ -8,9 +7,7 @@ import { PlayComparison } from '../board/PlayComparison';
 import { TurnInput } from '../board/TurnInput';
 import { Failure } from '../Failure';
 import { SOURCE_TEXT, THEME_TEXT } from '../format';
-import { AdviceNote } from '../AdviceNote';
 import { Headline } from '../Headline';
-import { useLoaded } from '../hooks/use-loaded';
 import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
 
@@ -32,11 +29,11 @@ export function DrillScreen() {
 
   return (
     <section aria-label="Drill">
-      {'drill' in state && (
+      {'index' in state && (
         <DrillProgress
           drill={state.drill}
-          current={'index' in state ? state.index : null}
-          isRepeat={'attempt' in state && state.attempt === 'repeat'}
+          current={state.index}
+          isRepeat={state.attempt === 'repeat'}
         />
       )}
       <DrillContent state={state} />
@@ -99,14 +96,27 @@ function DrillContent({ state }: { state: DrillState }) {
   }
 }
 
+/** Shows for the rest of the day, also when I come back to it. */
 function Done({ drill }: { drill: DailyDrill }) {
-  const { storage } = useServices();
-  const advice = useLoaded(async () => adviseOn(await storage.listDecisions()));
+  const { items } = drill;
   return (
-    <>
-      <Headline title={`${summarizeDrill(drill).correct} of ${drill.items.length} correct`} note={describeDay(drill)} />
-      {advice.status === 'loaded' && <AdviceNote advice={advice.value} />}
-    </>
+    <div className="drill-done">
+      <ol aria-hidden="true">
+        {items.map((item, index) => (
+          <li key={index} className={markFor(item, false)} />
+        ))}
+      </ol>
+      <Headline
+        title="Done for today"
+        note={
+          <>
+            You got {summarizeDrill(drill).correct} of {items.length} right.
+            <br />
+            Come back tomorrow for a new drill.
+          </>
+        }
+      />
+    </div>
   );
 }
 
@@ -122,16 +132,6 @@ const CORRECT_TEXT = {
   repeat: 'Correct this time',
 } as const;
 
-function describeDay(drill: DailyDrill): string {
-  const { missed, fixed } = summarizeDrill(drill);
-  if (missed === 0) return 'That’s today’s drill, without a miss.';
-  const ones = missed === 1 ? 'The one you missed comes back tomorrow.' : 'The ones you missed come back tomorrow.';
-  if (fixed === 0) return `That’s today’s drill. ${ones}`;
-  return missed === 1
-    ? 'You got the one you missed right at the end. It comes back tomorrow.'
-    : `You got ${fixed} of the ${missed} you missed right at the end. They all come back tomorrow.`;
-}
-
 function describeItem(item: DailyDrillItem | undefined): string {
   if (!item) return '';
   const { card, variant } = item;
@@ -140,7 +140,7 @@ function describeItem(item: DailyDrillItem | undefined): string {
 }
 
 /** One mark for each of the day's positions, colored by how it went. */
-function DrillProgress({ drill, current, isRepeat }: { drill: DailyDrill; current: number | null; isRepeat: boolean }) {
+function DrillProgress({ drill, current, isRepeat }: { drill: DailyDrill; current: number; isRepeat: boolean }) {
   const { items } = drill;
   return (
     <div className="drill-progress">
@@ -149,18 +149,16 @@ function DrillProgress({ drill, current, isRepeat }: { drill: DailyDrill; curren
           <li key={index} className={markFor(item, index === current)} />
         ))}
       </ol>
-      {current !== null && (
-        <span>
-          {isRepeat ? (
-            'Once more'
-          ) : (
-            <>
-              <span className="visually-hidden">Position </span>
-              {current + 1} of {items.length}
-            </>
-          )}
-        </span>
-      )}
+      <span>
+        {isRepeat ? (
+          'Once more'
+        ) : (
+          <>
+            <span className="visually-hidden">Position </span>
+            {current + 1} of {items.length}
+          </>
+        )}
+      </span>
     </div>
   );
 }

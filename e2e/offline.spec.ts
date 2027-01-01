@@ -76,7 +76,7 @@ test('works offline from a cold start: resume, play, drill and progress', async 
     await expect(page.getByText(`${position} of 10`)).toBeVisible();
     await answerPosition(page);
   }
-  const done = page.getByText(/\d+ of 10 correct/);
+  const done = page.getByText('Done for today');
   const repeat = page.getByText('You missed this one. Once more');
   for (;;) {
     await expect(done.or(repeat)).toBeVisible();
