@@ -1,7 +1,7 @@
 import { config } from '../config';
 import { BAR, type Board, HOME_TOP, OFF, opposite, type Step } from '../domain/board';
 import { hitChance } from '../domain/hit-chance';
-import { Play } from '../domain/play';
+import { checkerMoves, Play } from '../domain/play';
 import { Position } from '../domain/position';
 import { opponentOf, type Side } from '../domain/side';
 import type { Evaluation } from './engine';
@@ -24,8 +24,34 @@ export function explain(graded: GradedPlay): string {
   return [...(isMistake(loss) ? [] : ['Almost as good as the best move.']), first, ...rest].join(' ');
 }
 
+/**
+ * Points at what the best move does, without giving the move away. It is the
+ * same fact that the explanation opens with.
+ */
+export function hintFor(graded: GradedPlay): string {
+  const comparison = compareBoards(graded);
+  const reason = findReason(comparison);
+  if (reason) return reason.hint;
+  if (isRiskier(comparison)) return 'You can afford a bolder move here.';
+  const startsOf = ({ steps }: GradedPlay['played']) =>
+    checkerMoves(steps)
+      .map(({ from }) => from)
+      .sort()
+      .join();
+  return startsOf(graded.played) === startsOf(graded.best)
+    ? 'You picked the right checkers, but they have a better place to go.'
+    : 'Try a different checker.';
+}
+
 /** A sentence, given its subject. */
 type Sentence = (subject: string) => string;
+
+/** Something that the best move does and mine doesn't. */
+interface Reason {
+  readonly applies: boolean;
+  readonly says: Sentence;
+  readonly hint: string;
+}
 
 interface BoardComparison {
   readonly best: Outcome;
@@ -34,38 +60,61 @@ interface BoardComparison {
   readonly hasContact: boolean;
 }
 
-function describeBoards({ best, mine, hasContact }: BoardComparison): Sentence[] {
-  const fewerHits = mine.risk - best.risk;
-  const reasons: readonly (readonly [boolean, Sentence])[] = [
-    [best.hits > mine.hits, (it) => `${it} hits a computer checker, which has to start all over.`],
-    [
-      fewerHits >= config.feedback.explainMinRisk,
-      (it) =>
+function describeBoards(comparison: BoardComparison): Sentence[] {
+  const reason = findReason(comparison);
+  return [
+    ...(reason ? [reason.says] : []),
+    ...(isRiskier(comparison) ? [(it: string) => `${it} is easier to hit, but worth the risk here.`] : []),
+  ];
+}
+
+function isRiskier({ best, mine }: BoardComparison): boolean {
+  return best.risk - mine.risk >= config.feedback.explainMinRisk;
+}
+
+/** The first thing in this list that the best move does better. */
+function findReason({ best, mine, hasContact }: BoardComparison): Reason | undefined {
+  const reasons: readonly Reason[] = [
+    {
+      applies: best.hits > mine.hits,
+      says: (it) => `${it} hits a computer checker, which has to start all over.`,
+      hint: mine.hits > 0 ? 'You can hit more than one checker.' : 'You can hit a checker here.',
+    },
+    {
+      applies: mine.risk - best.risk >= config.feedback.explainMinRisk,
+      says: (it) =>
         best.risk === 0
           ? `${it} is safe from hits. After yours, the computer can hit you on ${percent(mine.risk)} of its rolls.`
           : `${it} is safer: the computer can hit you on ${percent(best.risk)} of its rolls, not ${percent(mine.risk)}.`,
-    ],
-    [best.off > mine.off, (it) => `${it} takes more of your checkers off.`],
-    [
-      hasContact && best.wall > mine.wall && best.wall >= config.feedback.explainMinWall,
-      (it) => `${it} builds a longer wall of pairs, and the computer can’t land on pairs.`,
-    ],
-    [
-      hasContact && best.homePairs > mine.homePairs,
-      (it) => `${it} guards one more spot near your home with a pair, where the computer can’t land.`,
-    ],
-    [
-      hasContact && best.farBack < mine.farBack,
-      (it) => `${it} gets a checker out of the computer’s home, before it’s trapped there.`,
-    ],
-    [!hasContact && best.outside < mine.outside, (it) => `${it} brings more checkers home.`],
+      hint: 'You can leave your checkers safer than that.',
+    },
+    {
+      applies: best.off > mine.off,
+      says: (it) => `${it} takes more of your checkers off.`,
+      hint: 'You can take more checkers off.',
+    },
+    {
+      applies: hasContact && best.wall > mine.wall && best.wall >= config.feedback.explainMinWall,
+      says: (it) => `${it} builds a longer wall of pairs, and the computer can’t land on pairs.`,
+      hint: 'You can build a longer wall of pairs.',
+    },
+    {
+      applies: hasContact && best.homePairs > mine.homePairs,
+      says: (it) => `${it} guards one more spot near your home with a pair, where the computer can’t land.`,
+      hint: 'You can guard one more spot near your home with a pair.',
+    },
+    {
+      applies: hasContact && best.farBack < mine.farBack,
+      says: (it) => `${it} gets a checker out of the computer’s home, before it’s trapped there.`,
+      hint: 'Look at your checkers in the computer’s home.',
+    },
+    {
+      applies: !hasContact && best.outside < mine.outside,
+      says: (it) => `${it} brings more checkers home.`,
+      hint: 'You can bring more checkers home.',
+    },
   ];
-  const reason = reasons.find(([applies]) => applies)?.[1];
-  const isRiskier = -fewerHits >= config.feedback.explainMinRisk;
-  return [
-    ...(reason ? [reason] : []),
-    ...(isRiskier ? [(it: string) => `${it} is easier to hit, but worth the risk here.`] : []),
-  ];
+  return reasons.find(({ applies }) => applies);
 }
 
 /** What can be seen on the board after a play. */

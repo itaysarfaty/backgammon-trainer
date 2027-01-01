@@ -15,6 +15,16 @@ async function playAnyMove(page: Page): Promise<void> {
   await confirm.click();
 }
 
+/** Answers a drill position, with a second try if the first is wrong. */
+async function answerPosition(page: Page): Promise<void> {
+  const next = page.getByRole('button', { name: 'Next' });
+  const retry = page.getByText('Not quite. Try again');
+  await playAnyMove(page);
+  await expect(next.or(retry)).toBeVisible();
+  if (await retry.isVisible()) await playAnyMove(page);
+  await next.click();
+}
+
 test('works offline from a cold start: resume, play, drill and progress', async ({ context }) => {
   const server = await preview({ preview: { port: 4173, strictPort: true }, logLevel: 'error' });
   const url = 'http://localhost:4173/';
@@ -55,10 +65,15 @@ test('works offline from a cold start: resume, play, drill and progress', async 
   await page.getByRole('button', { name: 'Drill' }).click();
   for (let position = 1; position <= 10; position++) {
     await expect(page.getByText(`${position} of 10`)).toBeVisible();
-    await playAnyMove(page);
-    await page.getByRole('button', { name: 'Next' }).click();
+    await answerPosition(page);
   }
-  await expect(page.getByText(/\d+ of 10 correct/)).toBeVisible();
+  const done = page.getByText(/\d+ of 10 correct/);
+  const repeat = page.getByText('You missed this one. Once more');
+  for (;;) {
+    await expect(done.or(repeat)).toBeVisible();
+    if (await done.isVisible()) break;
+    await answerPosition(page);
+  }
 
   await page.getByRole('button', { name: 'Progress' }).click();
   await expect(page.getByText(/\d+% good moves/)).toBeVisible();

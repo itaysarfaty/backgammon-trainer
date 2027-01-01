@@ -430,6 +430,11 @@ nav button[aria-current] {
   background: var(--action);
 }
 
+/* Missed at first, and right at the end. */
+.drill-progress .is-fixed {
+  background: linear-gradient(to right, var(--bad) 50%, var(--good) 50%);
+}
+
 /* My move or the best move, on the same board. */
 .switch {
   display: flex;

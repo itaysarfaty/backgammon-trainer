@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { explain } from '../../src/application/explanation';
+import { explain, hintFor } from '../../src/application/explanation';
 import type { Position } from '../../src/domain/position';
 import { outlook } from '../support/fakes';
 import { findPlay, whiteToPlay } from '../support/positions';
@@ -72,5 +72,30 @@ describe('what the best move does on the board', () => {
   it('admits when the best move takes more risk', () => {
     const position = whiteToPlay(opening, opening, [3, 1]);
     expect(explainPlays(position, '8/5 6/5', '8/7 8/5')).toContain('is easier to hit, but worth the risk here.');
+  });
+});
+
+describe('a hint', () => {
+  const opening = { 24: 2, 13: 5, 8: 3, 6: 5 };
+  const hint = (position: Position, played: string, best: string) =>
+    hintFor({
+      position: position.toData(),
+      theme: 'other',
+      played: { steps: findPlay(position, played).steps, evaluation: outlook(0) },
+      best: { steps: findPlay(position, best).steps, evaluation: outlook(0.1) },
+      loss: 0.1,
+    });
+
+  it('points at what the best move does', () => {
+    const hitting = whiteToPlay(opening, { 24: 1, 21: 1, 13: 5, 8: 3, 6: 5 }, [4, 2]);
+    expect(hint(hitting, '24/18', '8/4* 6/4')).toBe('You can hit a checker here.');
+    const start = whiteToPlay(opening, opening, [3, 1]);
+    expect(hint(start, '8/7 8/5', '8/5 6/5')).toBe('You can leave your checkers safer than that.');
+  });
+
+  it('falls back to which checkers to move', () => {
+    expect(hint(race, '6/3', '5/3 4/3')).toBe('Try a different checker.');
+    const wide = whiteToPlay({ 9: 1, 8: 1, 6: 13 }, { 6: 15 }, [2, 1]);
+    expect(hint(wide, '9/7 6/5', '9/8 6/4')).toBe('You picked the right checkers, but they have a better place to go.');
   });
 });

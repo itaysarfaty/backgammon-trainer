@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BackupService } from '../../src/application/backup-service';
 import { DrillScheduler } from '../../src/application/drill-scheduler';
-import { countCorrect, DrillSession } from '../../src/application/drill-session';
+import { DrillSession, summarizeDrill } from '../../src/application/drill-session';
 import { countHits, GameSession, type GameState } from '../../src/application/game-session';
 import { MistakeAnalyzer } from '../../src/application/mistake-analyzer';
 import { VariationGenerator } from '../../src/application/variation-generator';
@@ -163,8 +163,8 @@ describe('the daily drill', () => {
       if (state.phase === 'done') return state;
       if (state.phase !== 'question') throw new Error(`Stuck in phase ${state.phase}`);
       await session.answer(await choose(state.position));
-      expect(session.state.get().phase).toBe('answer');
-      session.next();
+      // A wrong first try is asked again, with a hint.
+      if (session.state.get().phase === 'answer') session.next();
     }
   }
 
@@ -174,7 +174,13 @@ describe('the daily drill', () => {
     const day = await answerAll(drill, worstPlay);
     expect(day.drill.items).toHaveLength(10);
     const missed = day.drill.items.filter(({ loss }) => (loss ?? 0) >= 0.05);
-    expect(countCorrect(day.drill)).toBe(10 - missed.length);
+    expect(missed.length).toBeGreaterThan(0);
+    expect(summarizeDrill(day.drill)).toEqual({
+      correct: 10 - missed.length,
+      missed: missed.length,
+      repeated: missed.length,
+      fixed: 0,
+    });
     expect((await storage.listCards()).filter(({ schedule }) => schedule)).toHaveLength(missed.length);
 
     await drill.open();
@@ -186,6 +192,58 @@ describe('the daily drill', () => {
     const missedIds = missed.map(({ card }) => card.id).sort();
     const repeatedIds = next.drill.items.slice(0, missed.length).map(({ card }) => card.id);
     expect(repeatedIds.sort()).toEqual(missedIds);
+  });
+
+  it('gives a hint and a second try before it shows the best move', async () => {
+    const { drill } = createSessions();
+    await drill.open();
+    const question = drill.state.get();
+    if (question.phase !== 'question') throw new Error('No question');
+    expect(question).toMatchObject({ attempt: 'first', hint: null });
+
+    await drill.answer(await worstPlay(question.position));
+    const retry = drill.state.get();
+    if (retry.phase !== 'question') throw new Error('No second try');
+    expect(retry).toMatchObject({ attempt: 'second', index: question.index });
+    expect(retry.hint).toBeTruthy();
+
+    await drill.answer(await bestPlay(retry.position));
+    expect(drill.state.get()).toMatchObject({ phase: 'answer', attempt: 'second', graded: { loss: 0 } });
+    // The first try is the one that counts.
+    const saved = await storage.loadDailyDrill();
+    expect(saved?.items[question.index]?.loss).toBeGreaterThanOrEqual(config.feedback.mistakeLoss);
+    expect((await storage.listCards())[0]?.schedule).toEqual({ stage: 0, dueDay: clock.day + 1 });
+  });
+
+  it('asks the missed ones once more at the end, and remembers that after a reload', async () => {
+    const first = createSessions().drill;
+    await first.open();
+    let missed = 0;
+    for (;;) {
+      const state = first.state.get();
+      if (state.phase !== 'question' || state.attempt === 'repeat') break;
+      const isSecond = state.attempt === 'second';
+      if (isSecond) missed++;
+      await first.answer(await (isSecond ? bestPlay : worstPlay)(state.position));
+      if (first.state.get().phase === 'answer') first.next();
+    }
+    expect(missed).toBeGreaterThan(1);
+
+    const second = createSessions(50).drill;
+    await second.open();
+    for (let repeat = 0; repeat < missed; repeat++) {
+      const state = second.state.get();
+      if (state.phase !== 'question') throw new Error('No repeat');
+      expect(state).toMatchObject({ attempt: 'repeat', hint: null });
+      await second.answer(await (repeat === 0 ? worstPlay : bestPlay)(state.position));
+      expect(second.state.get().phase).toBe('answer');
+      second.next();
+    }
+    const done = second.state.get();
+    if (done.phase !== 'done') throw new Error('Not done');
+    expect(summarizeDrill(done.drill)).toMatchObject({ missed, repeated: missed, fixed: missed - 1 });
+    const cards = (await storage.listCards()).filter(({ schedule }) => schedule);
+    expect(cards.every(({ schedule }) => schedule?.stage === 0)).toBe(true);
   });
 
   it('continues where I left off after a reload', async () => {

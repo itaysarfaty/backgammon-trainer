@@ -3,6 +3,7 @@ import type { Play } from '../domain/play';
 import { Position } from '../domain/position';
 import type { Clock } from './clock';
 import type { DrillScheduler } from './drill-scheduler';
+import { hintFor } from './explanation';
 import { isMistake, type MistakeAnalyzer } from './mistake-analyzer';
 import type { DailyDrill, DailyDrillItem, GradedPlay } from './records';
 import { type FailedState, runStep, Store } from './store';
@@ -13,11 +14,17 @@ interface DrillProgress {
   readonly drill: DailyDrill;
   /** Index of the current position. */
   readonly index: number;
+  /**
+   * What I am answering with: my first try, a second one after a hint, or the
+   * repeat at the end of a position that I missed.
+   */
+  readonly attempt: 'first' | 'second' | 'repeat';
 }
 
 export type DrillState =
   | { readonly phase: 'loading' }
-  | (DrillProgress & { readonly phase: 'question' | 'grading'; readonly position: Position })
+  | (DrillProgress & { readonly phase: 'question'; readonly position: Position; /** Set for a second try. */ readonly hint: string | null })
+  | (DrillProgress & { readonly phase: 'grading'; readonly position: Position })
   | (DrillProgress & { readonly phase: 'answer'; readonly graded: GradedPlay })
   | { readonly phase: 'done'; readonly drill: DailyDrill }
   | FailedState;
@@ -68,15 +75,21 @@ export class DrillSession {
     });
   }
 
+  /** Grades my answer. A wrong first try gets a hint and a second try before the best move is shown. */
   async answer(play: Play): Promise<void> {
     const current = this.state.get();
     if (current.phase !== 'question') return;
-    const { index, position } = current;
-    this.state.set({ ...current, phase: 'grading' });
+    const { index, position, attempt, drill: asked } = current;
+    this.state.set({ phase: 'grading', drill: asked, index, attempt, position });
     await runStep(this.state, async () => {
       const graded = await this.deps.analyzer.grade(position, play);
-      const drill = await this.recordAnswer(index, graded.loss);
-      this.state.set({ phase: 'answer', drill, index, graded });
+      // Only the first try counts, and it is saved at once, so closing the app doesn't undo it.
+      if (attempt === 'first') await this.recordAnswer(index, graded.loss);
+      if (attempt === 'repeat') await this.recordRepeat(index, graded.loss);
+      const drill = this.requireDrill();
+      if (attempt === 'first' && isMistake(graded.loss)) {
+        this.state.set({ phase: 'question', drill, index, attempt: 'second', position, hint: hintFor(graded) });
+      } else this.state.set({ phase: 'answer', drill, index, attempt, graded });
     });
   }
 
@@ -84,23 +97,33 @@ export class DrillSession {
     if (this.state.get().phase === 'answer') this.showNext();
   }
 
-  private async recordAnswer(index: number, loss: number): Promise<DailyDrill> {
+  private async recordAnswer(index: number, loss: number): Promise<void> {
     const cards = await this.deps.storage.listCards();
     // No waiting from here to the save, or a variation added meanwhile would be lost.
     const drill = this.requireDrill();
     const item = drill.items[index];
     if (!item) throw new Error('There is no such position in the drill');
-    const updated = replaceItem(drill, index, { card: item.card, loss });
+    const updated = replaceItem(drill, index, { ...item, loss });
     this.drill = updated;
     // The same position may have been missed in a game since the drill was made.
     const card = cards.find(({ id }) => id === item.card.id) ?? item.card;
     await this.deps.storage.recordAnswer(updated, this.deps.scheduler.review(card, loss, this.deps.clock.today()));
-    return updated;
+  }
+
+  /** Notes how a repeat went. The position comes back tomorrow either way. */
+  private async recordRepeat(index: number, repeatLoss: number): Promise<void> {
+    const drill = this.requireDrill();
+    const item = drill.items[index];
+    if (!item) throw new Error('There is no such position in the drill');
+    this.drill = replaceItem(drill, index, { ...item, repeatLoss });
+    await this.deps.storage.saveDailyDrill(this.drill);
   }
 
   private showNext(): void {
     const drill = this.requireDrill();
-    const index = drill.items.findIndex(({ loss }) => loss === null);
+    const unanswered = drill.items.findIndex(({ loss }) => loss === null);
+    const attempt = unanswered >= 0 ? 'first' : 'repeat';
+    const index = unanswered >= 0 ? unanswered : drill.items.findIndex((each) => isMissed(each) && !isRepeated(each));
     const item = drill.items[index];
     if (!item) {
       this.state.set({ phase: 'done', drill });
@@ -108,7 +131,7 @@ export class DrillSession {
     }
     const position = Position.fromData(item.card.position);
     this.deps.analyzer.prepare(position);
-    this.state.set({ phase: 'question', drill, index, position });
+    this.state.set({ phase: 'question', drill, index, attempt, position, hint: null });
   }
 
   /**
@@ -122,7 +145,7 @@ export class DrillSession {
       const drill = this.requireDrill();
       const index = drill.items.length - 1 - offset;
       const current = this.state.get();
-      const isReached = !('index' in current) || index <= current.index;
+      const isReached = !('index' in current) || current.attempt === 'repeat' || index <= current.index;
       if (drill.day !== day || isReached) return;
       if (!variation || drill.items.some((item) => item.card.id === variation.key)) continue;
       const item = { card: this.deps.scheduler.newCard(variation, 'variation'), loss: null };
@@ -141,6 +164,27 @@ function replaceItem(drill: DailyDrill, index: number, item: DailyDrillItem): Da
   return { ...drill, items: drill.items.with(index, item) };
 }
 
-export function countCorrect({ items }: DailyDrill): number {
-  return items.filter(({ loss }) => loss !== null && !isMistake(loss)).length;
+/** Whether my first answer was wrong. */
+export function isMissed({ loss }: DailyDrillItem): boolean {
+  return loss !== null && isMistake(loss);
+}
+
+function isRepeated({ repeatLoss }: DailyDrillItem): boolean {
+  return repeatLoss !== undefined;
+}
+
+/** Whether I missed a position at first, and then got it right at the end. */
+export function isFixed({ repeatLoss }: DailyDrillItem): boolean {
+  return repeatLoss !== undefined && !isMistake(repeatLoss);
+}
+
+/** How the day went, and how far its repeats are. */
+export function summarizeDrill({ items }: DailyDrill) {
+  const missed = items.filter(isMissed);
+  return {
+    correct: items.filter((item) => item.loss !== null && !isMissed(item)).length,
+    missed: missed.length,
+    repeated: missed.filter(isRepeated).length,
+    fixed: missed.filter(isFixed).length,
+  };
 }
