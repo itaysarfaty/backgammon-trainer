@@ -2,6 +2,9 @@ import type { AppLifecycle, AppStatus } from '../application/app-status';
 import type { BackgammonEngine } from '../application/engine';
 import { Store } from '../application/store';
 import type { ServiceWorkerHandle } from './service-worker';
+import { wait } from './system';
+
+const MIN_CHECK_MS = 700;
 
 const INITIAL: AppStatus = {
   engine: 'loading',
@@ -42,10 +45,14 @@ export class BrowserLifecycle implements AppLifecycle {
   async checkForUpdate(): Promise<void> {
     if (this.status.get().update === 'ready') return;
     this.update({ update: 'checking' });
-    const result = await this.serviceWorker.checkForUpdate().then(
-      () => 'newest' as const,
-      () => 'unknown' as const,
-    );
+    const [result] = await Promise.all([
+      this.serviceWorker.checkForUpdate().then(
+        () => 'newest' as const,
+        () => 'unknown' as const,
+      ),
+      // A check is often over at once, and would look as if nothing had happened.
+      wait(MIN_CHECK_MS),
+    ]);
     // The check also ends when a newer version was found and saved.
     if (this.status.get().update === 'checking') this.update({ update: result });
   }

@@ -35,8 +35,8 @@ async function publish(title: string): Promise<void> {
 async function install(page: Page): Promise<void> {
   await page.goto(URL);
   await page.getByRole('button', { name: 'Progress' }).click();
-  await expect(page.getByText('Ready to use offline.')).toBeVisible();
-  await expect(page.getByText('This is the newest version.')).toBeVisible();
+  await expect(page.getByText(/Works offline/)).toBeVisible();
+  await expect(page.getByText('Up to date')).toBeVisible();
   await page.getByRole('button', { name: 'Play' }).click();
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(page.getByText(/Tap (a|your) checker/)).toBeVisible();

@@ -5,7 +5,7 @@ import { Headline } from '../Headline';
 import { useLoaded } from '../hooks/use-loaded';
 import { useServices } from '../services';
 import { AboutApp } from './AboutApp';
-import { AppNotices, AppVersion } from './AppNotices';
+import { AppVersion, UpdateNotice } from './AppNotices';
 import { DataControls } from './DataControls';
 import { Settings } from './Settings';
 
@@ -14,7 +14,7 @@ export function ProgressScreen() {
   const loaded = useLoaded(async () => reportProgress(await storage.listDecisions()));
   return (
     <section aria-label="Progress">
-      <AppNotices />
+      <UpdateNotice />
       {loaded.status === 'loading' && <Headline title="Loading…" />}
       {loaded.status === 'failed' && <Headline title="Your progress could not be loaded" tone="bad" />}
       {loaded.status === 'loaded' && <Report report={loaded.value} />}

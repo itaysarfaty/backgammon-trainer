@@ -11,13 +11,24 @@
   --good: #0a6b3b;
   --bad: #b3261e;
   --nav-height: 60px;
-  /* The iPhone's status bar. Its blur reaches a little below it, so the page starts lower still. */
-  --status-bar: env(safe-area-inset-top, 0px);
-  --top: calc(var(--status-bar) + min(var(--status-bar), 0.75rem));
+  /* Where the page may start. */
+  --top: env(safe-area-inset-top, 0px);
   color-scheme: light;
   font: 16px/1.4 ui-rounded, system-ui, sans-serif;
   color: var(--ink);
   background: var(--paper);
+}
+
+/*
+ * On an iPhone's Home Screen, the blur reaches past the status bar. In a screenshot of one with a 62px bar,
+ * text was blurred down to 87px and sharp from 103px.
+ */
+@media (display-mode: standalone) and (orientation: portrait) {
+  @supports (-webkit-touch-callout: none) {
+    :root {
+      --top: calc(env(safe-area-inset-top, 0px) + 2.25rem);
+    }
+  }
 }
 
 * {
@@ -181,18 +192,6 @@ select {
   margin-top: 0;
 }
 
-.offline {
-  color: var(--ink-soft);
-  font-size: 0.875rem;
-  margin: 0 0 0.5rem;
-}
-
-.offline.is-ready::before {
-  content: '✓ ';
-  color: var(--good);
-  font-weight: 700;
-}
-
 details {
   scroll-margin-top: var(--top);
   border-top: 1px solid var(--line);
@@ -218,19 +217,51 @@ summary {
 }
 
 .version {
+  padding: 0.25rem 0 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+/* Keeps its height while the button is away. */
+.version > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+}
+
+.version .is-newest::before {
+  content: '✓ ';
+  color: var(--good);
+}
+
+/* A small action that shouldn't draw the eye. */
+.link {
+  padding-right: 0;
+  background: none;
+  color: var(--action);
+}
+
+.update {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  border-top: 1px solid var(--line);
+  margin-bottom: 1rem;
 }
 
-.version button {
+.update p {
+  margin: 0;
+}
+
+.update small {
+  display: block;
+}
+
+.update button {
   flex: none;
 }
 
-.setting small,
-.version small {
+.setting small {
   display: block;
 }
 

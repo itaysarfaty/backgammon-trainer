@@ -23,7 +23,7 @@ test('works offline from a cold start: resume, play, drill and progress', async 
   await first.goto(url);
   await first.getByRole('button', { name: 'New game' }).click();
   await first.getByRole('button', { name: 'Progress' }).click();
-  await expect(first.getByText('Ready to use offline.')).toBeVisible();
+  await expect(first.getByText(/Works offline/)).toBeVisible();
 
   // Going offline in the browser alone would still let a service worker reach the server.
   await server.close();
