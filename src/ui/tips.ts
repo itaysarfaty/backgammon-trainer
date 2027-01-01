@@ -92,8 +92,8 @@ const SKILL_TIPS: Record<Skill, Tip> = {
   pairs: { todo: 'Bring two checkers together', when: 'Look for a new pair on every roll. It can’t be captured.', drawing: MAKE_A_PAIR },
   capturing: { todo: 'Look for a capture first', when: 'Then check that you’re safe after it.', drawing: LOOK_FOR_CAPTURES },
   leaving: {
-    todo: 'Leave its home before a wall goes up',
-    when: 'Look at your farthest checkers early in the game.',
+    todo: 'Leave the computer’s home early',
+    when: 'Once it builds a wall of pairs, it’s hard to get out.',
     drawing: { isTop: true, mine: { 7: 1, 1: 2 }, theirs: { 4: 2, 5: 2 }, moves: [[7, 1]] },
   },
   finishing: {
