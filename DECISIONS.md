@@ -80,6 +80,7 @@ Smaller choices made while building version 1, with the reasons.
 
 ## Progress
 - The page answers one question at a time: how many of my moves are good, what to work on next, and how I do in each situation. What a situation means and how many moves were counted show after a tap, because all of it at once was too much to take in.
+- Progress and "Why" show a few small groups with clear space between them, because that many can be taken in at once. Situations are grouped by whether I do worse or better there than over all my moves. Those with fewer than 5 moves are one closed row, because "0%" of two moves looked like my worst side.
 - Settings, backups and the version have a page of their own, so Progress is only about how I play.
 - Averages count decisions from games only. Drill positions are picked for being hard, so they would distort the trend.
 - Once a habit can be named, it takes the place of the costliest theme, so that the app gives one piece of advice.

@@ -44,7 +44,12 @@ export function MoveCost({ graded, explanation: { cost, risk }, footnote }: Move
       >
         <summary>All the numbers</summary>
         <AllNumbers graded={graded} risk={risk} />
-        {footnote && <p className="soft">{footnote}</p>}
+        {footnote && (
+          <section>
+            <h4>This game</h4>
+            <p className="soft">{footnote}</p>
+          </section>
+        )}
       </details>
     </div>
   );
@@ -78,11 +83,11 @@ function Fact({ title, meaning, played, best }: FactProps) {
   return (
     <section className="fact">
       <h3>{title}</h3>
-      <p>{meaning}</p>
       <dl>
         <Bar name="Your move" look={best === undefined ? 'best' : 'played'} share={played} />
         {best !== undefined && <Bar name="Best move" look="best" share={best} />}
       </dl>
+      <p>{meaning}</p>
     </section>
   );
 }
@@ -112,30 +117,44 @@ function AllNumbers({ graded, risk }: { graded: GradedPlay; risk: Explanation['r
   const rowOf = (label: string, format: (move: GradedPlay['played']) => string) => row(label, format(played), format(best));
   return (
     <>
-      <table>
-        <thead>
-          <tr>
-            <td />
-            <th scope="col">Your move</th>
-            {!isBest && <th scope="col">Best move</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {rowOf('You win', ({ evaluation }) => formatPercent(evaluation.win))}
-          {row('You can be captured', formatPercent(risk.played), formatPercent(risk.best))}
-          {rowOf('You win double', ({ evaluation }) => formatPercent(evaluation.winGammon))}
-          {rowOf('You lose double', ({ evaluation }) => formatPercent(evaluation.loseGammon))}
-          {rowOf('Average points', ({ evaluation }) => formatEquity(evaluation.equity))}
-          {rowOf('In backgammon notation', ({ steps }) => formatPlay(Board.fromData(board), side, steps))}
-        </tbody>
-      </table>
-      <p className="soft">
-        A game counts double when the loser hasn’t taken any checkers off yet. Average points is what you would win or
-        lose per game from here{isBest ? '' : `, and your move cost you ${formatPoints(loss)}`}.
-      </p>
-      <p className="soft">
-        This kind of position: {name}. {meaning}
-      </p>
+      <section>
+        <table>
+          <thead>
+            <tr>
+              <td>
+                <h4>Chances</h4>
+              </td>
+              <th scope="col">Your move</th>
+              {!isBest && <th scope="col">Best move</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {rowOf('You win', ({ evaluation }) => formatPercent(evaluation.win))}
+            {rowOf('You win double', ({ evaluation }) => formatPercent(evaluation.winGammon))}
+            {rowOf('You lose double', ({ evaluation }) => formatPercent(evaluation.loseGammon))}
+            {row('You can be captured', formatPercent(risk.played), formatPercent(risk.best))}
+          </tbody>
+        </table>
+        <p className="soft">A game counts double when the loser hasn’t taken any checkers off yet.</p>
+      </section>
+      <section>
+        <h4>Points</h4>
+        <table>
+          <tbody>{rowOf('Average per game', ({ evaluation }) => formatEquity(evaluation.equity))}</tbody>
+        </table>
+        <p className="soft">
+          What you would win or lose per game from here{isBest ? '' : `. Your move cost you ${formatPoints(loss)}`}.
+        </p>
+      </section>
+      <section>
+        <h4>Position</h4>
+        <table>
+          <tbody>{rowOf('In backgammon notation', ({ steps }) => formatPlay(Board.fromData(board), side, steps))}</tbody>
+        </table>
+        <p className="soft">
+          {name}. {meaning}
+        </p>
+      </section>
     </>
   );
 }
