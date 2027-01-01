@@ -42,6 +42,25 @@ export class ThemeClassifier {
   }
 }
 
+/**
+ * Whether the side to move is the one that attacks, builds the wall or waits, and not only the one that faces it.
+ * In a theme without such roles it always is.
+ */
+export function hasLeadingRole(theme: Theme, { board, side }: Position): boolean {
+  switch (theme) {
+    case 'back game':
+      return playsBackGame(board, side);
+    case 'blitz':
+      return isBlitzing(board, side);
+    case 'priming':
+      return isPriming(board, side);
+    case 'holding':
+      return HOLDING_ANCHORS.some((point) => board.holds(side, point));
+    default:
+      return true;
+  }
+}
+
 const INITIAL = Board.initial();
 
 /** How many checkers have left the side's starting points. */

@@ -1,5 +1,6 @@
 import { config } from '../config';
-import { THEMES, type Theme } from '../domain/theme';
+import { Position } from '../domain/position';
+import { hasLeadingRole, THEMES, type Theme } from '../domain/theme';
 import { isMistake } from './mistake-analyzer';
 import type { Decision } from './records';
 
@@ -15,15 +16,25 @@ export interface ThemeProgress extends MoveSummary {
   readonly theme: Theme;
 }
 
+/** A theme from my side. Attacking and being attacked ask for different things. */
+export interface Situation {
+  /** Mixed positions teach no one thing. */
+  readonly theme: Exclude<Theme, 'other'>;
+  /** Whether it is me who attacks, builds the wall or waits. */
+  readonly isLeading: boolean;
+}
+
+export interface SituationProgress extends Situation, MoveSummary {}
+
 export interface ProgressReport {
   readonly overall: MoveSummary;
   /** Themes with at least one decision, the smallest share of good ones first. */
   readonly themes: readonly ThemeProgress[];
   /**
-   * The theme whose mistakes cost the most, once there are enough of them to mean something. Small losses in
-   * good moves don't count, and mixed positions teach no one thing.
+   * The situation whose mistakes cost the most, once there are enough of them to mean something. Small losses in
+   * good moves don't count.
    */
-  readonly costliest: ThemeProgress | null;
+  readonly costliest: SituationProgress | null;
 }
 
 /** Summarizes graded plays from games. Forced moves are never graded, so they don't count. */
@@ -34,22 +45,29 @@ export function reportProgress(decisions: readonly Decision[]): ProgressReport {
   }))
     .filter((progress) => progress.decisions > 0)
     .sort((a, b) => a.good / a.decisions - b.good / b.decisions || (b.averageLoss ?? 0) - (a.averageLoss ?? 0));
+  return { overall: summarize(decisions), themes, costliest: findCostliest(decisions) };
+}
+
+function findCostliest(decisions: readonly Decision[]): SituationProgress | null {
   const { minDecisionsToHighlight, minMistakesToHighlight } = config.progress;
-  const costOfMistakes = (theme: Theme) =>
-    decisions
-      .filter((decision) => decision.theme === theme && isMistake(decision.loss))
-      .reduce((sum, { loss }) => sum + loss, 0);
-  const [costliest] = themes
-    .filter(
-      ({ theme, decisions: met, good }) =>
-        theme !== 'other' && met >= minDecisionsToHighlight && met - good >= minMistakesToHighlight,
-    )
-    .sort((a, b) => costOfMistakes(b.theme) - costOfMistakes(a.theme));
-  return {
-    overall: summarize(decisions),
-    themes,
-    costliest: costliest ?? null,
-  };
+  const [costliest] = THEMES.filter((theme) => theme !== 'other')
+    .flatMap((theme) => {
+      const met = decisions.filter((decision) => decision.theme === theme);
+      if (met.length < minDecisionsToHighlight) return [];
+      const isLeadingIn = ({ position }: Decision) => hasLeadingRole(theme, Position.fromData(position));
+      return [true, false].map((isLeading) => ({
+        theme,
+        isLeading,
+        mine: met.filter((decision) => isLeadingIn(decision) === isLeading),
+      }));
+    })
+    .map(({ mine, ...situation }) => {
+      const cost = mine.reduce((sum, { loss }) => sum + (isMistake(loss) ? loss : 0), 0);
+      return { cost, progress: { ...situation, ...summarize(mine) } };
+    })
+    .filter(({ progress }) => progress.decisions - progress.good >= minMistakesToHighlight)
+    .sort((a, b) => b.cost - a.cost);
+  return costliest?.progress ?? null;
 }
 
 export function summarize(decisions: readonly Decision[]): MoveSummary {
