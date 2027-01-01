@@ -46,6 +46,8 @@ export const config = {
   progress: {
     /** A theme needs this many decisions before it can be named the costliest. */
     minDecisionsToHighlight: 5,
+    /** And this many mistakes, because one can be a slip. */
+    minMistakesToHighlight: 2,
   },
   play: {
     /** The computer's turn is shown in steps, so that it can be followed. First its roll, for this long. */

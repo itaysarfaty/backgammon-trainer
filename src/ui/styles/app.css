@@ -285,11 +285,6 @@ button:active,
   flex: 2;
 }
 
-.actions > .focus {
-  flex: 1;
-  margin: 0;
-}
-
 /* My line and the buttons share one place, so none of the screen is kept empty for buttons. */
 .bottom-line {
   display: grid;
@@ -335,8 +330,7 @@ button:active,
   pointer-events: none;
 }
 
-.notice,
-.focus {
+.notice {
   margin: 0 var(--cell) 1.25rem;
 }
 
@@ -445,20 +439,28 @@ summary::after {
   color: var(--muted);
 }
 
-.advice p {
-  margin: 0;
-  padding: 0 var(--cell);
+.advice > :not(h3) {
+  display: block;
+  margin: 0 var(--cell);
+}
+
+.advice strong {
   font-size: 1.25rem;
+  font-weight: 400;
   line-height: 1.25;
 }
 
-.advice p::first-letter {
-  text-transform: uppercase;
+.advice p {
+  padding-top: 0.25rem;
+  text-wrap: pretty;
+}
+
+.advice b {
+  font-weight: 600;
 }
 
 .advice small {
-  display: block;
-  padding: 0.125rem var(--cell) 0;
+  padding-top: 0.25rem;
 }
 
 .theme summary {

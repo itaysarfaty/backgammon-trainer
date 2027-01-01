@@ -1,15 +1,14 @@
 import { useEffect } from 'react';
 import { type DrillState, isFixed, isMissed, summarizeDrill } from '../../application/drill-session';
-import { reportHabits } from '../../application/habits';
+import { adviseOn } from '../../application/advice';
 import { isMistake } from '../../application/mistake-analyzer';
 import type { DailyDrill, DailyDrillItem } from '../../application/records';
-import { Board } from '../../domain/board';
 import { BoardScene } from '../board/BoardScene';
 import { PlayComparison } from '../board/PlayComparison';
 import { TurnInput } from '../board/TurnInput';
 import { Failure } from '../Failure';
 import { SOURCE_TEXT, THEME_TEXT } from '../format';
-import { HabitNote } from '../HabitNote';
+import { AdviceNote } from '../AdviceNote';
 import { Headline } from '../Headline';
 import { useLoaded } from '../hooks/use-loaded';
 import { useStore } from '../hooks/use-store';
@@ -102,14 +101,12 @@ function DrillContent({ state }: { state: DrillState }) {
 
 function Done({ drill }: { drill: DailyDrill }) {
   const { storage } = useServices();
-  const habits = useLoaded(async () => reportHabits(await storage.listDecisions()));
+  const advice = useLoaded(async () => adviseOn(await storage.listDecisions()));
   return (
-    <BoardScene
-      title={`${summarizeDrill(drill).correct} of ${drill.items.length} correct`}
-      note={describeDay(drill)}
-      board={Board.initial()}
-      actions={habits.status === 'loaded' && <HabitNote report={habits.value} />}
-    />
+    <>
+      <Headline title={`${summarizeDrill(drill).correct} of ${drill.items.length} correct`} note={describeDay(drill)} />
+      {advice.status === 'loaded' && <AdviceNote advice={advice.value} />}
+    </>
   );
 }
 
