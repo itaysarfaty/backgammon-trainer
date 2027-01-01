@@ -7,8 +7,8 @@ import { Position } from '../../domain/position';
 import { Headline } from '../Headline';
 import { useRestartHold } from '../hooks/use-restart-hold';
 import { BoardView } from './BoardView';
-import { ComparisonNumbers } from './ComparisonNumbers';
 import { MoveArrows } from './MoveArrows';
+import { MoveCost } from './MoveCost';
 
 interface PlayComparisonProps {
   readonly graded: GradedPlay;
@@ -16,16 +16,16 @@ interface PlayComparisonProps {
   readonly tone: 'good' | 'bad';
   /** The button that leads on. */
   readonly actions: ReactNode;
-  /** A last line, below the numbers. */
+  /** A last line, below all the numbers. */
   readonly footnote?: ReactNode;
 }
 
 type Choice = 'played' | 'best';
-type View = Choice | 'numbers';
+type View = Choice | 'cost';
 
 /**
  * Shows my move and the best move on one board, a tap apart. Each has one sentence and arrows for the
- * whole turn. The numbers are a third view in the same place, so that nothing else has to move.
+ * whole turn. What my move cost is a third view in the same place, so that nothing else has to move.
  */
 export function PlayComparison({ graded, title, tone, actions, footnote }: PlayComparisonProps) {
   const isBest = graded.loss === 0;
@@ -35,8 +35,8 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
   const explanation = useMemo(() => explain(graded), [graded]);
   const position = Position.fromData(graded.position);
   const { board, side, dice } = position;
-  // Behind the numbers, the board only keeps their place.
-  const shown = view === 'numbers' ? 'played' : view;
+  // Behind what it cost, the board only keeps their place.
+  const shown = view === 'cost' ? 'played' : view;
   const steps = alignPlays(board, side, { played: graded.played.steps, best: graded.best.steps })[shown];
   // One arrow for each die. With a double that could be too many, so there it's one for each checker.
   const moves = dice.isDouble ? checkerMoves(steps) : steps;
@@ -44,7 +44,9 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
   const views: readonly { view: View; name: string; sentence: string; look: string }[] = [
     { view: 'played', name: 'Your move', sentence: explanation.played, look: isBest ? 'best' : 'played' },
     ...(isBest ? [] : [{ view: 'best' as const, name: 'Best move', sentence: explanation.best, look: 'best' }]),
-    { view: 'numbers', name: 'Numbers', sentence: 'How often this happens.', look: 'numbers-tab' },
+    isBest
+      ? { view: 'cost', name: 'Your chances', sentence: 'Your chances after this move.', look: 'cost-tab' }
+      : { view: 'cost', name: 'Why', sentence: 'What your move cost you.', look: 'cost-tab' },
   ];
   return (
     <div className="scene comparison">
@@ -65,7 +67,7 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
         >
           <MoveArrows result={result} moves={moves} />
         </BoardView>
-        {view === 'numbers' && <ComparisonNumbers graded={graded} risk={explanation.risk} footnote={footnote} />}
+        {view === 'cost' && <MoveCost graded={graded} explanation={explanation} footnote={footnote} />}
       </div>
       <div className="switch" role="group" aria-label="What to show">
         {views.map((each) => (

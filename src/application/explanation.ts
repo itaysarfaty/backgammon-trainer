@@ -16,7 +16,18 @@ interface Contrast {
 
 export interface Explanation extends Contrast {
   /** How likely the computer is to be able to hit with its next roll, after each move. */
-  readonly risk: { readonly played: number; readonly best: number };
+  readonly risk: Shares;
+  /** What my move cost the most of. */
+  readonly cost: Cost;
+}
+
+interface Shares {
+  readonly played: number;
+  readonly best: number;
+}
+
+export interface Cost extends Shares {
+  readonly kind: 'win' | 'win double' | 'lose double' | 'win triple' | 'lose triple';
 }
 
 /**
@@ -26,15 +37,57 @@ export interface Explanation extends Contrast {
 export function explain(graded: GradedPlay): Explanation {
   const comparison = compareBoards(graded);
   const risk = { played: comparison.mine.risk, best: comparison.best.risk };
+  const cost = costOf(graded);
   const lesson = learnedLesson(graded);
   if (graded.loss === 0) {
     const praise = lesson ? LESSON_TEXT[lesson].best : 'You found the best move.';
-    return { played: praise, best: praise, risk };
+    return { played: praise, best: praise, risk, cost };
   }
   const { played, best } = lesson
     ? LESSON_TEXT[lesson]
     : (findReason(comparison) ?? (isRiskier(comparison) ? BOLDER : compareOutlooks(graded)));
-  return { played, best, risk };
+  return { played, best, risk, cost };
+}
+
+/** The outcome that lost me the most points. Wins count twice, because each one is also a game not lost. */
+function costOf({ played: { evaluation: played }, best: { evaluation: best } }: GradedPlay): Cost {
+  const win = { kind: 'win', played: played.win, best: best.win, points: 2 * (best.win - played.win) } as const;
+  const costs = [
+    win,
+    {
+      kind: 'win double',
+      played: played.winGammon,
+      best: best.winGammon,
+      points: best.winGammon - played.winGammon,
+    },
+    {
+      kind: 'lose double',
+      played: played.loseGammon,
+      best: best.loseGammon,
+      points: played.loseGammon - best.loseGammon,
+    },
+    {
+      kind: 'win triple',
+      played: played.winBackgammon,
+      best: best.winBackgammon,
+      points: best.winBackgammon - played.winBackgammon,
+    },
+    {
+      kind: 'lose triple',
+      played: played.loseBackgammon,
+      best: best.loseBackgammon,
+      points: played.loseBackgammon - best.loseBackgammon,
+    },
+  ] as const;
+  // A difference that gets lost in rounding would show two equal figures.
+  const visible = costs.filter(({ played, best, points }) => points > 0 && outOf100(played) !== outOf100(best));
+  const { kind, played: mine, best: other } = [...visible].sort((a, b) => b.points - a.points)[0] ?? win;
+  return { kind, played: mine, best: other };
+}
+
+/** A share as people say it: so many out of a hundred. */
+export function outOf100(share: number): number {
+  return Math.round(share * 100);
 }
 
 interface Reason extends Contrast {

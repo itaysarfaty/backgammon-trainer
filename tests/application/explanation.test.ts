@@ -59,7 +59,7 @@ describe('what the two moves do on the board', () => {
   it('compares the chances of being hit in words, and keeps them as numbers', () => {
     // A hit checker of mine comes in on 21 in both moves, and hits there.
     const entering = whiteToPlay({ 25: 1, 22: 1, 13: 3, 8: 5, 6: 5 }, { 6: 3, 5: 2, 4: 1, 8: 2, 13: 5, 16: 1, 22: 1 }, [6, 4]);
-    expect(explainPlays(entering, 'bar/21*/15', 'bar/21* 22/16')).toEqual({
+    expect(explainPlays(entering, 'bar/21*/15', 'bar/21* 22/16')).toMatchObject({
       played: 'You can be captured on almost every roll.',
       best: 'You’re harder to capture.',
       risk: { played: 33 / 36, best: 22 / 36 },
@@ -71,6 +71,18 @@ describe('what the two moves do on the board', () => {
   it('admits when the best move takes more risk', () => {
     const position = whiteToPlay(opening, opening, [3, 1]);
     expect(explainPlays(position, '8/5 6/5', '8/7 8/5').best).toBe('Easier to capture, but worth the risk.');
+  });
+});
+
+describe('what my move cost', () => {
+  it('is the outcome that lost the most points', () => {
+    expect(inRace({ win: 0.54, loseGammon: 0.11 }).cost).toEqual({ kind: 'win', played: 0.5, best: 0.54 });
+    expect(inRace({ win: 0.51, loseGammon: 0.1 }).cost).toEqual({ kind: 'lose double', played: 0.14, best: 0.1 });
+    expect(inRace({ win: 0.49, winGammon: 0.3 }).cost).toEqual({ kind: 'win double', played: 0.14, best: 0.3 });
+  });
+
+  it('skips a difference that rounding would hide', () => {
+    expect(inRace({ win: 0.504, loseGammon: 0.134 }).cost.kind).toBe('lose double');
   });
 });
 
