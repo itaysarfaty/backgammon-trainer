@@ -2,12 +2,12 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { BAR, Board } from '../../src/domain/board';
 import { Dice } from '../../src/domain/dice';
 import { Game } from '../../src/domain/game';
-import { formatPlay } from '../../src/domain/play';
 import { Position } from '../../src/domain/position';
 import { randomInt } from '../../src/domain/random';
 import type { GnubgEngine } from '../../src/infrastructure/engine/gnubg-engine';
 import type { GnubgRuntime } from '../../src/infrastructure/engine/gnubg-runtime';
 import { startLocalEngine } from '../support/local-engine';
+import { formatPlay } from '../support/notation';
 import { findPlay, whiteToPlay } from '../support/positions';
 import { SeededRandom } from '../support/seeded-random';
 

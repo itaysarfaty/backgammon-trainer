@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { Board, type Step } from '../../src/domain/board';
-import { checkerMoves, formatPlay } from '../../src/domain/play';
+import { checkerMoves } from '../../src/domain/play';
+import { formatPlay } from '../support/notation';
 
 const step = (from: number, to: number): Step => ({ from, to });
 

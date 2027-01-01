@@ -2,8 +2,6 @@ import type { ReactNode } from 'react';
 import { type Cost, type Explanation, outOf100 } from '../../application/explanation';
 import type { GradedPlay } from '../../application/records';
 import { config } from '../../config';
-import { Board } from '../../domain/board';
-import { formatPlay } from '../../domain/play';
 import { formatEquity, formatPercent, formatPoints, THEME_TEXT } from '../format';
 
 interface MoveCostProps {
@@ -106,7 +104,6 @@ function AllNumbers({ graded, risk }: { graded: GradedPlay; risk: Explanation['r
   const { played, best, loss, theme } = graded;
   const isBest = loss === 0;
   const { name, meaning } = THEME_TEXT[theme];
-  const { board, side } = graded.position;
   const row = (label: string, mine: string, other: string) => (
     <tr>
       <th scope="row">{label}</th>
@@ -146,15 +143,15 @@ function AllNumbers({ graded, risk }: { graded: GradedPlay; risk: Explanation['r
           What you would win or lose per game from here{isBest ? '' : `. Your move cost you ${formatPoints(loss)}`}.
         </p>
       </section>
-      <section>
-        <h4>Position</h4>
-        <table>
-          <tbody>{rowOf('In backgammon notation', ({ steps }) => formatPlay(Board.fromData(board), side, steps))}</tbody>
-        </table>
-        <p className="soft">
-          {name}. {meaning}
-        </p>
-      </section>
+      {/* A mixed position has nothing to say about itself. */}
+      {theme !== 'other' && (
+        <section>
+          <h4>Position</h4>
+          <p className="soft">
+            {name}. {meaning}
+          </p>
+        </section>
+      )}
     </>
   );
 }

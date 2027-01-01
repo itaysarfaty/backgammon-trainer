@@ -1,7 +1,7 @@
 import { Board, type PointCounts } from '../../src/domain/board';
 import { Dice } from '../../src/domain/dice';
-import { formatPlay } from '../../src/domain/play';
 import { Position } from '../../src/domain/position';
+import { formatPlay } from './notation';
 
 /** Fifteen black checkers parked on black's 1 point, which is white's 24 point. */
 export const PARKED: PointCounts = { 1: 15 };

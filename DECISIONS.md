@@ -44,7 +44,7 @@ Smaller choices made while building version 1, with the reasons.
 - Below the board, three things look different because they do different things: words with an underline change what I see, plain arrows move between mistakes, and the shaded band is the menu. The arrows never change place.
 - The switch below the board has three views: my move, the best move and why it's better, which takes the place of the board at the same size. So below the board there is only one switch and one button. When the numbers opened below it, they pushed everything down, away from the board.
 - "Why" says in words what my move cost, such as "You win less often", with two bars as proof. It names the outcome that cost the most points, and the risk of capture if that clearly differs. Percentages in a table left it to me to work out what they meant and which was better. Everything counts out of 100.
-- Nothing outside the numbers uses backgammon terms, notation or points. Moves are shown with arrows, a gammon is a "double win", and progress is the share of good moves.
+- Nothing outside the numbers uses backgammon terms or points, and move notation such as "13/7" is shown nowhere, because it was too technical. Moves are shown with arrows, a gammon is a "double win", and progress is the share of good moves.
 - My own checkers slide too, but faster than the computer's.
 - The Home Screen app on an iPhone starts 36px below the status bar, because the blur there reaches past the bar. The distance was measured on a real screenshot.
 - The page itself never scrolls. Only the area above the navigation does, and only when a screen is too tall for it. On an iPhone's Home Screen the whole page could slide under the status bar even when it fitted.
