@@ -4,6 +4,8 @@ A mistake coach for backgammon that works offline. Play games against GNU Backga
 
 Everything runs in the browser, including the engine. There is no server and no account, and your data stays on your device.
 
+**Live app:** https://backgammon-trainer-flame.vercel.app/
+
 - **Play** full games. The app interrupts only when a move loses 0.10 points or more.
 - **Review** the three costliest mistakes of each game, with both plays on the board.
 - **Drill** ten positions a day: your own mistakes, variations of them, and opening rolls.
@@ -11,7 +13,7 @@ Everything runs in the browser, including the engine. There is no server and no 
 
 ## Use it on a phone
 
-Open the app's address while online and wait until Progress says "Ready to use offline." The first load is about 11 MB. On an iPhone, add the app to the Home Screen, then open it from there **once while online**, because iOS gives Home Screen apps their own storage. Use Progress > Export now and then to keep a copy of your data.
+Open the [live app](https://backgammon-trainer-flame.vercel.app/) while online and wait until Progress says "Ready to use offline." The first load is about 11 MB. On an iPhone, add the app to the Home Screen, then open it from there **once while online**, because iOS gives Home Screen apps their own storage. Use Progress > Export now and then to keep a copy of your data.
 
 ## Develop
 
