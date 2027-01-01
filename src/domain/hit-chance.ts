@@ -15,11 +15,3 @@ export function hitChance(board: Board, side: Side): number {
     .reduce((rolls, dice) => rolls + (dice.isDouble ? 1 : 2), 0);
   return hitting / ROLLS;
 }
-
-/** The side's points, in its own numbering, where a lone checker can be hit by some roll. */
-export function pointsAtRisk(board: Board, side: Side): number[] {
-  const lone = board.occupiedPoints(side).filter((point) => point < BAR && board.count(side, point) === 1);
-  if (lone.length === 0 || !board.hasContact()) return [];
-  const results = Dice.all().flatMap((dice) => legalPlays(board, opponentOf(side), dice).map(({ result }) => result));
-  return lone.filter((point) => results.some((result) => result.count(side, point) === 0));
-}

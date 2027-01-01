@@ -728,8 +728,25 @@ nav button[aria-current]::before {
   background: linear-gradient(to right, var(--bad) 50%, var(--good) 50%);
 }
 
-.shared-note {
-  margin: 0.125rem var(--cell) 0.375rem;
+.comparison .headline {
+  min-height: 0;
+}
+
+/* One sentence for each move, in the same place. */
+.contrast {
+  display: grid;
+  margin: 0.25rem var(--cell) 0.75rem;
+}
+
+.contrast p {
+  grid-area: 1 / 1;
+  margin: 0;
+  font-size: 1.125rem;
+  text-wrap: balance;
+}
+
+.contrast .is-hidden {
+  visibility: hidden;
 }
 
 /* My move or the best move, on the same board. */
