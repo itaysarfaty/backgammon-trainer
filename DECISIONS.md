@@ -19,6 +19,7 @@ Smaller choices made while building version 1, with the reasons.
 - Buttons appear only when they work. Blue always means "you can do this", and green and red only mean right and wrong.
 - After a pick, only that checker and the places it can go stand out. Orange marks the computer's last move.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
+- Arrows are straight, one for each checker from where it starts to where it ends, with no stops. The start is a faded outline and the end a solid checker.
 - A loss has a name, such as "Mistake" or "Big mistake", next to its points. The engine's chances are under "See the numbers".
 - On screen the engine is called the computer, and each theme has a plain name with a short meaning. Both texts are in `src/ui/format.ts`.
 

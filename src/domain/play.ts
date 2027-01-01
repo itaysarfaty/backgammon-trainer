@@ -21,24 +21,41 @@ export class Play {
   }
 }
 
+/** The steps of a turn, grouped by the checker that took them. */
+export function stepsByChecker(steps: readonly Step[]): Step[][] {
+  const checkers: Step[][] = [];
+  for (const step of steps) {
+    const same = checkers.find((taken) => taken.at(-1)?.to === step.from);
+    if (same) same.push(step);
+    else checkers.push([step]);
+  }
+  return checkers;
+}
+
+/** Where each checker that moved started and ended, without the stops on its way. */
+export function checkerMoves(steps: readonly Step[]): Step[] {
+  return stepsByChecker(steps).map((taken) => ({
+    from: taken[0]?.from ?? OFF,
+    to: taken.at(-1)?.to ?? OFF,
+  }));
+}
+
 // Standard notation, such as "13/7*/5" or "6/5(2)".
 export function formatPlay(board: Board, side: Side, steps: readonly Step[]): string {
-  const moves: { path: string; from: number; to: number; endsWithHit: boolean }[] = [];
+  const hitting = new Set<Step>();
   let current = board;
   for (const step of steps) {
-    const hit = current.hits(side, step.to);
-    const previous = moves.find((move) => move.to === step.from && move.to !== OFF);
-    if (previous) {
-      const origin = previous.endsWithHit ? previous.path : previous.path.replace(/\/[^/]*$/, '');
-      previous.path = `${origin}/${pointName(step.to)}${hit ? '*' : ''}`;
-      previous.to = step.to;
-      previous.endsWithHit = hit;
-    } else {
-      const path = `${pointName(step.from)}/${pointName(step.to)}${hit ? '*' : ''}`;
-      moves.push({ path, from: step.from, to: step.to, endsWithHit: hit });
-    }
+    if (current.hits(side, step.to)) hitting.add(step);
     current = current.step(side, step);
   }
+  const moves = stepsByChecker(steps).map((taken) => {
+    const from = taken[0]?.from ?? OFF;
+    const to = taken.at(-1)?.to ?? OFF;
+    // A stop on the way is named only when it hits.
+    const stops = taken.filter((step) => step === taken.at(-1) || hitting.has(step));
+    const path = [pointName(from), ...stops.map((step) => pointName(step.to) + (hitting.has(step) ? '*' : ''))].join('/');
+    return { path, from, to };
+  });
 
   const groups = new Map<string, { path: string; count: number }>();
   for (const { path } of moves.sort((a, b) => b.from - a.from || b.to - a.to)) {

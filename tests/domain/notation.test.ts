@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { Board, type Step } from '../../src/domain/board';
-import { formatPlay } from '../../src/domain/play';
+import { checkerMoves, formatPlay } from '../../src/domain/play';
 
 const step = (from: number, to: number): Step => ({ from, to });
 
@@ -14,4 +14,16 @@ it.each<[string, Board, Step[]]>([
   ['6/2*(2)', Board.of({ 6: 2 }, { 23: 1 }), [step(6, 2), step(6, 2)]],
 ])('writes %s', (notation, board, steps) => {
   expect(formatPlay(board, 'white', steps)).toBe(notation);
+});
+
+it('follows each checker from its start to its end', () => {
+  const steps = [
+    { from: 13, to: 8 },
+    { from: 24, to: 22 },
+    { from: 8, to: 5 },
+  ];
+  expect(checkerMoves(steps)).toEqual([
+    { from: 13, to: 5 },
+    { from: 24, to: 22 },
+  ]);
 });
