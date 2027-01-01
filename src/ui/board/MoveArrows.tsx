@@ -1,6 +1,5 @@
 import { MY_SIDE } from '../../application/players';
 import { BAR, type Board, OFF, type Step } from '../../domain/board';
-import { checkerMoves } from '../../domain/play';
 import { barSpot, type BoardLayout, CHECKER_RADIUS, COLUMN, spotOf, WIDTH } from './geometry';
 import { useBoardLayout } from './layout-context';
 
@@ -12,7 +11,8 @@ interface Place {
 interface Arrow {
   readonly start: Place;
   readonly end: Place;
-  readonly isOff: boolean;
+  /** Whether the checker stays there. It may move on, or leave the board. */
+  readonly staysAtEnd: boolean;
 }
 
 const RADIUS = CHECKER_RADIUS - 1.5;
@@ -23,28 +23,26 @@ const HEAD_HALF_WIDTH = 8;
 interface MoveArrowsProps {
   /** The board after my play. */
   readonly result: Board;
-  /** The steps to draw. Others that led to this board are left out. */
-  readonly steps: readonly Step[];
+  /** The moves that led to it, in order. Each gets an arrow. */
+  readonly moves: readonly Step[];
 }
 
-/**
- * Draws steps on the board they lead to: one straight arrow for each checker, from an empty outline where it
- * was to where it is now.
- */
-export function MoveArrows({ result, steps }: MoveArrowsProps) {
-  const arrows = layOut(useBoardLayout(), result, checkerMoves(steps));
+/** Draws moves on the board they lead to: straight arrows from an empty outline to where each checker is now. */
+export function MoveArrows({ result, moves }: MoveArrowsProps) {
+  const arrows = layOut(useBoardLayout(), result, moves);
   return (
     <g className="arrows" aria-hidden="true">
-      {arrows.map(({ start, end, isOff }, index) => (
-        <g key={index}>
-          <circle className="arrow-from" cx={start.x} cy={start.y} r={RADIUS} />
-          {!isOff && <circle className="arrow-to" cx={end.x} cy={end.y} r={RADIUS} />}
-        </g>
+      {arrows.map(({ start }, index) => (
+        <circle key={index} className="arrow-from" cx={start.x} cy={start.y} r={RADIUS} />
       ))}
-      {/* Drawn after every circle, so that no arrow is covered. */}
-      {arrows.map(({ start, end, isOff }, index) => (
-        <StraightArrow key={index} start={start} end={end} endGap={isOff ? 0 : RADIUS + 1} />
+      {arrows.map(({ start, end }, index) => (
+        <StraightArrow key={index} start={start} end={end} endGap={end.x === OFF_X ? 0 : RADIUS + 1} />
       ))}
+      {/* On top, so that an arrow that passes a moved checker doesn't seem to take it along. */}
+      {arrows.map(
+        ({ end, staysAtEnd }, index) =>
+          staysAtEnd && <circle key={index} className="arrow-to" cx={end.x} cy={end.y} r={RADIUS} />,
+      )}
     </g>
   );
 }
@@ -91,16 +89,19 @@ export function TravelArrow() {
 
 /** Gives each checker its own place, and lines up arrows that share both points. */
 function layOut(layout: BoardLayout, result: Board, moves: readonly Step[]): Arrow[] {
+  const goesOn = ({ to }: Step, index: number) => moves.slice(index + 1).some(({ from }) => from === to);
   const arrows = moves.map((move, index) => {
     const { from, to } = move;
     const earlier = moves.slice(0, index);
     const alreadyThere = earlier.filter((each) => each.to === to).length;
+    const staysAtEnd = to !== OFF && !goesOn(move, index);
+    const onEnd = result.count(MY_SIDE, to);
     return {
       ...move,
-      isOff: to === OFF,
+      staysAtEnd,
       // Outlines lie on top of the checkers that are still there.
       start: placeOn(layout, from, result.count(MY_SIDE, from) + earlier.filter((each) => each.from === from).length),
-      end: placeOn(layout, to, to === OFF ? alreadyThere : result.count(MY_SIDE, to) - 1 - alreadyThere),
+      end: placeOn(layout, to, to === OFF ? alreadyThere : staysAtEnd ? onEnd - 1 - alreadyThere : onEnd),
     };
   });
   return arrows.map((arrow) => {

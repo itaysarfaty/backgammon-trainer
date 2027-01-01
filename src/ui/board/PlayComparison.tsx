@@ -1,9 +1,9 @@
 import { type ReactNode, useMemo, useState } from 'react';
 import { explain, type Explanation } from '../../application/explanation';
-import { differenceOf, diceInQuestion } from '../../application/move-difference';
+import { alignPlays } from '../../application/play-routes';
 import type { GradedPlay } from '../../application/records';
 import { Board } from '../../domain/board';
-import { formatPlay, Play } from '../../domain/play';
+import { checkerMoves, formatPlay, Play } from '../../domain/play';
 import { Position } from '../../domain/position';
 import { formatEquity, formatPercent, formatPoints, THEME_TEXT } from '../format';
 import { Headline } from '../Headline';
@@ -24,8 +24,8 @@ interface PlayComparisonProps {
 type Choice = 'played' | 'best';
 
 /**
- * Shows my move and the best move on one board, a tap apart. Each has one sentence, and arrows only for what
- * the other move does differently. All else waits among the numbers.
+ * Shows my move and the best move on one board, a tap apart. Each has one sentence and arrows for the
+ * whole turn. All else waits among the numbers.
  */
 export function PlayComparison({ graded, title, tone, actions, footnote }: PlayComparisonProps) {
   const isBest = graded.loss === 0;
@@ -35,9 +35,9 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
   const explanation = useMemo(() => explain(graded), [graded]);
   const position = Position.fromData(graded.position);
   const { board, side, dice } = position;
-  const difference = isBest
-    ? { shared: [], played: graded.played.steps, best: [] }
-    : differenceOf(board, side, graded.played.steps, graded.best.steps);
+  const steps = alignPlays(board, side, { played: graded.played.steps, best: graded.best.steps })[shown];
+  // One arrow for each die. With a double that could be too many, so there it's one for each checker.
+  const moves = dice.isDouble ? checkerMoves(steps) : steps;
   const result = Play.from(board, side, graded[shown].steps).result;
   const choices: readonly { choice: Choice; name: string }[] = isBest
     ? [{ choice: 'played', name: 'Your move' }]
@@ -75,9 +75,9 @@ export function PlayComparison({ graded, title, tone, actions, footnote }: PlayC
         <BoardView
           board={result}
           label={shown === 'best' ? 'The best move' : 'Your move'}
-          roll={{ dice, isMine: true, remaining: diceInQuestion(difference, dice) }}
+          roll={{ dice, isMine: true }}
         >
-          <MoveArrows result={result} steps={difference[shown]} />
+          <MoveArrows result={result} moves={moves} />
         </BoardView>
       </div>
       <details
