@@ -1,6 +1,7 @@
 import { config } from '../config';
 import { BAR, type Board, HOME_TOP, OFF, opposite, type Step } from '../domain/board';
 import { hitChance } from '../domain/hit-chance';
+import { followsLesson, type Lesson } from '../domain/lesson';
 import { checkerMoves, Play } from '../domain/play';
 import { Position } from '../domain/position';
 import { opponentOf, type Side } from '../domain/side';
@@ -8,27 +9,111 @@ import type { Evaluation } from './engine';
 import { isMistake } from './mistake-analyzer';
 import type { GradedPlay } from './records';
 
+export interface Explanation {
+  /** The rule to take away, when the position teaches one and my move followed it or should have. */
+  readonly lesson: string | null;
+  readonly reason: string;
+}
+
 /**
  * Says in everyday words how the best move differs from mine, in up to three short
  * sentences: what it does on the board, whether it takes more risk, and what that is
  * worth. The first two are facts about the two boards, and the last comes from the engine.
+ * When there is a lesson, it takes the place of the facts about the boards.
  */
-export function explain(graded: GradedPlay): string {
+export function explain(graded: GradedPlay): Explanation {
   const { played, best, loss } = graded;
-  if (loss === 0) return 'You found the best move.';
-  const sentences = [
-    ...describeBoards(compareBoards(graded)),
-    describeOutlook(best.evaluation, played.evaluation),
-  ];
-  const [first = '', ...rest] = sentences.map((says, index) => says(index === 0 ? 'The best move' : 'It'));
-  return [...(isMistake(loss) ? [] : ['Almost as good as the best move.']), first, ...rest].join(' ');
+  const lesson = relevantLesson(graded);
+  const text = lesson && LESSON_TEXT[lesson];
+  return {
+    lesson: text?.title ?? null,
+    reason: [
+      ...(loss === 0 ? (text ? [] : ['You found the best move.']) : isMistake(loss) ? [] : ['Almost as good as the best move.']),
+      ...(text ? [text.fact] : []),
+      ...(loss === 0
+        ? []
+        : compareMoves([
+            ...(text ? [] : describeBoards(compareBoards(graded))),
+            describeOutlook(best.evaluation, played.evaluation),
+          ])),
+    ].join(' '),
+  };
 }
+
+function compareMoves(sentences: readonly Sentence[]): string[] {
+  return sentences.map((says, index) => says(index === 0 ? 'The best move' : 'It'));
+}
+
+/** The position's lesson, unless my move was wrong for another reason. */
+function relevantLesson({ lesson, position: data, played, loss }: GradedPlay): Lesson | null {
+  if (!lesson) return null;
+  const position = Position.fromData(data);
+  const isFollowed = followsLesson(lesson, position, Play.from(position.board, position.side, played.steps));
+  return isFollowed === isMistake(loss) ? null : lesson;
+}
+
+interface LessonText {
+  readonly title: string;
+  /** What the good moves have in common. */
+  readonly fact: string;
+  readonly hint: string;
+}
+
+const LESSON_TEXT: Record<Lesson, LessonText> = {
+  hit: {
+    title: 'Hit when it counts.',
+    fact: 'Every good move here hits a computer checker and sends it all the way back.',
+    hint: 'You can hit a checker here.',
+  },
+  'hold fire': {
+    title: 'You don’t have to hit.',
+    fact: 'You could hit here, but every good move does something else.',
+    hint: 'Hitting isn’t the best idea here.',
+  },
+  'pair up': {
+    title: 'Make a pair.',
+    fact: 'Every good move here makes a new pair near your home, where the computer can’t land.',
+    hint: 'You can make a new pair near your home.',
+  },
+  'stay safe': {
+    title: 'Stay safe.',
+    fact: 'Every good move here leaves no checker alone where it could be hit.',
+    hint: 'You can move without leaving a checker alone.',
+  },
+  'be bold': {
+    title: 'Take the risk.',
+    fact: 'You could play it safe here, but every good move leaves a checker alone.',
+    hint: 'Playing it safe isn’t the best idea here.',
+  },
+  run: {
+    title: 'Get out.',
+    fact: 'Every good move here gets a checker out of the computer’s home.',
+    hint: 'Look at your checkers in the computer’s home.',
+  },
+  wait: {
+    title: 'Stay put.',
+    fact: 'You could leave the computer’s home here, but every good move waits.',
+    hint: 'Your checkers in the computer’s home can wait.',
+  },
+  'take off': {
+    title: 'Take checkers off.',
+    fact: 'Every good move here takes at least one off.',
+    hint: 'You can take a checker off.',
+  },
+  'come home': {
+    title: 'Bring them home.',
+    fact: 'Every good move here brings a checker into your home.',
+    hint: 'You can bring a checker home.',
+  },
+};
 
 /**
  * Points at what the best move does, without giving the move away. It is the
  * same fact that the explanation opens with.
  */
 export function hintFor(graded: GradedPlay): string {
+  const lesson = relevantLesson(graded);
+  if (lesson) return LESSON_TEXT[lesson].hint;
   const comparison = compareBoards(graded);
   const reason = findReason(comparison);
   if (reason) return reason.hint;

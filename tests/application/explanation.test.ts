@@ -19,7 +19,7 @@ function explainPlays(
     played: { steps: findPlay(position, played).steps, evaluation: outlook(0, before) },
     best: { steps: findPlay(position, best).steps, evaluation: outlook(loss, { ...before, ...change }) },
     loss,
-  });
+  }).reason;
 }
 
 // Nobody can be hit any more, and both plays look alike.
@@ -72,6 +72,38 @@ describe('what the best move does on the board', () => {
   it('admits when the best move takes more risk', () => {
     const position = whiteToPlay(opening, opening, [3, 1]);
     expect(explainPlays(position, '8/5 6/5', '8/7 8/5')).toContain('is easier to hit, but worth the risk here.');
+  });
+});
+
+describe('a lesson', () => {
+  const position = whiteToPlay({ 24: 2, 13: 5, 8: 3, 6: 5 }, { 24: 1, 21: 1, 13: 5, 8: 3, 6: 5 }, [4, 2]);
+  const graded = (played: string, loss: number) => ({
+    position: position.toData(),
+    theme: 'other' as const,
+    lesson: 'hit' as const,
+    played: { steps: findPlay(position, played).steps, evaluation: outlook(0, before) },
+    best: { steps: findPlay(position, '8/4* 6/4').steps, evaluation: outlook(loss, { ...before, win: 0.54 }) },
+    loss,
+  });
+
+  it('takes the place of the facts about the boards, and gives the hint', () => {
+    expect(explain(graded('24/18', 0.1))).toEqual({
+      lesson: 'Hit when it counts.',
+      reason:
+        'Every good move here hits a computer checker and sends it all the way back. In 100 games, the best move wins 4 more.',
+    });
+    expect(hintFor(graded('24/18', 0.1))).toBe('You can hit a checker here.');
+  });
+
+  it('is given for a right answer too', () => {
+    expect(explain(graded('8/4* 6/4', 0))).toMatchObject({
+      lesson: 'Hit when it counts.',
+      reason: expect.stringMatching(/^Every good move here hits/) as string,
+    });
+  });
+
+  it('is left out when my move was wrong for another reason', () => {
+    expect(explain(graded('24/22 8/4*', 0.1)).lesson).toBeNull();
   });
 });
 

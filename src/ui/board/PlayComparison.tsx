@@ -26,7 +26,7 @@ export function PlayComparison({ graded, title, tone, actions }: PlayComparisonP
   // After a restart, the game would go on without showing this again.
   useRestartHold(true);
   const [shown, setShown] = useState<Choice>(isBest ? 'played' : 'best');
-  const reason = useMemo(() => explain(graded), [graded]);
+  const { lesson, reason } = useMemo(() => explain(graded), [graded]);
   const position = Position.fromData(graded.position);
   const choices: readonly { choice: Choice; name: string }[] = isBest
     ? [{ choice: 'played', name: 'Your move' }]
@@ -39,7 +39,12 @@ export function PlayComparison({ graded, title, tone, actions }: PlayComparisonP
       <Headline
         title={title}
         tone={tone}
-        note={reason}
+        note={
+          <>
+            {lesson && <strong>{lesson} </strong>}
+            {reason}
+          </>
+        }
       />
       <div className="switch" role="group" aria-label="Move shown on the board">
         {choices.map(({ choice, name }) => (

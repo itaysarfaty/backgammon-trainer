@@ -7,7 +7,7 @@ Everything runs in the browser, including the engine. There is no server and no 
 **Live app:** https://backgammon-trainer-flame.vercel.app/
 
 - **Play** full games. The app interrupts only when a move loses 0.10 points or more.
-- **Review** the three costliest mistakes of each game, with both plays on the board.
+- **Review** the three costliest mistakes of each game, with both plays on the board and, where there is one, the lesson to take away.
 - **Drill** ten positions a day: your own mistakes, variations of them, and opening rolls. A wrong answer gets a hint and a second try.
 - **Progress** shows the average equity you lose per decision, overall and by theme.
 
