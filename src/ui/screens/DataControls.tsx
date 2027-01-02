@@ -13,9 +13,9 @@ export function DataControls() {
   const { isStoragePersistent } = useStore(lifecycle.status);
   const [pending, setPending] = useState<TrainingData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isOpen, setIsOpen] = useState(false);
-  // Picking a file leaves the app for a moment.
-  useRestartHold(isOpen);
+  const [isBusy, setIsBusy] = useState(false);
+  // Sharing or picking a file leaves the app for a moment.
+  useRestartHold(isBusy || pending !== null);
 
   const attempt = async (action: () => Promise<void>) => {
     setError(null);
@@ -29,16 +29,26 @@ export function DataControls() {
   const exportData = () =>
     attempt(async () => {
       const date = new Intl.DateTimeFormat('en-CA').format();
-      await shareOrDownload(`backgammon-trainer-${date}.json`, await backup.export());
+      setIsBusy(true);
+      try {
+        await shareOrDownload(`backgammon-trainer-${date}.json`, await backup.export());
+      } finally {
+        setIsBusy(false);
+      }
     });
 
   const readFile = (event: ChangeEvent<HTMLInputElement>) => {
     const [file] = event.target.files ?? [];
     event.target.value = '';
-    if (!file) return;
+    if (!file) {
+      setIsBusy(false);
+      return;
+    }
     void attempt(async () => {
       setPending(null);
       setPending(backup.parse(await file.text()));
+    }).finally(() => {
+      setIsBusy(false);
     });
   };
 
@@ -49,32 +59,44 @@ export function DataControls() {
     });
 
   return (
-    <details
-      onToggle={(event) => {
-        setIsOpen(event.currentTarget.open);
-      }}
-    >
-      <summary>Back up your data</summary>
-      <p>Your games are stored only on this device. Export them now and then to keep a copy.</p>
-      {isStoragePersistent === false && (
-        <p>The browser may clear them when space runs low. Adding the app to your Home Screen helps.</p>
-      )}
+    <div className="setting">
+      <h3>Backup</h3>
+      <p>
+        Your games are only on this device.
+        {isStoragePersistent === false &&
+          ' The browser may clear them when space runs low. Adding the app to your Home Screen helps.'}
+      </p>
       <div className="button-row">
         <button type="button" onClick={() => void exportData()}>
-          Export
+          Save a copy
         </button>
         <label className="button">
-          Import
-          <input type="file" accept="application/json,.json" onChange={readFile} />
+          Restore
+          <input
+            type="file"
+            accept="application/json,.json"
+            onClick={(event) => {
+              setIsBusy(true);
+              // React has no such event for inputs.
+              event.currentTarget.addEventListener(
+                'cancel',
+                () => {
+                  setIsBusy(false);
+                },
+                { once: true },
+              );
+            }}
+            onChange={readFile}
+          />
         </label>
       </div>
       {error && <p role="alert">{error}</p>}
       {pending && (
-        <div className="notice" role="alertdialog" aria-label="Confirm import">
+        <div className="notice" role="alertdialog" aria-label="Confirm restore">
           <p>
             This file has {count(pending.finishedGames.length, 'finished game')},{' '}
             {count(pending.decisions.length, 'checked move')} and {count(pending.cards.length, 'drill position')}.
-            Importing it replaces everything on this device, including a game in progress.
+            Restoring it replaces everything on this device, including a game in progress.
           </p>
           <div className="button-row">
             <button
@@ -91,6 +113,6 @@ export function DataControls() {
           </div>
         </div>
       )}
-    </details>
+    </div>
   );
 }

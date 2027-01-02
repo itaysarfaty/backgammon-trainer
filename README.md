@@ -13,7 +13,7 @@ Everything runs in the browser, including the engine. There is no server and no 
 
 ## Use it on a phone
 
-Open the [live app](https://backgammon-trainer-flame.vercel.app/) while online and wait until Settings says "Works offline." The first load is about 11 MB. On an iPhone, add the app to the Home Screen, then open it from there **once while online**, because iOS gives Home Screen apps their own storage. Use Settings > Back up your data now and then to keep a copy of your data.
+Open the [live app](https://backgammon-trainer-flame.vercel.app/) while online and wait until Settings says "Works offline." The first load is about 11 MB. On an iPhone, add the app to the Home Screen, then open it from there **once while online**, because iOS gives Home Screen apps their own storage. Use Settings > Save a copy now and then to keep a copy of your data.
 
 ## Develop
 

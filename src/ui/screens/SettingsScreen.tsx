@@ -1,4 +1,4 @@
-import { APPEARANCES } from '../../application/preferences';
+import { APPEARANCES, type Appearance } from '../../application/preferences';
 import { Headline } from '../Headline';
 import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
@@ -6,15 +6,17 @@ import { AboutApp } from './AboutApp';
 import { AppVersion, UpdateNotice } from './AppNotices';
 import { DataControls } from './DataControls';
 
+const APPEARANCE_NAMES: Record<Appearance, string> = { system: 'Auto', light: 'Light', dark: 'Dark' };
+
 export function SettingsScreen() {
   return (
-    <section aria-label="Settings">
+    <section className="settings" aria-label="Settings">
       <UpdateNotice />
-      <Headline title="Settings" note="Everything stays on this device." />
+      <Headline title="Settings" />
       <Preferences />
       <DataControls />
-      <AboutApp />
       <AppVersion />
+      <AboutApp />
     </section>
   );
 }
@@ -23,9 +25,9 @@ function Preferences() {
   const { preferences } = useServices();
   const { appearance, markMovable } = useStore(preferences.current);
   return (
-    <div className="preferences">
+    <>
       <div className="setting">
-        <span id="appearance">Appearance</span>
+        <h3 id="appearance">Appearance</h3>
         <div className="choice" role="group" aria-labelledby="appearance">
           {APPEARANCES.map((name) => (
             <button
@@ -36,25 +38,29 @@ function Preferences() {
                 preferences.change({ appearance: name });
               }}
             >
-              {name}
+              {APPEARANCE_NAMES[name]}
             </button>
           ))}
         </div>
       </div>
-      <label className="setting">
-        <span>
-          Mark the checkers I can move
-          <small>Puts a dot on them before you tap anything.</small>
-        </span>
-        <input
-          type="checkbox"
-          role="switch"
-          checked={markMovable}
-          onChange={(event) => {
-            preferences.change({ markMovable: event.target.checked });
-          }}
-        />
-      </label>
-    </div>
+      <div className="setting">
+        <label className="setting-line">
+          <div>
+            <h3 id="mark-movable">Show what I can move</h3>
+            <p id="mark-movable-note">Puts a dot on those checkers.</p>
+          </div>
+          <input
+            type="checkbox"
+            role="switch"
+            aria-labelledby="mark-movable"
+            aria-describedby="mark-movable-note"
+            checked={markMovable}
+            onChange={(event) => {
+              preferences.change({ markMovable: event.target.checked });
+            }}
+          />
+        </label>
+      </div>
+    </>
   );
 }

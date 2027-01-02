@@ -43,7 +43,10 @@
   --side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px), calc((100vw - 32rem) / 2));
 
   color-scheme: light dark;
-  font: 16px/1.45 'Atkinson Hyperlegible Next', system-ui, sans-serif;
+  font:
+    16px/1.45 'Atkinson Hyperlegible Next',
+    system-ui,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   color: var(--fg);
@@ -143,8 +146,7 @@ thead th,
 .group h3,
 .player,
 .drill-progress,
-.engine-status,
-.version strong {
+.engine-status {
   font-family: var(--mono);
   font-size: var(--label);
   font-weight: 400;
@@ -236,6 +238,8 @@ button:active,
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  /* As in a button. */
+  line-height: normal;
   cursor: pointer;
 }
 
@@ -371,56 +375,124 @@ summary::after {
   content: '−' / '';
 }
 
+/* One setting after another, told apart by space alone. */
+.settings {
+  gap: 2.25rem;
+  padding-bottom: 2rem;
+}
+
+.settings .headline {
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+.settings .notice {
+  margin-bottom: 0;
+}
+
 .setting {
+  padding: 0 var(--cell);
+}
+
+.setting h3,
+.setting summary {
+  font-family: inherit;
+  font-size: 1.125rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.35;
+  text-transform: none;
+}
+
+.setting h3 {
+  margin: 0;
+}
+
+.setting p {
+  margin: 0.125rem 0 0;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.setting p + p {
+  margin-top: 0.5rem;
+}
+
+.setting .button-row {
+  margin: 0.75rem 0 0;
+}
+
+.setting .notice {
+  margin: 1.5rem 0 0;
+}
+
+.setting .notice p {
+  color: inherit;
+}
+
+/* A name with something to press beside it. */
+.setting-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  min-height: var(--row);
+  gap: 1.5rem;
+}
+
+label.setting-line {
   cursor: pointer;
 }
 
+/* One of a few, side by side. */
 .choice {
   display: flex;
-  margin-right: -0.625rem;
+  margin-top: 0.75rem;
 }
 
 .choice button {
-  padding: 0 0.625rem;
-  background: none;
+  flex: 1;
   color: var(--muted);
 }
 
 .choice button[aria-pressed='true'] {
-  color: var(--fg);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 6px;
+  background: var(--fg);
+  color: var(--bg);
 }
 
-.setting small {
-  display: block;
+.choice button[aria-pressed='true']:focus-visible {
+  outline-color: var(--bg);
 }
 
-.setting input {
+/* On or off. */
+.setting input[role='switch'] {
   appearance: none;
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 52px;
+  height: 30px;
   margin: 0;
-  border: 1px solid var(--faint);
-  border-radius: 0;
+  padding: 4px;
+  background: var(--faint);
+  cursor: pointer;
 }
 
-.setting input:checked {
-  border-color: var(--fg);
+.setting input[role='switch']::before {
+  content: '';
+  display: block;
+  width: 22px;
+  height: 22px;
+  background: var(--bg);
+  transition: translate 150ms;
+}
+
+.setting input[role='switch']:checked {
   background: var(--fg);
-  box-shadow: inset 0 0 0 4px var(--bg);
 }
 
-.preferences {
-  margin-bottom: 0.75rem;
-  padding: 0 var(--cell);
+.setting input[role='switch']:checked::before {
+  translate: 22px;
+}
+
+.setting input[role='switch']:focus-visible {
+  outline-offset: 3px;
 }
 
 /* A part of a screen, with a small label above it. */
@@ -600,15 +672,8 @@ summary::after {
   padding-left: 0;
 }
 
-.version {
-  padding: 0 var(--cell) 1rem;
-}
-
-/* Keeps its height while the button is away. */
-.version > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.version .setting-line {
+  /* Keeps its height while the button is away. */
   min-height: var(--row);
 }
 
@@ -718,38 +783,30 @@ nav {
   background: var(--tint);
 }
 
+/* Small and in the text's own typeface, so that the longest name keeps clear of its neighbors. */
 nav button {
   position: relative;
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   padding: 0;
   background: none;
   color: var(--muted);
+  font-family: inherit;
+  font-size: 0.8125rem;
+  letter-spacing: normal;
+  line-height: 1.2;
+  text-transform: none;
 }
 
+/* The current screen is darker, with a solid icon. */
 nav button[aria-current] {
   color: var(--fg);
-}
-
-@media (max-width: 359px) {
-  nav button {
-    font-size: 0.6875rem;
-    letter-spacing: 0;
-  }
-}
-
-/* Hangs from the top of the band, above the current screen's icon. */
-nav button[aria-current]::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  width: 2.5rem;
-  height: 3px;
-  background: var(--fg);
+  font-weight: 600;
 }
 
 .icon {
@@ -758,16 +815,30 @@ nav button[aria-current]::before {
   fill: none;
   stroke: currentcolor;
   stroke-width: 1.5;
-  stroke-linecap: square;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[aria-current] .icon .solid {
+  fill: currentcolor;
+}
+
+.icon .dots {
+  stroke-width: 2;
+}
+
+/* Details inside a solid shape. */
+[aria-current] .icon .detail {
+  stroke: var(--tint);
 }
 
 [aria-current] .icon {
-  stroke-width: 2.25;
+  stroke-width: 2;
 }
 
 .badge {
   position: absolute;
-  top: 10px;
+  top: 8px;
   left: calc(50% + 14px);
   width: 7px;
   height: 7px;

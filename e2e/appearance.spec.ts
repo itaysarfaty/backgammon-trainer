@@ -20,17 +20,17 @@ test('follows the device until I choose light or dark, and remembers the choice'
   expect(await paper(page)).toBe(DARK);
 
   const choose = (name: string) => page.getByRole('button', { name, exact: true }).click();
-  await choose('light');
+  await choose('Light');
   expect(await paper(page)).toBe(LIGHT);
 
   await page.emulateMedia({ colorScheme: 'light' });
-  await choose('dark');
+  await choose('Dark');
   expect(await paper(page)).toBe(DARK);
   await page.reload();
   await expect(page.getByRole('region', { name: 'Play' })).toBeVisible();
   expect(await paper(page)).toBe(DARK);
 
   await page.getByRole('button', { name: 'Settings' }).click();
-  await choose('system');
+  await choose('Auto');
   expect(await paper(page)).toBe(LIGHT);
 });

@@ -51,12 +51,14 @@ export function AppVersion() {
     minute: '2-digit',
   });
   return (
-    <section className="version" aria-label="Version">
-      {offline !== 'unavailable' && (
-        <div>
-          <strong className={`is-${update}`} role="status">
+    <section className="setting version" aria-label="Version">
+      {offline === 'unavailable' ? (
+        <h3>Version</h3>
+      ) : (
+        <div className="setting-line">
+          <h3 className={`is-${update}`} role="status">
             {UPDATE_TEXT[update]}
-          </strong>
+          </h3>
           {(update === 'newest' || update === 'unknown') && (
             <button type="button" className="link" onClick={() => void lifecycle.checkForUpdate()}>
               {update === 'newest' ? 'Check again' : 'Try again'}
@@ -64,9 +66,9 @@ export function AppVersion() {
           )}
         </div>
       )}
-      <small>
-        Version from {version}. {OFFLINE_TEXT[offline]}
-      </small>
+      <p>
+        Built {version}. {OFFLINE_TEXT[offline]}
+      </p>
     </section>
   );
 }

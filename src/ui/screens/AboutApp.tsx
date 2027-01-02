@@ -2,7 +2,7 @@ const SOURCE_URL = 'https://github.com/itaysarfaty/backgammon-trainer';
 
 export function AboutApp() {
   return (
-    <details>
+    <details className="setting">
       <summary>About this app</summary>
       <p>
         The computer is <a href="https://www.gnu.org/software/gnubg/">GNU Backgammon</a>, through the Go port in{' '}
