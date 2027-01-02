@@ -980,6 +980,12 @@ nav button[aria-current] {
   text-wrap: balance;
 }
 
+/* The first screen has no switch to stand near, so its one line keeps clear of the button. */
+.caption .first-note {
+  display: block;
+  padding-bottom: 0.75rem;
+}
+
 .caption .is-hidden {
   visibility: hidden;
 }
