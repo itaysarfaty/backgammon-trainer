@@ -5,7 +5,9 @@ import { PlayComparison } from '../board/PlayComparison';
 import { count, formatResult, gradeName } from '../format';
 import { Headline } from '../Headline';
 import { useLoaded } from '../hooks/use-loaded';
+import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
+import { PlayOnView } from './PlayOnView';
 
 export function ReviewScreen() {
   const { storage } = useServices();
@@ -20,8 +22,11 @@ export function ReviewScreen() {
 }
 
 function Reviews({ reviews }: { reviews: readonly GameReview[] }) {
-  const [chosenId, setChosenId] = useState(reviews[0]?.id);
-  const [index, setIndex] = useState(0);
+  const replayed = useStore(useServices().playOn.current);
+  // After playing on from a mistake I'm back at the same one.
+  const [chosenId, setChosenId] = useState(replayed?.gameId ?? reviews[0]?.id);
+  const [index, setIndex] = useState(replayed?.index ?? 0);
+  if (replayed) return <PlayOnView mistake={replayed} />;
   const chosen = reviews.find(({ id }) => id === chosenId);
   if (!chosen) {
     return (
@@ -61,7 +66,8 @@ interface MistakeProps {
 }
 
 /** One of a game's costliest mistakes. */
-function Mistake({ review: { worst, summary }, index, onChange }: MistakeProps) {
+function Mistake({ review: { game, worst, summary }, index, onChange }: MistakeProps) {
+  const { playOn } = useServices();
   const mistake = worst[index];
   if (!mistake) {
     const result =
@@ -72,6 +78,9 @@ function Mistake({ review: { worst, summary }, index, onChange }: MistakeProps) 
     <PlayComparison
       graded={mistake}
       verdict={gradeName(mistake.loss)}
+      onPlayOn={() => {
+        playOn.start(game, mistake, index);
+      }}
       pages={worst.length > 1 ? { name: 'mistake', index, count: worst.length, onChange } : undefined}
     />
   );

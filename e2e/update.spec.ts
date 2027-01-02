@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { preview, type PreviewServer } from 'vite';
 import { BAD, openGame, play } from './saved-game';
-import { saveWeakCapturing } from './storage';
+import { saveReviewedGame, saveWeakCapturing } from './storage';
 
 const URL = 'http://localhost:4174/';
 let folder: string;
@@ -156,4 +156,20 @@ test('never restarts a round of practice by itself, also while I look at another
   await page.getByRole('button', { name: 'Stop' }).click();
   await comeBack(page);
   await expect(page).toHaveTitle('Second');
+});
+
+test('never restarts while I play on from a mistake, also while I look at another screen', async ({ page }) => {
+  await install(page);
+  await saveReviewedGame(page, 'start');
+  await page.getByRole('button', { name: 'Review' }).click();
+  await page.getByRole('button', { name: 'Play from here' }).click();
+  await expect(page.getByText('doesn’t count')).toBeVisible();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await publish('Second');
+  await comeBack(page);
+  await expect(page.getByText('update ready')).toBeAttached();
+  await comeBack(page);
+  await page.getByRole('button', { name: 'Review' }).click();
+  await expect(page.getByText('doesn’t count')).toBeVisible();
+  await expect(page).toHaveTitle('Backgammon Trainer');
 });

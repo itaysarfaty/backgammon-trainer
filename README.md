@@ -7,7 +7,7 @@ Everything runs in the browser, including the engine. There is no server and no 
 **Live app:** https://backgammon-trainer-flame.vercel.app/
 
 - **Play** full games. The app interrupts only when a move loses 0.10 points or more. You then get a clue and a second try before it shows the best move.
-- **Review** the three costliest mistakes of each game, with both plays on the board and, where there is one, the lesson to take away.
+- **Review** the three costliest mistakes of each game, with both plays on the board and, where there is one, the lesson to take away. You can play on from any of them to see where another move leads.
 - **Drill** ten positions a day: your own mistakes, variations of them, opening rolls, and a built-in set from the middle of the game. Mistakes you have fixed come back on a new board. A wrong answer gets a hint and a second try.
 - **Progress** shows whether you're getting better over all your games, how strong your skills are, and what to work on next. Practice that in rounds of five, as often as you like.
 
@@ -39,7 +39,7 @@ Every push to `main` is checked by GitHub Actions and deployed by Vercel as a st
 
 ```
 src/domain          Rules of the game: Board, Dice, Play, Position, TurnBuilder, Game, themes
-src/application     GameSession, MistakeAnalyzer, DrillScheduler, DrillSession, Practice, VariationGenerator, ...
+src/application     GameSession, PlayOn, MistakeAnalyzer, DrillScheduler, DrillSession, Practice, VariationGenerator, ...
 src/infrastructure  The engine in a Web Worker, IndexedDB, the service worker, clock and dice
 src/ui              React components and hooks; all styling is in src/ui/styles
 src/main.tsx        Creates the objects above and connects them

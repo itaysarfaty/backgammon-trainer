@@ -1,11 +1,12 @@
 import { config } from '../config';
-import { Game, type GameResult } from '../domain/game';
+import { Game, type GameData, type GameResult } from '../domain/game';
 import { isMistake } from './mistake-analyzer';
 import { type MoveSummary, summarize } from './progress-report';
 import type { Decision, FinishedGame } from './records';
 
 export interface GameReview {
   readonly id: string;
+  readonly game: GameData;
   readonly finishedAt: number;
   readonly result: GameResult | null;
   readonly summary: MoveSummary;
@@ -22,6 +23,7 @@ export function reviewGames(finished: readonly FinishedGame[], decisions: readon
       const own = byGame.get(game.id) ?? [];
       return {
         id: game.id,
+        game,
         finishedAt,
         result: Game.fromData(game).result,
         summary: summarize(own),

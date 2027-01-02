@@ -19,6 +19,8 @@ interface StillSceneProps extends Words {
   /** The board, with what belongs right above it. */
   readonly children: ReactNode;
   readonly buttons: ButtonsProps;
+  /** A small action at the end of the status line. */
+  readonly statusAction?: ReactNode;
 }
 
 /**
@@ -26,12 +28,15 @@ interface StillSceneProps extends Words {
  * height, which stays when it's empty. So going from one of these scenes to the next leaves the board where it is.
  * Everything that changes is between the board and the buttons, where I look and tap.
  */
-export function StillScene({ status, isBrief = false, children, note, spoken, buttons }: StillSceneProps) {
+export function StillScene({ status, isBrief = false, children, note, spoken, buttons, statusAction }: StillSceneProps) {
   return (
     <div className="scene still">
       {children}
       <div className="caption" aria-live="polite">
-        {status && <p className={`status${isBrief ? ' is-brief' : ''}`}>{status}</p>}
+        <div className="status-line">
+          {status && <p className={`status${isBrief ? ' is-brief' : ''}`}>{status}</p>}
+          {statusAction}
+        </div>
         {note && <div className="note">{note}</div>}
         {spoken && <p className="visually-hidden">{spoken}</p>}
       </div>

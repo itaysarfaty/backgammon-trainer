@@ -5,6 +5,7 @@ import { DrillScheduler } from './application/drill-scheduler';
 import { DrillSession } from './application/drill-session';
 import { GameSession } from './application/game-session';
 import { MistakeAnalyzer } from './application/mistake-analyzer';
+import { PlayOn } from './application/play-on';
 import { Practice } from './application/practice';
 import { loadStarterSet } from './application/starter-set';
 import { VariationGenerator } from './application/variation-generator';
@@ -34,7 +35,9 @@ async function createServices(): Promise<Services> {
   const variations = new VariationGenerator(engine, classifier, random);
 
   const newId = () => crypto.randomUUID();
-  const game = new GameSession({ engine, analyzer, scheduler, storage, random, clock, newId, wait });
+  const gameTools = { engine, analyzer, scheduler, random, clock, newId, wait };
+  const game = new GameSession({ ...gameTools, storage });
+  const playOn = new PlayOn(gameTools);
   const drill = new DrillSession({ analyzer, scheduler, variations, storage, clock });
   const practice = new Practice({ analyzer, scheduler, variations, storage, clock, random });
   // The build leaves this out.
@@ -52,6 +55,7 @@ async function createServices(): Promise<Services> {
     game,
     drill,
     practice,
+    playOn,
     ...(replayDrill && { replayDrill }),
     storage,
     preferences: new LocalPreferences(),

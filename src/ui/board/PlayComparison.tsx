@@ -25,6 +25,8 @@ interface PlayComparisonProps {
   readonly back?: Action;
   /** Leads on. */
   readonly next?: Action;
+  /** Plays the game from this moment again. */
+  readonly onPlayOn?: () => void;
 }
 
 /**
@@ -32,7 +34,7 @@ interface PlayComparisonProps {
  * changes to the best move and back. Each has arrows for the whole turn and one sentence, with no numbers to study.
  * The buttons are where Undo and Confirm were.
  */
-export function PlayComparison({ graded, verdict, pages, isInTurn = false, back, next }: PlayComparisonProps) {
+export function PlayComparison({ graded, verdict, pages, isInTurn = false, back, next, onPlayOn }: PlayComparisonProps) {
   const isBest = graded.loss === 0;
   // After a restart, the game would go on without showing this again.
   useRestartHold(true);
@@ -53,6 +55,13 @@ export function PlayComparison({ graded, verdict, pages, isInTurn = false, back,
   return (
     <StillScene
       status={isMine ? verdict : 'The best move'}
+      statusAction={
+        onPlayOn && (
+          <button type="button" className="in-text" onClick={onPlayOn}>
+            Play from here
+          </button>
+        )
+      }
       note={<p>{remark.sentence}</p>}
       buttons={isBest && next ? { main: next } : { back, main: change, next, pages }}
     >

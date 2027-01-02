@@ -891,6 +891,11 @@ nav button[aria-current] {
   text-transform: inherit;
 }
 
+/* What to know about the whole screen. */
+.screen-title .remark {
+  flex: 1;
+}
+
 /* One mark for each position. */
 .drill-progress {
   display: flex;
@@ -1000,6 +1005,17 @@ nav button[aria-current] {
   font-size: min(1.25rem, 4.9vw);
   letter-spacing: -0.01em;
   white-space: nowrap;
+}
+
+/* A small action stands at the end of the line, where it stays whatever the words say. */
+.status-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.status-line .in-text {
+  font-size: min(1rem, 4.3vw);
 }
 
 .status.is-brief {

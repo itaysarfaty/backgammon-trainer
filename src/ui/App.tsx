@@ -15,10 +15,11 @@ type Screen = (typeof SCREENS)[number];
 
 export function App() {
   useAppearance();
-  const { lifecycle, practice } = useServices();
+  const { lifecycle, practice, playOn } = useServices();
   const { engine, update } = useStore(lifecycle.status);
-  // A round isn't saved, so a restart would end it, also while I look at another screen.
+  // Neither of them is saved, so a restart would end it, also while I look at another screen.
   useRestartHold(useStore(practice.round) !== null);
+  useRestartHold(useStore(playOn.current) !== null);
   const [screen, setScreen] = useState<Screen>('Play');
   return (
     <>
@@ -28,6 +29,8 @@ export function App() {
         {screen === 'Play' && (
           <PlayScreen
             onReview={() => {
+              // I want to see this game's mistakes, and not the one that I was playing on from.
+              playOn.stop();
               setScreen('Review');
             }}
           />

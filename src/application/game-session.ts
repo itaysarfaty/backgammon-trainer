@@ -39,11 +39,17 @@ export type GameState =
   | { readonly phase: 'feedback'; readonly game: Game; readonly graded: GradedPlay; readonly attempt: 'first' | 'second' }
   | FailedState;
 
+/** What a game reads and saves. */
+export type GameStorage = Pick<
+  TrainingStorage,
+  'loadActiveGame' | 'saveActiveGame' | 'recordTurn' | 'finishGame' | 'loadDecision'
+>;
+
 export interface GameSessionDependencies {
   readonly engine: BackgammonEngine;
   readonly analyzer: MistakeAnalyzer;
   readonly scheduler: DrillScheduler;
-  readonly storage: TrainingStorage;
+  readonly storage: GameStorage;
   readonly random: RandomSource;
   readonly clock: Clock;
   readonly newId: () => string;
