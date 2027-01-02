@@ -225,23 +225,61 @@
   opacity: 0.6;
 }
 
-/* The dice tumble in. */
+/* The dice roll where they lie: a small hop while their faces change, one just after the other. */
 .is-thrown .die {
+  --start: 0ms;
   transform-box: fill-box;
   transform-origin: center;
-  animation: throw 550ms cubic-bezier(0.2, 0.8, 0.3, 1);
+  animation: hop 300ms ease-out var(--start) backwards;
 }
 
-@keyframes throw {
+.is-thrown :nth-child(2) > .die {
+  --start: 50ms;
+}
+
+@keyframes hop {
   from {
-    opacity: 0;
-    transform: translate(-60px, 30px) rotate(-400deg) scale(1.5);
+    transform: rotate(-14deg);
+  }
+
+  40% {
+    transform: translateY(-9px) rotate(8deg);
+  }
+
+  75% {
+    transform: translateY(1px);
+  }
+}
+
+/* Each lies over the real face for a moment. */
+.rolling-face {
+  opacity: 0;
+  animation: roll-face 75ms var(--start);
+}
+
+.rolling-face:nth-last-child(3) {
+  animation-duration: calc(75ms + var(--start));
+  animation-delay: 0ms;
+}
+
+.rolling-face:nth-last-child(2) {
+  animation-delay: calc(75ms + var(--start));
+}
+
+.rolling-face:last-child {
+  animation-delay: calc(150ms + var(--start));
+}
+
+@keyframes roll-face {
+  from,
+  to {
+    opacity: 1;
   }
 }
 
 /* A checker moves from its old place to the one it is drawn at. */
 .is-sliding {
-  animation: slide ease-in-out backwards;
+  animation: slide cubic-bezier(0.35, 0, 0.2, 1) backwards;
 }
 
 .is-leaving {
@@ -284,6 +322,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .is-thrown .die,
+  .rolling-face,
   .checker.is-refused,
   .is-sliding {
     animation: none;

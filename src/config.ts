@@ -63,14 +63,14 @@ export const config = {
   },
   play: {
     /** The computer's turn is shown in steps, so that it can be followed. First its roll, for this long. */
-    showRollMs: 1100,
+    showRollMs: 700,
     /** Then each checker slides to its place, one after the other. */
-    slideMs: 600,
+    slideMs: 380,
     /** The rest after a checker has moved. */
-    afterMoveMs: 400,
+    afterMoveMs: 220,
     /** The rest after a checker has hit one of mine, which also slides to the bar. */
-    afterHitMs: 1500,
+    afterHitMs: 950,
     /** My own checkers slide faster, because I know where they go. */
-    mySlideMs: 220,
+    mySlideMs: 150,
   },
 } as const;

@@ -51,6 +51,8 @@ Smaller choices made while building version 1, with the reasons.
 - "Why" is one sentence to remember, and the board marks the checkers that it is about: the ones I left open in red, and a missed capture or what the best move placed in green. The sentence is a rule that holds in every such position, because the aim is to play better next time. Only when the boards show no reason does it give a number, and then a single one.
 - Nothing uses backgammon terms or points, and move notation such as "13/7" is shown nowhere, because it was too technical. Moves are shown with arrows, a gammon is a "double win", and progress is the share of good moves.
 - My own checkers slide too, but faster than the computer's.
+- The pace suits a quick game: the computer's usual turn takes about two seconds. A capture still rests longer than any other move.
+- The dice roll where they lie, with a small hop while their faces change. Dice that flew in spinning took longer and drew too much attention.
 - The Home Screen app on an iPhone starts 36px below the status bar, because the blur there reaches past the bar. The distance was measured on a real screenshot.
 - The page itself never scrolls. Only the area above the navigation does, and only when a screen is too tall for it. On an iPhone's Home Screen the whole page could slide under the status bar even when it fitted.
 - On screen the engine is called the computer, and each theme has a plain name with a short meaning. Both texts are in `src/ui/format.ts`.

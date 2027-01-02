@@ -16,12 +16,15 @@ const FACES: Record<number, readonly (readonly [number, number])[]> = {
   6: [...CORNERS, [-1, 0], [1, 0]],
 };
 
+/** The other faces that a die shows while it rolls, one after the other. */
+const ROLLING_FACES = [1, 2, 3];
+
 export interface Roll {
   readonly dice: Dice;
   readonly isMine: boolean;
   /** The moves still to play; all of them if left out. */
   readonly remaining?: readonly number[];
-  /** Throws the dice onto the board when they first appear. */
+  /** Rolls the dice when they first appear. */
   readonly isThrown?: boolean;
 }
 
@@ -43,6 +46,12 @@ export function DiceOnBoard({ dice, isMine, remaining = dice.pips, isThrown = fa
         <g key={index} transform={`translate(${left + index * (SIZE + GAP)} ${middle - SIZE / 2})`}>
           <g className={`die ${use}`}>
             <DieFace die={die} size={SIZE} />
+            {isThrown &&
+              ROLLING_FACES.map((step) => (
+                <g key={step} className="rolling-face">
+                  <DieFace die={((die - 1 + (index === 0 ? step : 6 - step)) % 6) + 1} size={SIZE} />
+                </g>
+              ))}
           </g>
         </g>
       ))}
