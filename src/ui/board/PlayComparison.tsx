@@ -92,7 +92,7 @@ export function PlayComparison({ graded, verdict, pages, isInTurn = false, next 
   );
 }
 
-/** Back, which one this is, and forward, as one control. An arrow that leads nowhere is dimmed and keeps its place. */
+/** Back and forward. An arrow that leads nowhere is dimmed and keeps its place. */
 function Pager({ index, count, onChange }: Pages) {
   const chevron = (name: string, to: number, path: string) => (
     <button
@@ -112,13 +112,8 @@ function Pager({ index, count, onChange }: Pages) {
   return (
     <div className="pager">
       {chevron('Previous mistake', index - 1, 'M15 5l-7 7 7 7')}
-      <span>
-        <span aria-hidden="true">
-          {index + 1}/{count}
-        </span>
-        <span className="visually-hidden">
-          Mistake {index + 1} of {count}
-        </span>
+      <span className="visually-hidden">
+        Mistake {index + 1} of {count}
       </span>
       {chevron('Next mistake', index + 1, 'M9 5l7 7-7 7')}
     </div>

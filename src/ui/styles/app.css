@@ -290,13 +290,10 @@ button:active,
 
 .pager {
   display: flex;
-  align-items: center;
-  background: var(--tint);
-  font-family: var(--mono);
-  font-size: var(--label);
+  gap: 0.75rem;
 }
 
-.pager > * {
+.pager > button {
   display: grid;
   place-items: center;
   width: var(--row);
