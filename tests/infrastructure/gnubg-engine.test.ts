@@ -57,6 +57,19 @@ describe('GNU Backgammon engine', () => {
     }
   });
 
+  it('puts the plays that it searched fully before those it dropped early', async () => {
+    const mine = { 3: 1, 4: 1, 5: 2, 6: 4, 7: 1, 8: 2, 13: 2, 20: 2 };
+    const theirs = { 3: 1, 4: 1, 6: 4, 8: 3, 13: 6 };
+    const ranking = await engine.rankPlays(whiteToPlay(mine, theirs, [5, 2]));
+    const [best] = ranking;
+    const dropped = ranking.filter(({ isFullDepth }) => !isFullDepth);
+    expect(best?.isFullDepth).toBe(true);
+    // The case is only telling while a dropped play has the higher number.
+    expect(dropped[0]?.evaluation.equity).toBeGreaterThan(best?.evaluation.equity ?? 0);
+    const deep = ranking.filter(({ isFullDepth }) => isFullDepth).map(({ evaluation }) => evaluation.equity);
+    expect(deep).toEqual([...deep].sort((a, b) => b - a));
+  });
+
   it('evaluates a play that wins the game at once', async () => {
     const position = whiteToPlay({ 1: 1 }, { 6: 15 }, [6, 5]);
     const evaluation = await engine.evaluateResult(position, findPlay(position, '1/off').result);

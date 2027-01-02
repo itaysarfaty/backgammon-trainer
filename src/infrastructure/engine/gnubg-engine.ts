@@ -41,7 +41,7 @@ export class GnubgEngine implements BackgammonEngine {
   async rankPlays({ board, side, dice }: Position): Promise<readonly RankedPlay[]> {
     const input = { ...boardInput(board, side), dice: dice.toData(), 'score-moves': true };
     const moves = movesSchema.parse(await this.request('rank', input));
-    return moves.map(({ play, evaluation }) => ({
+    const ranked = moves.map(({ play, evaluation }) => ({
       play: Play.from(
         board,
         side,
@@ -50,6 +50,9 @@ export class GnubgEngine implements BackgammonEngine {
       evaluation: toEvaluation(evaluation),
       isFullDepth: evaluation.info.plies >= FULL_DEPTH,
     }));
+    // The engine sorts all plays together, so the rough guess for a play that it
+    // dropped early can beat the plays that it searched. Those go first.
+    return ranked.sort((a, b) => Number(b.isFullDepth) - Number(a.isFullDepth));
   }
 
   async evaluateResult({ side, dice }: Position, result: Board): Promise<Evaluation> {

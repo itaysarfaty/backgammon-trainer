@@ -49,6 +49,10 @@ Numbers have three decimals. The `info.cubeful` field repeats the setting used.
 
 **Search depth.** The engine first evaluates every play without looking ahead. It keeps up to eight plays within 0.16 of the best, including the best itself, and searches those two plies deep. `info.plies` counts the play itself, so it says 3 for a full search and 1 for a play that was dropped early. If only one play survives the filter, nothing is searched deeply, and every play says 1. That happens with an opening 3-1.
 
+**A flaw in the order.** After the deep search the engine sorts all plays together, including the ones that it dropped early, so a dropped play can come out first with its rough number. This happened in 10 of 869 searched positions from simulated games and cost at most 0.03. `GnubgEngine` therefore puts the fully searched plays first.
+
+**Why not deeper.** In 431 such positions, searching three plies changed 32 first choices. A four-ply search judged 27 of them: 10 were better, 17 worse, and none by more than about 0.02. It took about twice as long for a typical roll, and over 4 s for the slowest tenth. Keeping up to 16 plays within 0.32 changed no first choice.
+
 ## wasm_evaluate_after_play
 
 Equities from different depths can't be compared fairly, and a real mistake is often a play that the filter dropped. The port has an option for searching one chosen play deeply, but the JSON interface doesn't offer it, and its code for putting that play back in order looks wrong. So the extension adds this function.
