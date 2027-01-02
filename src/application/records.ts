@@ -64,7 +64,7 @@ const gradedPlay = z.object({
 });
 export type GradedPlay = Readonly<z.infer<typeof gradedPlay>>;
 
-/** A graded play from a game. */
+/** A graded play from a game. The game itself may have gone on with a second try. */
 const decision = gradedPlay
   .extend({ id, gameId: id, turnIndex: whole, decidedAt: whole })
   .refine(
@@ -73,6 +73,11 @@ const decision = gradedPlay
   )
   .readonly();
 export type Decision = z.infer<typeof decision>;
+
+/** Each turn of a game has at most one decision: my first try. */
+export function decisionId(gameId: string, turnIndex: number): string {
+  return `${gameId}:${turnIndex}`;
+}
 
 const finishedGame = z.object({ game, finishedAt: whole }).readonly();
 export type FinishedGame = z.infer<typeof finishedGame>;

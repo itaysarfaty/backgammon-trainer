@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { preview, type PreviewServer } from 'vite';
+import { BAD, openGame, play } from './saved-game';
 
 const URL = 'http://localhost:4174/';
 let folder: string;
@@ -115,4 +116,21 @@ test('never restarts a half-made turn by itself', async ({ page }) => {
   await page.getByRole('button', { name: /^Settings/ }).click();
   await page.getByRole('button', { name: 'Update now' }).click();
   await expect(page).toHaveTitle('Second');
+});
+
+test('never restarts a second try by itself', async ({ page }) => {
+  await page.goto(URL);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByText(/Works offline/)).toBeVisible();
+  await page.getByRole('button', { name: 'Play' }).click();
+  await openGame(page);
+  await play(page, ...BAD);
+  const clue = page.getByText('Not quite. Try again?');
+  await expect(clue).toBeVisible();
+  await publish('Second');
+  await comeBack(page);
+  await expect(page.getByText('update ready')).toBeAttached();
+  await comeBack(page);
+  await expect(clue).toBeVisible();
+  await expect(page).toHaveTitle('Backgammon Trainer');
 });

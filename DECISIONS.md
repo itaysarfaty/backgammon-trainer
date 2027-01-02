@@ -74,6 +74,11 @@ Smaller choices made while building version 1, with the reasons.
 - On screen the engine is called the computer, and each theme has a plain name with a short meaning. Both texts are in `src/ui/format.ts`.
 
 ## Feedback
+- A move in a game that loses at least 0.10 gets one clue and a second try before the best move is shown. I find more by looking again than by being told. Smaller mistakes don't stop the game, and nothing offers help before I have chosen a move.
+- The clue is the same one that a drill gives. I can try once more or keep my move, and then my move is compared with the best one. There is no third try.
+- The game goes on from the move I end with: the second one, or the first if I keep it.
+- Only the first try counts for Progress, Review and the drills. It is saved before the clue shows, while the saved game still waits for the move. A decision about a roll that is still to be played is how the app knows, after a restart, that I was on my second try. So a game's turn can differ from its decision.
+- On the second try "Keep mine" has the place of Undo until I move a checker. There is nothing to undo before that, so the row stays at two buttons. The dice don't roll again, because it's the same roll.
 - A play is forced when there is at most one possible final board. Forced plays are neither graded nor counted.
 - If a deeper search shows that my play beats the engine's first choice, the loss is zero.
 - The review shows only plays that lost at least 0.05, so it may show fewer than three.
@@ -121,7 +126,7 @@ Smaller choices made while building version 1, with the reasons.
 - A turn's game state, grade and drill card are saved together, so closing the app can't leave half a turn.
 - The app looks for a new version when it starts and each time it comes back into view. A new version is saved in the background and is there at the next start at the latest.
 - A script at the top of the page watches for a new version taking over, because that can happen before the app itself has started. The app then used to call itself up to date until the next start.
-- The app restarts into a new version by itself only if I haven't touched it since it opened or came back, and never while a turn is half made, a mistake is explained or a backup is open. Otherwise "Update now" under Settings does it, and a dot on Settings in the navigation says that it is waiting. Every finished turn is saved, so a restart between turns loses nothing.
+- The app restarts into a new version by itself only if I haven't touched it since it opened or came back, and never while a turn is half made, a second try is open, a mistake is explained or a backup is open. Otherwise "Update now" under Settings does it, and a dot on Settings in the navigation says that it is waiting. Every finished turn is saved, so a restart between turns loses nothing.
 - Settings shows when the version was built and whether it is the newest. A build time needs no one to remember to raise a number.
 - On the first visit the engine waits for the service worker to save it. That avoids downloading 11 MB twice, and in testing two downloads at once could make the browser drop the saved copy.
 

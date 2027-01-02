@@ -24,6 +24,9 @@ export function gradeName(loss: number): string {
   return loss < bigMistakeLoss ? 'Mistake' : 'Big mistake';
 }
 
+/** When the first try was wrong and the second wasn't. */
+export const RIGHT_SECOND_TRY = 'Right on the second try';
+
 export function formatResult({ winner, kind }: GameResult): { title: string; detail: string } {
   const isMine = winner === MY_SIDE;
   const loser = isMine ? 'It' : 'You';

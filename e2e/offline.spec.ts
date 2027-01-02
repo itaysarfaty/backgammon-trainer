@@ -58,10 +58,16 @@ test('works offline from a cold start: resume, play, drill and progress', async 
   const myTurn = page.getByText(/Tap a checker|Bring back your captured checker/);
   await expect(myTurn).toBeVisible();
   await playAnyMove(page);
+  // A costly mistake gets a second try.
+  const keep = page.getByRole('button', { name: 'Keep mine' });
   const continueGame = page.getByRole('button', { name: 'Continue', exact: true });
   const engineRolled = page.getByText(/Computer’s last roll/);
   const nextTurn = myTurn.or(page.getByRole('button', { name: 'Skip turn' }));
-  await expect(continueGame.or(nextTurn)).toBeVisible();
+  await expect(continueGame.or(engineRolled).or(keep)).toBeVisible();
+  if (await keep.isVisible()) {
+    await keep.click();
+    await expect(continueGame).toBeVisible();
+  }
   if (await continueGame.isVisible()) {
     await page.getByRole('button', { name: 'Best move' }).click();
     await expect(page.getByText('The best move', { exact: true })).toBeVisible();

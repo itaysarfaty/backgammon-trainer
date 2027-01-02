@@ -5,11 +5,15 @@ import type { DailyDrill, Decision, DrillCard, FinishedGame, TrainingData } from
 export interface TrainingStorage {
   loadActiveGame(): Promise<GameData | null>;
   saveActiveGame(game: GameData): Promise<void>;
-  /** Stores my turn: the game after it, its grade, and a card if it was a mistake. */
+  /**
+   * Stores my turn: the game, the grade, and a card if it was a mistake. The game is the one after my turn, or the
+   * one before it while I can still try again.
+   */
   recordTurn(game: GameData, decision: Decision, card: DrillCard | null): Promise<void>;
   /** Moves the active game to the finished ones. */
   finishGame(finished: FinishedGame): Promise<void>;
   listFinishedGames(): Promise<readonly FinishedGame[]>;
+  loadDecision(id: string): Promise<Decision | null>;
   /** Every graded play from games, including good ones. */
   listDecisions(): Promise<readonly Decision[]>;
 

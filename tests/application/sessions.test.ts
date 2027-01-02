@@ -11,8 +11,10 @@ import { VariationGenerator } from '../../src/application/variation-generator';
 import { config } from '../../src/config';
 import { Board } from '../../src/domain/board';
 import { Dice } from '../../src/domain/dice';
+import { Game } from '../../src/domain/game';
 import type { Play } from '../../src/domain/play';
-import type { DrillCard } from '../../src/application/records';
+import { hintFor } from '../../src/application/explanation';
+import type { DrillCard, GradedPlay } from '../../src/application/records';
 import { Position } from '../../src/domain/position';
 import { ThemeClassifier } from '../../src/domain/theme';
 import { IndexedDbStorage } from '../../src/infrastructure/indexed-db-storage';
@@ -70,7 +72,8 @@ async function playToTheEnd(session: GameSession, choose: (position: Position) =
   for (;;) {
     const state = session.state.get();
     if (state.phase === 'my-turn') {
-      if (!state.position.isForced) decisions++;
+      // A costly mistake is asked again, with a hint.
+      if (!state.position.isForced && !state.firstTry) decisions++;
       await session.confirm(await choose(state.position));
     } else if (state.phase === 'cannot-move') await session.pass();
     else if (state.phase === 'feedback') {
@@ -157,6 +160,158 @@ describe('a game', () => {
     expect(await storage.listDecisions()).toEqual([]);
     await game.retry();
     expect(['my-turn', 'cannot-move']).toContain(game.state.get().phase);
+  });
+});
+
+describe('a costly mistake in a game', () => {
+  type MyTurn = Extract<GameState, { phase: 'my-turn' }>;
+
+  function myTurn(session: GameSession): MyTurn {
+    const state = session.state.get();
+    if (state.phase !== 'my-turn') throw new Error(`Unexpected phase ${state.phase}`);
+    return state;
+  }
+
+  /** Opens a saved game at a roll where the worst play is costly, and makes that play. */
+  async function makeMistake() {
+    const position = whiteToPlay({ 24: 2, 13: 5, 8: 3, 6: 5 }, { 24: 2, 13: 5, 8: 3, 6: 5 }, [3, 1]);
+    await storage.saveActiveGame(Game.fromPosition('saved', position).toData());
+    const { game, backup } = createSessions();
+    await game.resume();
+    const before = myTurn(game);
+    expect(before.firstTry).toBeNull();
+    const worst = await worstPlay(position);
+    await game.confirm(worst);
+    const { firstTry } = myTurn(game);
+    if (!firstTry) throw new Error('No second try');
+    return { game, backup, position, worst, firstTry };
+  }
+
+  /** What Progress, Review and the drills read. */
+  async function readRecords() {
+    return { decisions: await storage.listDecisions(), cards: await storage.listCards() };
+  }
+
+  async function expectOnlyFirstTry(firstTry: GradedPlay) {
+    const { decisions, cards } = await readRecords();
+    expect(decisions).toHaveLength(1);
+    expect(decisions[0]).toMatchObject({ id: 'saved:0', turnIndex: 0, ...firstTry });
+    expect(cards).toHaveLength(1);
+    expect(cards[0]?.cost).toBe(firstTry.loss);
+  }
+
+  it('gives a hint on the same roll, with the first try already saved', async () => {
+    const { game, position, worst, firstTry } = await makeMistake();
+    expect(firstTry.loss).toBeGreaterThanOrEqual(config.feedback.interruptLoss);
+    expect(firstTry.played.steps).toEqual(worst.steps);
+    expect(hintFor(firstTry)).toBeTruthy();
+    expect(myTurn(game).position.key).toBe(position.key);
+    await expectOnlyFirstTry(firstTry);
+    // The game waits before the move.
+    expect(await storage.loadActiveGame()).toMatchObject({ turns: [], dice: [3, 1] });
+  });
+
+  it('goes on from a second try that is good, and counts the first', async () => {
+    const { game, position, firstTry } = await makeMistake();
+    const best = await bestPlay(position);
+    await game.confirm(best);
+    expect(game.state.get()).toMatchObject({ phase: 'feedback', attempt: 'second', graded: { loss: 0 } });
+    expect((await storage.loadActiveGame())?.turns).toMatchObject([{ steps: best.steps }]);
+    await game.continue();
+    await expectOnlyFirstTry(firstTry);
+    expect((await storage.loadActiveGame())?.turns[0]?.steps).toEqual(best.steps);
+  });
+
+  it('compares a second try that is still wrong, without a third', async () => {
+    const { game, position, worst, firstTry } = await makeMistake();
+    const second = (await engine.rankPlays(position)).at(-2)?.play;
+    if (!second) throw new Error('No other play');
+    expect(second.equals(worst)).toBe(false);
+    await game.confirm(second);
+    const state = game.state.get();
+    if (state.phase !== 'feedback') throw new Error(`Unexpected phase ${state.phase}`);
+    expect(state.attempt).toBe('second');
+    expect(state.graded.played.steps).toEqual(second.steps);
+    expect(state.graded.loss).toBeGreaterThanOrEqual(config.feedback.interruptLoss);
+    await game.continue();
+    await expectOnlyFirstTry(firstTry);
+  });
+
+  it('goes on from the first move when I keep it', async () => {
+    const { game, worst, firstTry } = await makeMistake();
+    await game.keepFirstTry();
+    expect(game.state.get()).toMatchObject({ phase: 'feedback', attempt: 'first', graded: firstTry });
+    expect((await storage.loadActiveGame())?.turns).toMatchObject([{ steps: worst.steps }]);
+    await game.continue();
+    await expectOnlyFirstTry(firstTry);
+  });
+
+  it.each(['good', 'kept'] as const)('is still on its second try after a reload, then %s', async (choice) => {
+    const { position, worst, firstTry } = await makeMistake();
+    clock.day++;
+    const { game } = createSessions(7);
+    await game.resume();
+    expect(myTurn(game).position.key).toBe(position.key);
+    expect(myTurn(game).firstTry).toMatchObject(firstTry);
+
+    const best = await bestPlay(position);
+    await (choice === 'good' ? game.confirm(best) : game.keepFirstTry());
+    expect(game.state.get()).toMatchObject({ phase: 'feedback', attempt: choice === 'good' ? 'second' : 'first' });
+    await expectOnlyFirstTry(firstTry);
+    expect((await storage.loadActiveGame())?.turns[0]?.steps).toEqual((choice === 'good' ? best : worst).steps);
+
+    // Closed while the comparison shows, the game goes on and asks nothing again.
+    const later = createSessions(8).game;
+    await later.resume();
+    const state = later.state.get();
+    expect(['my-turn', 'cannot-move']).toContain(state.phase);
+    if (state.phase === 'my-turn') expect(state.firstTry).toBeNull();
+    await expectOnlyFirstTry(firstTry);
+  });
+
+  it('is still on its second try in a restored backup', async () => {
+    const { backup, firstTry } = await makeMistake();
+    const json = await backup.export();
+    storage = await IndexedDbStorage.open(`test-${databases++}`);
+    const restored = createSessions();
+    await restored.backup.restore(restored.backup.parse(json));
+    await restored.game.resume();
+    expect(myTurn(restored.game).firstTry).toMatchObject(firstTry);
+  });
+
+  it('can be tried again when the engine fails during the second try', async () => {
+    const { position, firstTry } = await makeMistake();
+    const { game } = createSessions(7);
+    engine.failNext = true;
+    await game.resume();
+    await game.confirm(await bestPlay(position));
+    expect(game.state.get().phase).toBe('failed');
+    await game.retry();
+    expect(myTurn(game).firstTry).toMatchObject(firstTry);
+    await expectOnlyFirstTry(firstTry);
+  });
+
+  it('asks for a second try only from the loss that interrupts a game', async () => {
+    const { game } = createSessions();
+    await game.resume();
+    await game.startGame();
+    const losses: number[] = [];
+    game.state.subscribe(() => {
+      const state = game.state.get();
+      if (state.phase === 'my-turn' && state.firstTry) losses.push(state.firstTry.loss);
+    });
+    // Some of these plays are good, some cost a little and some a lot.
+    await playToTheEnd(game, async (position) => {
+      const ranked = await engine.rankPlays(position);
+      const play = ranked[Math.floor(ranked.length / 3)]?.play;
+      if (!play) throw new Error('No play');
+      return play;
+    });
+    const graded = (await storage.listDecisions()).map(({ loss }) => loss);
+    const byLoss = (a: number, b: number) => a - b;
+    expect(losses.length).toBeGreaterThan(0);
+    expect(losses.sort(byLoss)).toEqual(graded.filter((loss) => loss >= config.feedback.interruptLoss).sort(byLoss));
+    expect(graded.some((loss) => loss >= config.feedback.mistakeLoss && loss < config.feedback.interruptLoss)).toBe(true);
   });
 });
 

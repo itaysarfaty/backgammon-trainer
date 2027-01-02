@@ -8,6 +8,7 @@ import { PlayComparison } from '../board/PlayComparison';
 import { TurnInput } from '../board/TurnInput';
 import { Buttons } from '../Buttons';
 import { Failure } from '../Failure';
+import { RIGHT_SECOND_TRY } from '../format';
 import { Headline } from '../Headline';
 import { ScreenTitle } from '../ScreenTitle';
 import { useStore } from '../hooks/use-store';
@@ -66,7 +67,7 @@ function DrillContent({ state, session, onReplay }: DrillProps & { readonly stat
           key={`${state.attempt}:${state.index}`}
           position={state.position}
           {...questionWords(state)}
-          keepsOpen={state.attempt === 'second'}
+          isSecondTry={state.attempt === 'second'}
           onConfirm={(play) => void session.answer(play)}
         />
       );
@@ -145,7 +146,7 @@ function questionWords({ attempt, index, position, hint }: Extract<DrillState, {
 
 const CORRECT_TEXT = {
   first: 'Correct',
-  second: 'Right on the second try',
+  second: RIGHT_SECOND_TRY,
   repeat: 'Correct this time',
 } as const;
 

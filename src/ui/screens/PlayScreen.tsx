@@ -1,5 +1,7 @@
 import { type ReactNode, useState } from 'react';
+import { hintFor } from '../../application/explanation';
 import { countHits, type GameSession, type GameState } from '../../application/game-session';
+import { isMistake } from '../../application/mistake-analyzer';
 import { MY_SIDE } from '../../application/players';
 import { BAR, Board } from '../../domain/board';
 import { Dice } from '../../domain/dice';
@@ -12,7 +14,7 @@ import { TurnInput } from '../board/TurnInput';
 import { Replay } from '../board/Replay';
 import type { Action } from '../Buttons';
 import { Failure } from '../Failure';
-import { formatResult, formatRoll, gradeName } from '../format';
+import { formatResult, formatRoll, gradeName, RIGHT_SECOND_TRY } from '../format';
 import { Headline } from '../Headline';
 import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
@@ -40,6 +42,19 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
         </BoardScene>
       );
     case 'my-turn':
+      if (state.firstTry) {
+        return (
+          <TurnInput
+            key={`${turnKey(state.game)}:second`}
+            position={state.position}
+            status="Not quite. Try again?"
+            note={hintFor(state.firstTry)}
+            isSecondTry
+            onKeep={() => void session.keepFirstTry()}
+            onConfirm={(play) => void session.confirm(play)}
+          />
+        );
+      }
       return (
         <WithReplay key={turnKey(state.game)} game={state.game}>
           {(replayLink) => (
@@ -100,15 +115,17 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
         />
       );
     }
-    case 'feedback':
+    case 'feedback': {
+      const isRight = state.attempt === 'second' && !isMistake(state.graded.loss);
       return (
         <PlayComparison
           graded={state.graded}
-          verdict={gradeName(state.graded.loss)}
+          verdict={isRight ? RIGHT_SECOND_TRY : gradeName(state.graded.loss)}
           isInTurn
           next={{ name: 'Continue', onPress: () => void session.continue() }}
         />
       );
+    }
     case 'finished': {
       const result = state.game.result && formatResult(state.game.result);
       return (

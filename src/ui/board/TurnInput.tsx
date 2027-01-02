@@ -18,8 +18,10 @@ interface TurnInputProps {
   readonly note?: ReactNode;
   /** Follows the note until I move a checker, because it may leave this screen. */
   readonly noteAction?: ReactNode;
-  /** Keeps an update from restarting the app here, because what this screen says isn't saved. */
-  readonly keepsOpen?: boolean;
+  /** The same roll once more, after a hint. */
+  readonly isSecondTry?: boolean;
+  /** Keeps the move of my first try, when that is possible. */
+  readonly onKeep?: () => void;
   readonly onConfirm: (play: Play) => void;
 }
 
@@ -27,13 +29,13 @@ interface TurnInputProps {
  * The board and controls for choosing a play. It gives no hints, and its buttons are dimmed until they work. What the
  * board and the dice already say, such as that it's my turn, is left to screen readers.
  */
-export function TurnInput({ position, status, note, noteAction, keepsOpen = false, onConfirm }: TurnInputProps) {
+export function TurnInput({ position, status, note, noteAction, isSecondTry = false, onKeep, onConfirm }: TurnInputProps) {
   const { turn, sources, selected, destinations, refusal, slide, tap, pick, drop, moveTo, undo } = useTurn(position);
   const { preferences } = useServices();
   const { markMovable } = useStore(preferences.current);
   const hasMoved = turn.steps.length > 0;
-  // The moves of an unfinished turn aren't saved.
-  useRestartHold(hasMoved || keepsOpen);
+  // The moves of an unfinished turn aren't saved, and a restart would interrupt a second try.
+  useRestartHold(hasMoved || isSecondTry);
   const diceToBearOff = destinations.get(OFF);
 
   const isOnBar = turn.board.count(MY_SIDE, BAR) > 0;
@@ -64,6 +66,11 @@ export function TurnInput({ position, status, note, noteAction, keepsOpen = fals
   const main = diceToBearOff
     ? { name: `Take it off${diceToBearOff.length > 1 ? ` (${nameDice(diceToBearOff)})` : ''}`, onPress: takeOff }
     : { name: 'Confirm', onPress: turn.isComplete ? confirm : undefined };
+  // It waits until an undone checker is back, so that a quick second tap on Undo doesn't keep my first move.
+  const back =
+    onKeep && !hasMoved && !slide
+      ? { name: 'Keep mine', onPress: onKeep }
+      : { name: 'Undo', onPress: hasMoved ? undo : undefined };
 
   return (
     <BoardScene
@@ -79,10 +86,10 @@ export function TurnInput({ position, status, note, noteAction, keepsOpen = fals
       }
       spoken={words ? undefined : prompt()}
       board={turn.board}
-      roll={{ dice: position.dice, isMine: true, remaining: turn.remainingDice, isThrown: true }}
+      roll={{ dice: position.dice, isMine: true, remaining: turn.remainingDice, isThrown: !isSecondTry }}
       choices={{ sources, selected, destinations, refusal, onTap: tap, onPick: pick, onDrop: drop, markSources: markMovable }}
       {...(slide && { move: slide.move, moveOrigin: slide.origin })}
-      buttons={{ back: { name: 'Undo', onPress: hasMoved ? undo : undefined }, main }}
+      buttons={{ back, main }}
     />
   );
 }

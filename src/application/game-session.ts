@@ -2,7 +2,7 @@ import { config } from '../config';
 import { BAR, type Board, type Step } from '../domain/board';
 import { Dice } from '../domain/dice';
 import { Game } from '../domain/game';
-import { type Play, stepsByChecker } from '../domain/play';
+import { Play, stepsByChecker } from '../domain/play';
 import type { Position } from '../domain/position';
 import type { RandomSource } from '../domain/random';
 import type { Side } from '../domain/side';
@@ -11,7 +11,7 @@ import type { DrillScheduler } from './drill-scheduler';
 import type { BackgammonEngine } from './engine';
 import { isMistake, type MistakeAnalyzer } from './mistake-analyzer';
 import { MY_SIDE } from './players';
-import type { Decision, GradedPlay } from './records';
+import { type Decision, decisionId, type GradedPlay } from './records';
 import { type FailedState, runStep, Store } from './store';
 import type { TrainingStorage } from './training-storage';
 
@@ -25,12 +25,18 @@ export interface CheckerMove {
 
 export type GameState =
   | { readonly phase: 'loading' | 'no-game' }
-  | { readonly phase: 'my-turn'; readonly game: Game; readonly position: Position }
+  | {
+      readonly phase: 'my-turn';
+      readonly game: Game;
+      readonly position: Position;
+      /** Set after a costly mistake, when I get a hint and can try once more or keep my move. */
+      readonly firstTry: GradedPlay | null;
+    }
   | { readonly phase: 'cannot-move' | 'grading' | 'finished'; readonly game: Game }
   /** The computer's roll, before it moves or when it can't. */
   | { readonly phase: 'engine-roll'; readonly game: Game; readonly canMove: boolean }
   | { readonly phase: 'engine-move'; readonly game: Game; readonly move: CheckerMove }
-  | { readonly phase: 'feedback'; readonly game: Game; readonly graded: GradedPlay }
+  | { readonly phase: 'feedback'; readonly game: Game; readonly graded: GradedPlay; readonly attempt: 'first' | 'second' }
   | FailedState;
 
 export interface GameSessionDependencies {
@@ -54,8 +60,14 @@ export class GameSession {
   async resume(): Promise<void> {
     await runStep(this.state, async () => {
       const saved = await this.deps.storage.loadActiveGame();
-      if (saved) await this.advance(Game.fromData(saved));
-      else this.state.set({ phase: 'no-game' });
+      if (!saved) {
+        this.state.set({ phase: 'no-game' });
+        return;
+      }
+      const game = Game.fromData(saved);
+      // A decision about the roll that is still to be played means that I was on my second try.
+      const firstTry = game.dice && (await this.deps.storage.loadDecision(decisionId(game.id, game.turns.length)));
+      await this.advance(game, firstTry);
     });
   }
 
@@ -75,7 +87,19 @@ export class GameSession {
     if (current.phase !== 'my-turn') return;
     const next = current.game.play(play);
     this.state.set({ phase: 'grading', game: next });
-    await runStep(this.state, () => this.finishMyTurn(next, current.position, play));
+    await runStep(this.state, () =>
+      current.firstTry ? this.finishSecondTry(next, current.position, play) : this.finishMyTurn(current, next, play),
+    );
+  }
+
+  /** Goes on with the move of my first try, without trying again. */
+  async keepFirstTry(): Promise<void> {
+    const current = this.state.get();
+    if (current.phase !== 'my-turn' || !current.firstTry) return;
+    const { game, position, firstTry } = current;
+    const next = game.play(Play.from(position.board, position.side, firstTry.played.steps));
+    this.state.set({ phase: 'grading', game: next });
+    await runStep(this.state, () => this.explain(next, firstTry, 'first'));
   }
 
   /** Accepts that I have no legal move. */
@@ -105,24 +129,43 @@ export class GameSession {
     await this.resume();
   }
 
-  private async finishMyTurn(next: Game, position: Position, play: Play): Promise<void> {
+  private async finishMyTurn(
+    { game, position }: { game: Game; position: Position },
+    next: Game,
+    play: Play,
+  ): Promise<void> {
     if (position.isForced) {
       await this.deps.storage.saveActiveGame(next.toData());
       await this.advance(next);
       return;
     }
     const graded = await this.deps.analyzer.grade(position, play);
-    await this.record(next, graded);
-    if (graded.loss >= config.feedback.interruptLoss) this.state.set({ phase: 'feedback', game: next, graded });
-    else await this.advance(next);
+    if (graded.loss < config.feedback.interruptLoss) {
+      await this.record(next, game.turns.length, graded);
+      await this.advance(next);
+      return;
+    }
+    // Only the first try counts, and it is saved at once, so closing the app doesn't undo it. The game waits before it.
+    await this.record(game, game.turns.length, graded);
+    this.state.set({ phase: 'my-turn', game, position, firstTry: graded });
   }
 
-  private async record(game: Game, graded: GradedPlay): Promise<void> {
+  private async finishSecondTry(next: Game, position: Position, play: Play): Promise<void> {
+    await this.explain(next, await this.deps.analyzer.grade(position, play), 'second');
+  }
+
+  /** Goes on to the game after my move, and compares the move with the best one. */
+  private async explain(next: Game, graded: GradedPlay, attempt: 'first' | 'second'): Promise<void> {
+    await this.deps.storage.saveActiveGame(next.toData());
+    this.state.set({ phase: 'feedback', game: next, graded, attempt });
+  }
+
+  /** Saves my decision, together with where the game goes on. */
+  private async record(game: Game, turnIndex: number, graded: GradedPlay): Promise<void> {
     const { clock, storage, scheduler } = this.deps;
-    const turnIndex = game.turns.length - 1;
     const decision: Decision = {
       ...graded,
-      id: `${game.id}:${turnIndex}`,
+      id: decisionId(game.id, turnIndex),
       gameId: game.id,
       turnIndex,
       decidedAt: clock.now(),
@@ -132,7 +175,7 @@ export class GameSession {
   }
 
   /** Plays on until it is my turn to decide or the game is over. */
-  private async advance(start: Game): Promise<void> {
+  private async advance(start: Game, firstTry: GradedPlay | null = null): Promise<void> {
     let game = start;
     for (;;) {
       if (game.result) {
@@ -145,21 +188,21 @@ export class GameSession {
         await this.deps.storage.saveActiveGame(game.toData());
       }
       if (game.sideToMove === MY_SIDE) {
-        this.awaitMyMove(game);
+        this.awaitMyMove(game, firstTry);
         return;
       }
       game = await this.playEngineTurn(game);
     }
   }
 
-  private awaitMyMove(game: Game): void {
+  private awaitMyMove(game: Game, firstTry: GradedPlay | null): void {
     const { position } = game;
     if (!position || position.legalPlays().length === 0) {
       this.state.set({ phase: 'cannot-move', game });
       return;
     }
     if (!position.isForced) this.deps.analyzer.prepare(position);
-    this.state.set({ phase: 'my-turn', game, position });
+    this.state.set({ phase: 'my-turn', game, position, firstTry });
   }
 
   private async playEngineTurn(game: Game): Promise<Game> {

@@ -69,6 +69,10 @@ export class IndexedDbStorage implements TrainingStorage {
     return this.database.getAll('finishedGames');
   }
 
+  async loadDecision(id: string): Promise<Decision | null> {
+    return (await this.database.get('decisions', id)) ?? null;
+  }
+
   listDecisions(): Promise<readonly Decision[]> {
     return this.database.getAll('decisions');
   }
