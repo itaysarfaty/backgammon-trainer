@@ -35,11 +35,26 @@ async function createServices(): Promise<Services> {
   const newId = () => crypto.randomUUID();
   const game = new GameSession({ engine, analyzer, scheduler, storage, random, clock, newId, wait });
   const drill = new DrillSession({ analyzer, scheduler, variations, storage, clock });
+  // The build leaves this out.
+  const replayDrill = import.meta.env.DEV
+    ? async () => {
+        const { replayStorage } = await import('./application/drill-replay');
+        return new DrillSession({ analyzer, scheduler, variations, storage: replayStorage(storage), clock });
+      }
+    : undefined;
 
   const lifecycle = new BrowserLifecycle(engine, serviceWorker, new Date(__BUILT_AT__));
   lifecycle.start();
   void game.resume();
-  return { game, drill, storage, preferences: new LocalPreferences(), backup: new BackupService(storage), lifecycle };
+  return {
+    game,
+    drill,
+    ...(replayDrill && { replayDrill }),
+    storage,
+    preferences: new LocalPreferences(),
+    backup: new BackupService(storage),
+    lifecycle,
+  };
 }
 
 const container = document.getElementById('root');

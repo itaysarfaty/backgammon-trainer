@@ -2,13 +2,13 @@ import { config } from '../config';
 import type { Play } from '../domain/play';
 import { Position } from '../domain/position';
 import type { Clock } from './clock';
+import type { DrillStorage } from './drill-replay';
 import { type DrillScheduler, needsNewBoard } from './drill-scheduler';
 import { hintFor } from './explanation';
 import { reportHabits } from './habits';
 import { isMistake, type MistakeAnalyzer } from './mistake-analyzer';
 import type { DailyDrill, DailyDrillItem, GradedPlay } from './records';
 import { type FailedState, runStep, Store } from './store';
-import type { TrainingStorage } from './training-storage';
 import type { VariationGenerator } from './variation-generator';
 
 interface DrillProgress {
@@ -34,7 +34,7 @@ export interface DrillSessionDependencies {
   readonly analyzer: MistakeAnalyzer;
   readonly scheduler: DrillScheduler;
   readonly variations: VariationGenerator;
-  readonly storage: TrainingStorage;
+  readonly storage: DrillStorage;
   readonly clock: Clock;
 }
 

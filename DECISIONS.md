@@ -89,6 +89,7 @@ Smaller choices made while building version 1, with the reasons.
 - Only if all of these are scheduled for later do the positions due soonest fill the rest.
 - The finished drill only says how many I got right and to come back tomorrow. Advice has its place on Progress, and a second copy here was too much.
 - A "clear best play" beats the second best by at least 0.05.
+- On the development servers only, a finished drill can be replayed, to try out changes. A replay reads the real data but saves nothing, and leaving the screen ends it.
 
 ## Progress
 - The page answers three questions: am I getting better, what am I good at, and what do I work on next. With only the last one it said nothing about progress. The tip, its drawing and my latest mistake of that kind open with a tap.

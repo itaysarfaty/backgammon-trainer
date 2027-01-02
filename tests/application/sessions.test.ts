@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BackupService } from '../../src/application/backup-service';
+import { type DrillStorage, replayStorage } from '../../src/application/drill-replay';
 import { DrillScheduler } from '../../src/application/drill-scheduler';
 import { DrillSession, summarizeDrill } from '../../src/application/drill-session';
 import { countHits, GameSession, type GameState } from '../../src/application/game-session';
@@ -35,7 +36,7 @@ afterEach(() => {
 });
 
 /** Wires up the services as the app does, over the same database each time. */
-function createSessions(seed = 1) {
+function createSessions(seed = 1, drillStorage: DrillStorage = storage) {
   const classifier = new ThemeClassifier();
   const random = new SeededRandom(seed);
   const analyzer = new MistakeAnalyzer(engine, classifier);
@@ -46,7 +47,7 @@ function createSessions(seed = 1) {
   return {
     backup: new BackupService(storage),
     game: new GameSession({ engine, analyzer, scheduler, storage, random, clock, newId, wait }),
-    drill: new DrillSession({ analyzer, scheduler, variations, storage, clock }),
+    drill: new DrillSession({ analyzer, scheduler, variations, storage: drillStorage, clock }),
   };
 }
 
@@ -160,6 +161,21 @@ describe('a game', () => {
 });
 
 describe('the daily drill', () => {
+  it('can be replayed from its start without changing anything that is stored', async () => {
+    const { drill } = createSessions();
+    await drill.open();
+    const { items } = (await answerAll(drill, worstPlay)).drill;
+    const before = await storage.readAll();
+
+    const replay = createSessions(2, replayStorage(storage)).drill;
+    await replay.open();
+    expect(replay.state.get()).toMatchObject({ phase: 'question', index: 0, attempt: 'first' });
+    const replayed = (await answerAll(replay, bestPlay)).drill;
+    expect(summarizeDrill(replayed)).toMatchObject({ correct: 10, missed: 0 });
+    expect(replayed.items.map(({ card }) => card.id)).toEqual(items.map(({ card }) => card.id));
+    expect(await storage.readAll()).toEqual(before);
+  });
+
   async function answerAll(session: DrillSession, choose: (position: Position) => Promise<Play>) {
     for (;;) {
       const state = session.state.get();

@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { type DrillState, isFixed, isMissed, summarizeDrill } from '../../application/drill-session';
+import { type ReactNode, useEffect, useState } from 'react';
+import { type DrillSession, type DrillState, isFixed, isMissed, summarizeDrill } from '../../application/drill-session';
 import { isMistake } from '../../application/mistake-analyzer';
 import type { DailyDrill, DailyDrillItem } from '../../application/records';
 import { BoardScene } from '../board/BoardScene';
@@ -12,7 +12,20 @@ import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
 
 export function DrillScreen() {
-  const { drill: session } = useServices();
+  const { drill, replayDrill } = useServices();
+  /** A replay lasts until I leave this screen, which then shows the real drill again. */
+  const [replay, setReplay] = useState<DrillSession | null>(null);
+  const startReplay = replayDrill && (() => void replayDrill().then(setReplay));
+  return <Drill session={replay ?? drill} {...(startReplay && { onReplay: startReplay })} />;
+}
+
+interface DrillProps {
+  readonly session: DrillSession;
+  /** Only on the development servers. */
+  readonly onReplay?: () => void;
+}
+
+function Drill({ session, onReplay }: DrillProps) {
   const state = useStore(session.state);
 
   // Opening again is harmless on the same day and starts a new drill on the next.
@@ -36,13 +49,12 @@ export function DrillScreen() {
           isRepeat={state.attempt === 'repeat'}
         />
       )}
-      <DrillContent state={state} />
+      <DrillContent state={state} session={session} {...(onReplay && { onReplay })} />
     </section>
   );
 }
 
-function DrillContent({ state }: { state: DrillState }) {
-  const { drill: session } = useServices();
+function DrillContent({ state, session, onReplay }: DrillProps & { readonly state: DrillState }) {
   switch (state.phase) {
     case 'loading':
       return <Headline title="Loading…" />;
@@ -87,12 +99,20 @@ function DrillContent({ state }: { state: DrillState }) {
       );
     }
     case 'done':
-      return <Done drill={state.drill} />;
+      return (
+        <Done drill={state.drill}>
+          {onReplay && (
+            <button type="button" onClick={onReplay}>
+              Replay this drill
+            </button>
+          )}
+        </Done>
+      );
   }
 }
 
 /** Shows for the rest of the day, also when I come back to it. */
-function Done({ drill }: { drill: DailyDrill }) {
+function Done({ drill, children }: { drill: DailyDrill; children?: ReactNode }) {
   const { items } = drill;
   return (
     <div className="drill-done">
@@ -111,6 +131,7 @@ function Done({ drill }: { drill: DailyDrill }) {
           </>
         }
       />
+      {children}
     </div>
   );
 }

@@ -9,6 +9,8 @@ import type { TrainingStorage } from '../application/training-storage';
 export interface Services {
   readonly game: GameSession;
   readonly drill: DrillSession;
+  /** Starts today's drill again without saving anything. Only on the development servers. */
+  readonly replayDrill?: () => Promise<DrillSession>;
   readonly storage: TrainingStorage;
   readonly preferences: PreferenceStorage;
   readonly backup: BackupService;
