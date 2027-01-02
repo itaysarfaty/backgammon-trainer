@@ -1,14 +1,16 @@
+import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { builtAt } from './vite.built-at.ts';
 
 /** Above the engine's 23 MB. Workbox leaves out larger files with only a warning. */
 const MAX_PRECACHED_BYTES = 30 * 1024 * 1024;
 
 export default defineConfig({
-  define: { __BUILT_AT__: JSON.stringify(new Date().toISOString()) },
   plugins: [
     react(),
+    builtAt(fileURLToPath(new URL('src', import.meta.url))),
     VitePWA({
       // src/infrastructure/service-worker.ts registers it.
       injectRegister: false,
