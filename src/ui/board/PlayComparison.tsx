@@ -46,14 +46,6 @@ export function PlayComparison({ graded, title, tone, actions }: PlayComparisonP
   return (
     <div className="scene comparison">
       <Headline title={title} tone={tone} />
-      {/* All are laid out, so that the board stays put when another one shows. */}
-      <div className="contrast" aria-live="polite">
-        {views.map((each) => (
-          <p key={each.view} className={`${each.look}${view === each.view ? '' : ' is-hidden'}`}>
-            {each.sentence}
-          </p>
-        ))}
-      </div>
       <div className={`stage shows-${isBest ? 'best' : shown}`}>
         <BoardView
           board={result}
@@ -67,6 +59,14 @@ export function PlayComparison({ graded, title, tone, actions }: PlayComparisonP
             <MoveArrows result={result} moves={moves} />
           )}
         </BoardView>
+      </div>
+      {/* Right above the switch, so that it's read where I tap. All are laid out, so that the board stays put when another one shows. */}
+      <div className="contrast" aria-live="polite">
+        {views.map((each) => (
+          <p key={each.view} className={`${each.look}${view === each.view ? '' : ' is-hidden'}`}>
+            {each.sentence}
+          </p>
+        ))}
       </div>
       {views.length > 1 && (
         <div className="switch" role="group" aria-label="What to show">
