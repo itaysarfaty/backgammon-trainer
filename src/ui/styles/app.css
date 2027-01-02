@@ -948,15 +948,24 @@ nav button[aria-current] {
   border-radius: 50%;
 }
 
-.comparison .headline {
+/* Every part around the board keeps its height, so that the board stays put. See StillScene. */
+.still .headline {
   min-height: 0;
 }
 
-/*
- * One sentence for each move, right above the switch. Always two lines high, so that the board stays put between
- * mistakes. A single line stands at the bottom, near the switch.
- */
-.contrast {
+/* Always one line, also on the narrowest phone. */
+.still .headline h2 {
+  height: 1.875rem;
+  font-size: min(1.625rem, 6.3vw);
+  white-space: nowrap;
+}
+
+.still .headline p {
+  display: none;
+}
+
+/* Right above the switch, so that it's read where I tap. Two lines high, and a single one stands near the switch. */
+.caption {
   display: grid;
   min-height: 2lh;
   align-items: end;
@@ -965,29 +974,38 @@ nav button[aria-current] {
   text-align: center;
 }
 
-.contrast p {
+.caption p {
   grid-area: 1 / 1;
   margin: 0;
   text-wrap: balance;
 }
 
-.contrast .is-hidden {
+.caption .is-hidden {
   visibility: hidden;
 }
 
+/* The switch, or both players. */
+.controls {
+  --player-height: 26px;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  height: 56px;
+}
+
 /* In the color of its arrows, so that it's clear which move it is about. */
-.contrast .played {
+.caption .played {
   color: var(--bad);
 }
 
-.contrast .best {
+.caption .best {
   color: var(--good);
 }
 
 /* My move, the best move or why, in the same place. Below it, in reach of a thumb. */
 .switch {
   display: flex;
-  margin: 0.25rem var(--cell) 0;
+  margin: 0 var(--cell);
 }
 
 /* Words, with the chosen one underlined. */
@@ -1020,19 +1038,19 @@ nav button[aria-current] {
 
 /* On a short screen the gaps shrink first and then the board, so that the switch stays in view. */
 @media (max-height: 600px) {
-  .comparison {
+  .still {
     --actions-height: 52px;
   }
 
-  .comparison .actions {
+  .still .actions {
     padding-block: 4px;
   }
 
-  .comparison .contrast {
+  .still .caption {
     margin-block: 0.25rem 0;
   }
 
-  .comparison .board-space {
+  .still .board-space {
     min-height: 180px;
   }
 }

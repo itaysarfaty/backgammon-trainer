@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-interface HeadlineProps {
+export interface HeadlineProps {
   /** What is going on or what to do next, in a few words. */
   readonly title: string;
   readonly note?: ReactNode;

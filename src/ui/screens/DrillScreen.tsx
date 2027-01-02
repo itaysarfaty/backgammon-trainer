@@ -51,6 +51,7 @@ function DrillContent({ state }: { state: DrillState }) {
     case 'question':
       return (
         <TurnInput
+          isStill
           key={`${state.attempt}:${state.index}`}
           position={state.position}
           title={QUESTION_TEXT[state.attempt]}
@@ -63,9 +64,10 @@ function DrillContent({ state }: { state: DrillState }) {
     case 'grading':
       return (
         <BoardScene
+          isStill
           isBrief
           title="Checking your move…"
-          board={state.position.board}
+          board={state.play.result}
           roll={{ dice: state.position.dice, isMine: true }}
         />
       );

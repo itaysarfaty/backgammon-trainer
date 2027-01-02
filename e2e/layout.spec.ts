@@ -120,3 +120,50 @@ test('the board stays put between mistakes, and the switch is in view', async ({
     await page.getByRole('button', { name: 'Previous mistake' }).click();
   }
 });
+
+/** Makes any legal move, and confirms it. */
+async function playAnyMove(page: Page): Promise<void> {
+  const confirm = page.getByRole('button', { name: 'Confirm' });
+  const destination = page.getByRole('button', { name: /legal destination/ }).first();
+  const bearOff = page.getByRole('button', { name: 'Take it off' });
+  for (let step = 0; step < 4 && !(await confirm.isVisible()); step++) {
+    const canPlace = (await destination.isVisible()) || (await bearOff.isVisible());
+    if (!canPlace)
+      await page
+        .getByRole('button', { name: /can move/ })
+        .first()
+        .click();
+    if (await bearOff.isVisible()) await bearOff.click();
+    else await destination.click();
+  }
+  await confirm.click();
+}
+
+test('the board never moves during a drill', async ({ page }) => {
+  await page.setViewportSize({ width: 402, height: 714 });
+  await page.goto('http://localhost:4175/');
+  await page.getByRole('button', { name: 'Drill' }).click();
+  await expect(page.getByText('Find the best move')).toBeVisible();
+  // Looks at every frame, so that a short jump counts too.
+  const places = await page.evaluateHandle(async () => {
+    await document.fonts.ready;
+    const seen = new Set<string>();
+    const look = () => {
+      const board = document.querySelector('.board-surface')?.getBoundingClientRect();
+      if (board) seen.add([board.x, board.y, board.width, board.height].map(Math.round).join());
+      requestAnimationFrame(look);
+    };
+    look();
+    return seen;
+  });
+  const next = page.getByRole('button', { name: 'Next', exact: true });
+  const retry = page.getByText('Not quite. Try again');
+  for (let position = 1; position <= 3; position++) {
+    await playAnyMove(page);
+    await expect(next.or(retry)).toBeVisible();
+    if (await retry.isVisible()) await playAnyMove(page);
+    await next.click();
+    await expect(page.getByText(`${position + 1} of 10`)).toBeVisible();
+  }
+  expect(await places.evaluate((seen) => [...seen])).toHaveLength(1);
+});

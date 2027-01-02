@@ -43,6 +43,8 @@ Smaller choices made while building version 1, with the reasons.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
 - That board is the one after the move, so a hit checker is gone from its place. Before, each view mixed the start and the end.
 - That sentence always has room for two lines. With a shorter one, the board used to grow, so its size changed from one mistake to the next. On a short screen the gaps and the board shrink, so that the switch stays in view.
+- In a drill the board never moves: the question, the hint and the answer share one layout, `StillScene`, where every part around the board has a fixed height. So the note and the steps to go stand below the board there, where the sentence and the switch come after the answer. Titles there are always one line.
+- While a drill answer is checked, the checkers stay where I put them.
 - Both views show the whole turn, in one color. With arrows only for the part that differs, the best move looked unfinished.
 - Each of the two moves has one short sentence, such as "You can be captured on almost every roll" and "You’re harder to capture". Percentages, games out of 100 and tables were too much, even behind a tap, so they are gone.
 - Arrows are straight, one for each die. With a double it's one for each checker, from where it starts to where it ends, because four dice would be too many. The start is a faded outline and the end a solid checker.

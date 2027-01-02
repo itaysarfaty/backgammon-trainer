@@ -22,11 +22,13 @@ interface TurnInputProps {
   readonly noteAction?: ReactNode;
   /** Keeps an update from restarting the app here, because what this screen says isn't saved. */
   readonly keepsOpen?: boolean;
+  /** See BoardScene. */
+  readonly isStill?: boolean;
   readonly onConfirm: (play: Play) => void;
 }
 
 /** The board and controls for choosing a play. It gives no hints, and shows only buttons that work now. */
-export function TurnInput({ position, title, isTitleVital = false, note, noteAction, keepsOpen = false, onConfirm }: TurnInputProps) {
+export function TurnInput({ position, title, isTitleVital = false, note, noteAction, keepsOpen = false, isStill = false, onConfirm }: TurnInputProps) {
   const { turn, sources, selected, destinations, refusal, slide, tap, pick, drop, moveTo, undo } = useTurn(position);
   const { preferences } = useServices();
   const { markMovable } = useStore(preferences.current);
@@ -43,7 +45,7 @@ export function TurnInput({ position, title, isTitleVital = false, note, noteAct
     if (selected === BAR) return 'Tap where it gets in';
     if (selected !== null) return 'Tap where it goes';
     const isOnBar = turn.board.count(MY_SIDE, BAR) > 0;
-    if (refusal?.reason === 'checker') return isOnBar ? 'Bring back your captured checker first' : 'That checker can’t move';
+    if (refusal?.reason === 'checker') return isOnBar ? 'Your captured checker goes first' : 'That checker can’t move';
     if (isOnBar && (hasMoved || !isTitleVital)) return 'Bring back your captured checker';
     if (!hasMoved) return title;
     return position.dice.isDouble ? `Next checker, ${count(turn.remainingDice.length, 'move')} left` : 'Tap your next checker';
@@ -51,6 +53,7 @@ export function TurnInput({ position, title, isTitleVital = false, note, noteAct
 
   return (
     <BoardScene
+      isStill={isStill}
       title={prompt()}
       note={
         <>

@@ -5,11 +5,11 @@ import type { GradedPlay } from '../../application/records';
 import { BAR } from '../../domain/board';
 import { checkerMoves, Play } from '../../domain/play';
 import { Position } from '../../domain/position';
-import { Headline } from '../Headline';
 import { useRestartHold } from '../hooks/use-restart-hold';
 import { BoardView } from './BoardView';
 import { MoveArrows } from './MoveArrows';
 import { Marks } from './Marks';
+import { StillScene } from './StillScene';
 
 interface PlayComparisonProps {
   readonly graded: GradedPlay;
@@ -44,8 +44,36 @@ export function PlayComparison({ graded, title, tone, actions }: PlayComparisonP
     ...(why ? [{ view: 'why' as const, name: 'Why', sentence: why.sentence, look: 'why' }] : []),
   ];
   return (
-    <div className="scene comparison">
-      <Headline title={title} tone={tone} />
+    <StillScene
+      title={title}
+      tone={tone}
+      caption={views.map((each) => (
+        // All are laid out in one place, and only one shows.
+        <p key={each.view} className={`${each.look}${view === each.view ? '' : ' is-hidden'}`}>
+          {each.sentence}
+        </p>
+      ))}
+      controls={
+        views.length > 1 && (
+          <div className="switch" role="group" aria-label="What to show">
+            {views.map((each) => (
+              <button
+                key={each.view}
+                type="button"
+                className={each.look}
+                aria-pressed={view === each.view}
+                onClick={() => {
+                  setView(each.view);
+                }}
+              >
+                {each.name}
+              </button>
+            ))}
+          </div>
+        )
+      }
+      actions={actions}
+    >
       <div className={`stage shows-${isBest ? 'best' : shown}`}>
         <BoardView
           board={result}
@@ -60,32 +88,6 @@ export function PlayComparison({ graded, title, tone, actions }: PlayComparisonP
           )}
         </BoardView>
       </div>
-      {/* Right above the switch, so that it's read where I tap. All are laid out, so that the board stays put when another one shows. */}
-      <div className="contrast" aria-live="polite">
-        {views.map((each) => (
-          <p key={each.view} className={`${each.look}${view === each.view ? '' : ' is-hidden'}`}>
-            {each.sentence}
-          </p>
-        ))}
-      </div>
-      {views.length > 1 && (
-        <div className="switch" role="group" aria-label="What to show">
-          {views.map((each) => (
-            <button
-              key={each.view}
-              type="button"
-              className={each.look}
-              aria-pressed={view === each.view}
-              onClick={() => {
-                setView(each.view);
-              }}
-            >
-              {each.name}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="actions">{actions}</div>
-    </div>
+    </StillScene>
   );
 }

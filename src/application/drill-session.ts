@@ -25,7 +25,7 @@ interface DrillProgress {
 export type DrillState =
   | { readonly phase: 'loading' }
   | (DrillProgress & { readonly phase: 'question'; readonly position: Position; /** Set for a second try. */ readonly hint: string | null })
-  | (DrillProgress & { readonly phase: 'grading'; readonly position: Position })
+  | (DrillProgress & { readonly phase: 'grading'; readonly position: Position; readonly play: Play })
   | (DrillProgress & { readonly phase: 'answer'; readonly graded: GradedPlay })
   | { readonly phase: 'done'; readonly drill: DailyDrill }
   | FailedState;
@@ -82,7 +82,7 @@ export class DrillSession {
     const current = this.state.get();
     if (current.phase !== 'question') return;
     const { index, position, attempt, drill: asked } = current;
-    this.state.set({ phase: 'grading', drill: asked, index, attempt, position });
+    this.state.set({ phase: 'grading', drill: asked, index, attempt, position, play });
     await runStep(this.state, async () => {
       const graded = await this.deps.analyzer.grade(position, play);
       // Only the first try counts, and it is saved at once, so closing the app doesn't undo it.
