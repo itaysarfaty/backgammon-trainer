@@ -11,6 +11,12 @@ import { habitOf, type HabitReport } from './habits';
 import type { DrillCard, DrillSource, GradedPlay } from './records';
 import type { StarterPosition } from './starter-set';
 
+/** A position that comes with the app, and what it teaches. An opening roll has no lesson of its own. */
+export interface BuiltInCard {
+  readonly card: DrillCard;
+  readonly lesson: Lesson | null;
+}
+
 /** Decides which positions to drill, and when each one comes back. */
 export class DrillScheduler {
   constructor(
@@ -51,6 +57,14 @@ export class DrillScheduler {
   }
 
   /**
+   * The same for an answer outside the daily drill. Only a miss counts there: a right answer before its day, maybe a
+   * minute after the last one, says little about what I will remember.
+   */
+  reviewPractice(card: DrillCard, loss: number, today: number): DrillCard {
+    return isMistake(loss) ? this.review(card, loss, today) : { ...card, lastSeenDay: today };
+  }
+
+  /**
    * The day's positions: the due cards that matter most, then a few opening
    * rolls and the starter set, then the cards that are due soonest. Kinds are
    * mixed, and those that get a new board are asked last, which leaves time to
@@ -65,10 +79,10 @@ export class DrillScheduler {
       .filter((card) => card.schedule !== null)
       .sort((a, b) => (a.schedule?.dueDay ?? 0) - (b.schedule?.dueDay ?? 0));
     const due = scheduled
-      .filter((card) => (card.schedule?.dueDay ?? 0) <= today)
+      .filter((card) => isDue(card, today))
       .sort((a, b) => weight(b) - weight(a))
       .slice(0, positionsPerDay);
-    const upcoming = scheduled.filter((card) => (card.schedule?.dueDay ?? 0) > today);
+    const upcoming = scheduled.filter((card) => !isDue(card, today));
     // Fresh positions begin with the lessons of my costliest habits.
     const lessons = shuffled(LESSONS, this.random).sort((a, b) => shareOf({ lesson: b }) - shareOf({ lesson: a }));
     return [...mix(due, THEMES, ({ theme }) => theme), ...this.fresh(cards, lessons), ...upcoming]
@@ -78,21 +92,30 @@ export class DrillScheduler {
 
   /** Opening rolls and starters that are not scheduled, least recently seen first. */
   private fresh(cards: readonly DrillCard[], lessons: readonly Lesson[]): DrillCard[] {
-    const known = new Map(cards.map((card) => [card.id, card]));
-    const unscheduled = (made: readonly DrillCard[]) =>
+    const builtIn = this.builtIn(cards);
+    const unscheduled = (wanted: (board: BuiltInCard) => boolean) =>
       shuffled(
-        made.map((card) => known.get(card.id) ?? card).filter((card) => card.schedule === null),
+        builtIn.filter(wanted).flatMap(({ card }) => (card.schedule === null ? [card] : [])),
         this.random,
       );
     const bySeen = (a: DrillCard, b: DrillCard) => (a.lastSeenDay ?? 0) - (b.lastSeenDay ?? 0);
+    return [
+      ...unscheduled(({ lesson }) => lesson === null).sort(bySeen).slice(0, config.drill.openingsPerDay),
+      ...mix(unscheduled(({ lesson }) => lesson !== null), lessons, ({ lesson }) => lesson).sort(bySeen),
+    ];
+  }
+
+  /** Every opening roll and starter, each with its saved card if it has one. */
+  builtIn(cards: readonly DrillCard[]): BuiltInCard[] {
+    const known = new Map(cards.map((card) => [card.id, card]));
     const openings = Dice.all()
       .filter((dice) => !dice.isDouble)
       .map((dice) => this.newCard(new Position(Board.initial(), MY_SIDE, dice), 'opening'));
     const starters = this.starters.map(({ position, lesson }) => ({ ...this.newCard(position, 'starter'), lesson }));
     return [
-      ...unscheduled(openings).sort(bySeen).slice(0, config.drill.openingsPerDay),
-      ...mix(unscheduled(starters), lessons, ({ lesson }) => lesson).sort(bySeen),
-    ];
+      ...openings.map((card) => ({ card, lesson: null })),
+      ...starters.map((card) => ({ card, lesson: card.lesson })),
+    ].map(({ card, lesson }) => ({ card: known.get(card.id) ?? card, lesson }));
   }
 }
 
@@ -102,6 +125,11 @@ export class DrillScheduler {
  */
 export function needsNewBoard({ source, schedule }: DrillCard): boolean {
   return source !== 'opening' && schedule !== null && schedule.stage > 0;
+}
+
+/** Whether a card's day has come. */
+export function isDue({ schedule }: DrillCard, today: number): boolean {
+  return schedule !== null && schedule.dueDay <= today;
 }
 
 function schedule(stage: number, today: number) {

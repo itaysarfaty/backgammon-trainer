@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Icon } from './Icon';
 import { useAppearance } from './hooks/use-appearance';
+import { useRestartHold } from './hooks/use-restart-hold';
 import { useStore } from './hooks/use-store';
 import { DrillScreen } from './screens/DrillScreen';
 import { PlayScreen } from './screens/PlayScreen';
@@ -14,8 +15,10 @@ type Screen = (typeof SCREENS)[number];
 
 export function App() {
   useAppearance();
-  const { lifecycle } = useServices();
+  const { lifecycle, practice } = useServices();
   const { engine, update } = useStore(lifecycle.status);
+  // A round isn't saved, so a restart would end it, also while I look at another screen.
+  useRestartHold(useStore(practice.round) !== null);
   const [screen, setScreen] = useState<Screen>('Play');
   return (
     <>

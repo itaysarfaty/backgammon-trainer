@@ -22,6 +22,8 @@ export interface TrainingStorage {
   saveDailyDrill(drill: DailyDrill): Promise<void>;
   /** Stores an answer: the day's progress and the rescheduled card. */
   recordAnswer(drill: DailyDrill, card: DrillCard): Promise<void>;
+  /** Stores the card alone, for an answer outside the daily drill. */
+  saveCard(card: DrillCard): Promise<void>;
 
   readAll(): Promise<TrainingData>;
   replaceAll(data: TrainingData): Promise<void>;

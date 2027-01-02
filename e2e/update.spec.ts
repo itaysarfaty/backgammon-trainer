@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
 import { preview, type PreviewServer } from 'vite';
 import { BAD, openGame, play } from './saved-game';
+import { saveWeakCapturing } from './storage';
 
 const URL = 'http://localhost:4174/';
 let folder: string;
@@ -133,4 +134,26 @@ test('never restarts a second try by itself', async ({ page }) => {
   await comeBack(page);
   await expect(clue).toBeVisible();
   await expect(page).toHaveTitle('Backgammon Trainer');
+});
+
+test('never restarts a round of practice by itself, also while I look at another screen', async ({ page }) => {
+  await install(page);
+  await saveWeakCapturing(page);
+  await page.getByRole('button', { name: 'Progress' }).click();
+  await page.getByRole('region', { name: 'Work on next' }).getByRole('button').click();
+  await page.getByRole('button', { name: 'Practice' }).click();
+  await expect(page.getByText('1 of 5')).toBeVisible();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await publish('Second');
+  await comeBack(page);
+  await expect(page.getByText('update ready')).toBeAttached();
+  await comeBack(page);
+  await page.getByRole('button', { name: 'Progress' }).click();
+  await expect(page.getByText('1 of 5')).toBeVisible();
+  await expect(page).toHaveTitle('Backgammon Trainer');
+
+  // Once I've left it, nothing is in the way.
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await comeBack(page);
+  await expect(page).toHaveTitle('Second');
 });

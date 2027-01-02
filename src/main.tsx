@@ -5,6 +5,7 @@ import { DrillScheduler } from './application/drill-scheduler';
 import { DrillSession } from './application/drill-session';
 import { GameSession } from './application/game-session';
 import { MistakeAnalyzer } from './application/mistake-analyzer';
+import { Practice } from './application/practice';
 import { loadStarterSet } from './application/starter-set';
 import { VariationGenerator } from './application/variation-generator';
 import { ThemeClassifier } from './domain/theme';
@@ -35,6 +36,7 @@ async function createServices(): Promise<Services> {
   const newId = () => crypto.randomUUID();
   const game = new GameSession({ engine, analyzer, scheduler, storage, random, clock, newId, wait });
   const drill = new DrillSession({ analyzer, scheduler, variations, storage, clock });
+  const practice = new Practice({ analyzer, scheduler, variations, storage, clock, random });
   // The build leaves this out.
   const replayDrill = import.meta.env.DEV
     ? async () => {
@@ -49,6 +51,7 @@ async function createServices(): Promise<Services> {
   return {
     game,
     drill,
+    practice,
     ...(replayDrill && { replayDrill }),
     storage,
     preferences: new LocalPreferences(),

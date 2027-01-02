@@ -35,6 +35,11 @@ export const config = {
     /** At least this share of the plays that follow a lesson must be good, or it says too little. */
     lessonMinShare: 0.34,
   },
+  practice: {
+    boardsPerRound: 5,
+    /** A topic with fewer boards than this can't be practiced, because every round would be much the same. */
+    minBoards: 10,
+  },
   habits: {
     /** Habits are read from this many of the latest decisions with a lesson. */
     window: 150,

@@ -98,6 +98,10 @@ export class IndexedDbStorage implements TrainingStorage {
     ]);
   }
 
+  async saveCard(card: DrillCard): Promise<void> {
+    await this.database.put('cards', card);
+  }
+
   async readAll(): Promise<TrainingData> {
     const snapshot = this.database.transaction(STORES);
     const [activeGame, finishedGames, decisions, cards, dailyDrill] = await Promise.all([

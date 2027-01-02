@@ -886,7 +886,12 @@ nav button[aria-current] {
   font: inherit;
 }
 
-/* The drill's ten positions. */
+/* As the other small words of this line. */
+.screen-title .in-text {
+  text-transform: inherit;
+}
+
+/* One mark for each position. */
 .drill-progress {
   display: flex;
   flex: 1;

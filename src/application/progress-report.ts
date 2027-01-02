@@ -35,7 +35,12 @@ export function reportProgress(decisions: readonly Decision[]): ProgressReport {
 }
 
 export function isIn({ theme, position }: Decision, situation: Situation): boolean {
-  return theme === situation.theme && hasLeadingRole(situation.theme, Position.fromData(position)) === situation.isLeading;
+  return isSituation(theme, Position.fromData(position), situation);
+}
+
+/** Whether a position of this theme is of that kind, seen from the side to move. */
+export function isSituation(theme: Theme, position: Position, situation: Situation): boolean {
+  return theme === situation.theme && hasLeadingRole(theme, position) === situation.isLeading;
 }
 
 function findCostliest(decisions: readonly Decision[]): SituationProgress | null {

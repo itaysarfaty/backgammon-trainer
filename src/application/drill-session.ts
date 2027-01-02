@@ -36,9 +36,14 @@ export interface DrillSessionDependencies {
   readonly variations: VariationGenerator;
   readonly storage: DrillStorage;
   readonly clock: Clock;
+  /**
+   * A round of practice instead of the day's drill. It doesn't belong to a day, asks each position only once, and
+   * a right answer changes no schedule.
+   */
+  readonly isPractice?: boolean;
 }
 
-/** Runs the day's drill, which can be left and picked up again at any time. */
+/** Runs the day's drill, which can be left and picked up again at any time, or a round of practice. */
 export class DrillSession {
   readonly state = new Store<DrillState>({ phase: 'loading' });
   private drill: DailyDrill | null = null;
@@ -56,12 +61,13 @@ export class DrillSession {
 
   private async load(): Promise<void> {
     const { phase } = this.state.get();
-    if (this.drill?.day === this.deps.clock.today() && phase !== 'failed') return;
+    const isCurrent = this.drill !== null && (this.deps.isPractice || this.drill.day === this.deps.clock.today());
+    if (isCurrent && phase !== 'failed') return;
     this.state.set({ phase: 'loading' });
     await runStep(this.state, async () => {
       const today = this.deps.clock.today();
       const saved = await this.deps.storage.loadDailyDrill();
-      if (saved?.day === today) {
+      if (saved && (this.deps.isPractice || saved.day === today)) {
         this.drill = saved;
         this.showNext();
         return;
@@ -102,6 +108,7 @@ export class DrillSession {
   private async recordAnswer(index: number, loss: number): Promise<void> {
     const cards = await this.deps.storage.listCards();
     // No waiting from here to the save, or a variation added meanwhile would be lost.
+    const { scheduler, storage, clock, isPractice } = this.deps;
     const drill = this.requireDrill();
     const item = drill.items[index];
     if (!item) throw new Error('There is no such position in the drill');
@@ -109,7 +116,9 @@ export class DrillSession {
     this.drill = updated;
     // The same position may have been missed in a game since the drill was made.
     const card = cards.find(({ id }) => id === item.card.id) ?? item.card;
-    await this.deps.storage.recordAnswer(updated, this.deps.scheduler.review(card, loss, this.deps.clock.today()));
+    const today = clock.today();
+    const reviewed = isPractice ? scheduler.reviewPractice(card, loss, today) : scheduler.review(card, loss, today);
+    await storage.recordAnswer(updated, reviewed);
   }
 
   /** Notes how a repeat went. The position comes back tomorrow either way. */
@@ -126,7 +135,7 @@ export class DrillSession {
     const attempt = unanswered >= 0 ? 'first' : 'repeat';
     const index = unanswered >= 0 ? unanswered : drill.items.findIndex((each) => isMissed(each) && !isRepeated(each));
     const item = drill.items[index];
-    if (!item) {
+    if (!item || (this.deps.isPractice && attempt === 'repeat')) {
       this.state.set({ phase: 'done', drill });
       return;
     }

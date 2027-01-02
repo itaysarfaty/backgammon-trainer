@@ -1,24 +1,28 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { type Advice, adviseOn } from '../../application/advice';
 import type { SkillReport } from '../../application/skills';
 import { findTrend, type Trend } from '../../application/trend';
 import { config } from '../../config';
 import { PlayComparison } from '../board/PlayComparison';
 import { TipDrawing } from '../board/TipDrawing';
-import { type Action, Buttons, type ButtonsProps } from '../Buttons';
+import { Buttons, type ButtonsProps } from '../Buttons';
 import { count, gradeName } from '../format';
 import { Headline } from '../Headline';
 import { ScreenTitle } from '../ScreenTitle';
 import { useLoaded } from '../hooks/use-loaded';
+import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
 import { LEVEL_NAME, SKILL_NAME, type Tip, tipFor } from '../tips';
 import { inTen, TrendLine } from '../TrendLine';
+import { PracticeView } from './PracticeView';
 
 export function ProgressScreen() {
-  const { storage } = useServices();
+  const { storage, practice } = useServices();
   const loaded = useLoaded(async () => {
     const decisions = await storage.listDecisions();
-    return { trend: findTrend(decisions), advice: adviseOn(decisions) };
+    const advice = adviseOn(decisions);
+    const canPractice = advice.next !== null && (await practice.canStart(advice.next));
+    return { trend: findTrend(decisions), advice, canPractice };
   });
   return (
     <section aria-label="Progress">
@@ -31,33 +35,60 @@ export function ProgressScreen() {
 
 type View = 'overview' | 'tip' | 'example';
 
+interface ReportProps {
+  readonly trend: Trend;
+  readonly advice: Advice;
+  /** Whether there are enough boards about what comes next. */
+  readonly canPractice: boolean;
+}
+
 /** Am I getting better, what am I good at, and what comes next? The last one opens its tip, and that my own mistake. */
-function Report({ trend, advice: { skills, next, example } }: { trend: Trend; advice: Advice }) {
-  const [view, setView] = useState<View>('overview');
+function Report({ trend, advice: { skills, next, example }, canPractice }: ReportProps) {
+  const { practice } = useServices();
+  const round = useStore(practice.round);
+  // After a round I'm back at the tip that it was about.
+  const [view, setView] = useState<View>(round ? 'tip' : 'overview');
+  if (round) return <PracticeView round={round} />;
   if (trend.games === 0) {
     return <Headline title="Nothing to show yet" note="Play a few moves, and you’ll see how you’re doing." />;
   }
-  const open = (name: string, to: View): Action => ({
-    name,
-    onPress: () => {
-      setView(to);
-    },
-  });
+  const open = (to: View) => () => {
+    setView(to);
+  };
   if (view === 'example' && example) {
     return (
       <>
         <ScreenTitle title="Where you missed it" />
-        <PlayComparison graded={example} verdict={gradeName(example.loss)} back={open('Back', 'tip')} />
+        <PlayComparison graded={example} verdict={gradeName(example.loss)} back={{ name: 'Back', onPress: open('tip') }} />
       </>
     );
   }
   const tip = next && tipFor(next);
   if (view === 'tip' && tip) {
-    const back = open('Back', 'overview');
+    const back = { name: 'Back', onPress: open('overview') };
     return (
       <TipPage
         tip={tip}
-        buttons={example ? { back, main: open('See where you missed it', 'example') } : { main: back }}
+        more={
+          example && (
+            <button type="button" className="in-text" onClick={open('example')}>
+              See where you missed it
+            </button>
+          )
+        }
+        buttons={
+          canPractice
+            ? {
+                back,
+                main: {
+                  name: 'Practice',
+                  onPress: () => {
+                    practice.start(next);
+                  },
+                },
+              }
+            : { main: back }
+        }
       />
     );
   }
@@ -71,9 +102,7 @@ function Report({ trend, advice: { skills, next, example } }: { trend: Trend; ad
           <button
             type="button"
             className="next"
-            onClick={() => {
-              setView('tip');
-            }}
+            onClick={open('tip')}
           >
             {tip.todo}
           </button>
@@ -132,12 +161,21 @@ function Skills({ skills }: { skills: readonly SkillReport[] }) {
   );
 }
 
-function TipPage({ tip: { todo, when, drawing }, buttons }: { tip: Tip; buttons: ButtonsProps }) {
+interface TipPageProps {
+  readonly tip: Tip;
+  /** Follows the tip's last sentence. */
+  readonly more: ReactNode;
+  readonly buttons: ButtonsProps;
+}
+
+function TipPage({ tip: { todo, when, drawing }, more, buttons }: TipPageProps) {
   return (
     <div className="progress tip">
       <section aria-label="Work on next">
         <h2>{todo}</h2>
-        <p>{when}</p>
+        <p>
+          {when} {more}
+        </p>
         <TipDrawing drawing={drawing} />
       </section>
       <div className="actions">

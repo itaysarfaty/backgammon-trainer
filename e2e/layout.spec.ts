@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { preview, type PreviewServer } from 'vite';
+import { playAnyMove } from './storage';
 
 let server: PreviewServer;
 
@@ -145,24 +146,6 @@ test('the board is in the same place on Play, Drill and Review', async ({ page }
     expect(await board.boundingBox()).toEqual(place);
   }
 });
-
-/** Makes any legal move, and confirms it. */
-async function playAnyMove(page: Page): Promise<void> {
-  const confirm = page.getByRole('button', { name: 'Confirm' });
-  const destination = page.getByRole('button', { name: /legal destination/ }).first();
-  const bearOff = page.getByRole('button', { name: 'Take it off' });
-  for (let step = 0; step < 4 && !(await confirm.isEnabled()); step++) {
-    const canPlace = (await destination.isVisible()) || (await bearOff.isVisible());
-    if (!canPlace)
-      await page
-        .getByRole('button', { name: /can move/ })
-        .first()
-        .click();
-    if (await bearOff.isVisible()) await bearOff.click();
-    else await destination.click();
-  }
-  await confirm.click();
-}
 
 test('the board never moves during a drill', async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 714 });

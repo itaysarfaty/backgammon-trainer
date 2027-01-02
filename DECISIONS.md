@@ -107,6 +107,19 @@ Smaller choices made while building version 1, with the reasons.
 - A "clear best play" beats the second best by at least 0.05.
 - On the development servers only, a finished drill can be replayed, to try out changes. A replay reads the real data but saves nothing, and leaving the screen ends it.
 
+## Practice
+- The tip on Progress starts a round of five boards about it, as often as I like. The daily drill stays once a day, because its days are what makes things stick.
+- Some boards call for the skill and others don't, and the app never says so, because seeing when it applies is the skill. About capturing and about leaving, the others teach the opposite. The other skills have no opposite, so there the others have another lesson: capturing or leaving for pairs, and staying safe for bringing checkers home. Boards where the skill is possible come first among them, because those tempt. Two or three of the five call for it, in any order, so that counting gives nothing away.
+- Starting a game asks opening rolls only. A third of them can make a pair, so they are mixed as they are.
+- A tip about a kind of position asks only such positions, because others would have nothing to do with it. Practice isn't offered with fewer than ten boards, which would be much the same each round. That leaves out two kinds: moving past a waiting pair, and facing two pairs in my home.
+- A wrong first try gets the drill's clue and a second try. A round doesn't ask the missed ones again at its end, so that five stays five.
+- A missed board is due the next day, like any other miss. A right answer doesn't move a board that already has a day, because rounds can follow each other within minutes.
+- A round never asks a board of today's drill, or one whose day has come, so the drill stays as it would have been.
+- Boards that weren't asked lately come first, then those that don't wait for a day of their own.
+- A round counts for nothing on Progress. It's kept in memory only, also while I look at another screen, and the app doesn't restart into a new version until I leave it. Each card is saved at once.
+- "Stop" stands beside the count at the top. The row of buttons below the board belongs to the move.
+- On the tip, Practice is the main button. "See where you missed it" became a link after the tip, because three buttons don't fit in a row.
+
 ## Progress
 - The page answers three questions: am I getting better, what am I good at, and what do I work on next. With only the last one it said nothing about progress. The tip, its drawing and my latest mistake of that kind open with a tap.
 - The line is the share of good moves over all my games, from the first to now, and says so in words at both ends. It doesn't count wins, because dice decide many games. Each point covers at least three games, and a change only counts when luck doesn't easily explain it. Before six games there is no line.
