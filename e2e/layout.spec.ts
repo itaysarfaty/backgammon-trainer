@@ -41,3 +41,82 @@ test('a long screen scrolls inside the app, and the next one starts at its top',
   await page.getByRole('button', { name: 'Review' }).click();
   expect(await page.locator('main').evaluate((main) => main.scrollTop)).toBe(0);
 });
+
+/** Stores a finished game with two mistakes: the first needs a long sentence, the second only short ones. */
+async function saveMistakes(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const toCounts = (points: Record<number, number>) => Array.from({ length: 26 }, (_, point) => points[point] ?? 0);
+    const evaluation = { equity: 0, win: 0.5, winGammon: 0.1, winBackgammon: 0, loseGammon: 0.1, loseBackgammon: 0 };
+    const playOf = (...steps: number[][]) => ({ steps: steps.map(([from, to]) => ({ from, to })), evaluation });
+    const shared = { gameId: 'game', turnIndex: 0, decidedAt: 0, lesson: null };
+    const long = {
+      ...shared,
+      id: 'long',
+      theme: 'race',
+      position: {
+        board: { white: toCounts({ 8: 1, 7: 1, 6: 13 }), black: toCounts({ 6: 15 }) },
+        side: 'white',
+        dice: [2, 1],
+      },
+      played: playOf([6, 4], [6, 5]),
+      best: playOf([8, 6], [7, 6]),
+      loss: 0.3,
+    };
+    const short = {
+      ...shared,
+      id: 'short',
+      theme: 'blitz',
+      position: {
+        board: {
+          white: toCounts({ 25: 1, 23: 1, 13: 5, 8: 3, 6: 5 }),
+          black: toCounts({ 24: 2, 13: 2, 9: 1, 8: 3, 6: 4, 5: 1, 4: 2 }),
+        },
+        side: 'white',
+        dice: [3, 1],
+      },
+      played: playOf([25, 22], [6, 5]),
+      best: playOf([25, 22], [23, 22]),
+      loss: 0.2,
+    };
+    const start = toCounts({ 24: 2, 13: 5, 8: 3, 6: 5 });
+    const game = { id: 'game', startBoard: { white: start, black: start }, firstSide: 'white', turns: [], dice: null };
+    const [info] = await indexedDB.databases();
+    const database = await new Promise<IDBDatabase>((resolve) => {
+      const request = indexedDB.open(info?.name ?? '');
+      request.onsuccess = () => {
+        resolve(request.result);
+      };
+    });
+    const change = database.transaction(['decisions', 'finishedGames'], 'readwrite');
+    for (const decision of [long, short]) change.objectStore('decisions').put(decision);
+    change.objectStore('finishedGames').put({ game, finishedAt: 0 });
+    await new Promise((resolve) => (change.oncomplete = resolve));
+    database.close();
+  });
+}
+
+test('the board stays put between mistakes, and the switch is in view', async ({ page }) => {
+  await page.goto('http://localhost:4175/');
+  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
+  await saveMistakes(page);
+  await page.getByRole('button', { name: 'Review' }).click();
+  const board = page.locator('.board-surface');
+  for (const size of [
+    { width: 402, height: 714 },
+    { width: 375, height: 553 },
+    { width: 320, height: 568 },
+  ]) {
+    await page.setViewportSize(size);
+    await expect(page.getByText('Mistake 1 of 2')).toBeVisible();
+    await page.getByRole('button', { name: 'Why' }).click();
+    await expect(page.getByText('You need all 15 home before you can take any off.')).toBeVisible();
+    const before = await board.boundingBox();
+    await page.getByRole('button', { name: 'Next mistake' }).click();
+    for (const name of ['Your move', 'Best move', 'Why']) {
+      await page.getByRole('button', { name }).click();
+      expect(await board.boundingBox()).toEqual(before);
+    }
+    expect(await scrollAll(page)).toEqual({ page: 0, main: 0 });
+    await page.getByRole('button', { name: 'Previous mistake' }).click();
+  }
+});

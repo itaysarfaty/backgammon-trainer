@@ -42,6 +42,7 @@ Smaller choices made while building version 1, with the reasons.
 - The switch between my move and the best one is below the board, where a thumb reaches it. The sentence above the board has the color of the arrows, so it's still clear which move it is about.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
 - That board is the one after the move, so a hit checker is gone from its place. Before, each view mixed the start and the end.
+- The sentence above that board always has room for two lines. With a shorter one, the board used to grow, so its size changed from one mistake to the next. On a short screen the gaps and the board shrink, so that the switch below stays in view.
 - Both views show the whole turn, in one color. With arrows only for the part that differs, the best move looked unfinished.
 - Each of the two moves has one short sentence, such as "You can be captured on almost every roll" and "You’re harder to capture". Percentages, games out of 100 and tables were too much, even behind a tap, so they are gone.
 - Arrows are straight, one for each die. With a double it's one for each checker, from where it starts to where it ends, because four dice would be too many. The start is a faded outline and the end a solid checker.
