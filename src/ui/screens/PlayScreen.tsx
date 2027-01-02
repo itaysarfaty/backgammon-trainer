@@ -32,7 +32,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
       return (
         <BoardScene
           title="Play a game"
-          note="Yours are the light checkers. Follow the arrow home, then take them off."
+          note="You play the light checkers."
           board={Board.initial()}
           actions={<NewGameButton session={session} isPrimary />}
         >
