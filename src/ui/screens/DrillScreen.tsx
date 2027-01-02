@@ -51,7 +51,6 @@ function DrillContent({ state }: { state: DrillState }) {
     case 'question':
       return (
         <TurnInput
-          isStill
           key={`${state.attempt}:${state.index}`}
           position={state.position}
           title={QUESTION_TEXT[state.attempt]}
@@ -64,7 +63,6 @@ function DrillContent({ state }: { state: DrillState }) {
     case 'grading':
       return (
         <BoardScene
-          isStill
           isBrief
           title="Checking your move…"
           board={state.play.result}
@@ -79,17 +77,12 @@ function DrillContent({ state }: { state: DrillState }) {
           graded={state.graded}
           title={isWrong ? 'Not the best move' : CORRECT_TEXT[state.attempt]}
           tone={isWrong ? 'bad' : 'good'}
-          actions={
-            <button
-              type="button"
-              className="primary"
-              onClick={() => {
-                session.next();
-              }}
-            >
-              Next
-            </button>
-          }
+          next={{
+            name: 'Next',
+            onPress: () => {
+              session.next();
+            },
+          }}
         />
       );
     }

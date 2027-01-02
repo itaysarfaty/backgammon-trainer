@@ -160,6 +160,6 @@ describe('a hint', () => {
   it('falls back to which checkers to move', () => {
     expect(hint(race, '6/3', '5/3 4/3')).toBe('Try a different checker.');
     const wide = whiteToPlay({ 9: 1, 8: 1, 6: 13 }, { 6: 15 }, [2, 1]);
-    expect(hint(wide, '9/7 6/5', '9/8 6/4')).toBe('You picked the right checkers, but they have a better place to go.');
+    expect(hint(wide, '9/7 6/5', '9/8 6/4')).toBe('Right checkers, but there’s a better place.');
   });
 });

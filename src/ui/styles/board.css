@@ -411,8 +411,9 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  min-height: var(--player-height);
+  height: var(--player-height);
   margin: 0;
+  white-space: nowrap;
   padding: 0 var(--cell);
 }
 
@@ -426,6 +427,13 @@
 
 .player .steps-left {
   margin-left: auto;
+}
+
+/* The narrowest phones have no room for it beside the checkers taken off. */
+@media (max-width: 350px) {
+  .player .to-go {
+    display: none;
+  }
 }
 
 .swatch {

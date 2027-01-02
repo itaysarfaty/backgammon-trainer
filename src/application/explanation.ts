@@ -280,7 +280,7 @@ export function hintFor(graded: GradedPlay): string {
       .sort()
       .join();
   return startsOf(graded.played) === startsOf(graded.best)
-    ? 'You picked the right checkers, but they have a better place to go.'
+    ? 'Right checkers, but there’s a better place.'
     : 'Try a different checker.';
 }
 
@@ -334,7 +334,7 @@ function findReason({ best, mine, hasContact }: BoardComparison): Reason | undef
       applies: hasContact && best.homePairs > mine.homePairs,
       played: 'Has fewer safe pairs near your home.',
       best: 'Has more safe pairs near your home.',
-      hint: 'You can guard one more spot near your home with a pair.',
+      hint: 'You can keep more pairs near your home.',
       why: 'Pairs near your home block captured checkers.',
       shows: 'pairs',
     },

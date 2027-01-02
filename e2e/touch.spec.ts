@@ -144,5 +144,5 @@ test('a checker leaves the board over its edge', async ({ page }) => {
   const client = await openTurn(page, { 6: 2, 2: 3, 0: 10 }, [6, 2]);
   const [x, y] = await spotOf(page, 6);
   await touch(client, [x, y], [x, y + 30], [x, y + 70]);
-  await expect(page.getByText('11 of 15 taken off')).toBeVisible();
+  await expect(page.getByText('11 of 15 off')).toBeVisible();
 });

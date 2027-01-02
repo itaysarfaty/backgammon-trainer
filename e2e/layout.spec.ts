@@ -166,4 +166,8 @@ test('the board never moves during a drill', async ({ page }) => {
     await expect(page.getByText(`${position + 1} of 10`)).toBeVisible();
   }
   expect(await places.evaluate((seen) => [...seen])).toHaveLength(1);
+  // And it stays close to the thumb.
+  const board = await page.locator('.board-surface').boundingBox();
+  const menu = await page.getByRole('navigation').boundingBox();
+  expect((menu?.y ?? 0) - ((board?.y ?? 0) + (board?.height ?? 0))).toBeLessThan(105);
 });

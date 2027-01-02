@@ -36,6 +36,7 @@
   --row: 44px;
   --player-height: 34px;
   --actions-height: 76px;
+  --low-actions-height: 52px;
   --nav-height: 60px;
   /* Where the content stands. The line that closes an iPhone app may come near the navigation, but not touch it. */
   --top: max(0.75rem, env(safe-area-inset-top, 0px));
@@ -284,18 +285,56 @@ button:active,
   flex: 2;
 }
 
-/* My line and the buttons share one place, so none of the screen is kept empty for buttons. */
+/* My line and the buttons share one place, so none of the screen is kept empty for buttons. It's low, to keep the board in reach. */
 .bottom-line {
+  --actions-height: var(--low-actions-height);
   display: grid;
-  align-items: center;
+  height: var(--actions-height);
 }
 
 .bottom-line > * {
   grid-area: 1 / 1;
 }
 
+.bottom-line .actions {
+  padding-block: 2px 6px;
+}
+
 .bottom-line > .actions:empty {
   visibility: hidden;
+}
+
+/* The switch and an arrow that leads on, side by side. Without a switch, the button has the whole row and a word. */
+.bottom-line.is-shared {
+  display: flex;
+}
+
+.is-shared .switch {
+  flex: 1;
+  /* The words' own space reaches past the margin, so that they spread evenly. */
+  margin: 0;
+  padding-block: 2px 6px;
+}
+
+.is-shared .switch button {
+  flex: 1 1 auto;
+  min-height: 0;
+  font-size: min(1rem, 4.6vw);
+}
+
+.is-shared .switch + .actions {
+  padding-left: 0;
+}
+
+.is-shared .switch + .actions > button {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  padding: 0;
+}
+
+.is-shared .actions:only-child {
+  flex: 1;
 }
 
 /* The game's date. */
@@ -764,7 +803,7 @@ tbody th {
 /* Says that the computer player failed. */
 .engine-status {
   position: fixed;
-  inset: auto var(--side) calc(var(--bottom) + var(--nav-height) + var(--actions-height));
+  inset: auto var(--side) calc(var(--bottom) + var(--nav-height) + var(--low-actions-height));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -964,14 +1003,38 @@ nav button[aria-current] {
   display: none;
 }
 
-/* Right above the switch, so that it's read where I tap. Two lines high, and a single one stands near the switch. */
+/*
+ * Where I move checkers, a tall screen leaves its spare room below the title, so that the far side of the board
+ * stays in reach.
+ */
+.still:has(.bottom-line) .headline {
+  flex: 1 0 auto;
+}
+
+.still:has(.bottom-line) :is(.board-space, .stage) {
+  flex: 1000 1 0;
+  max-height: 440px;
+}
+
+/*
+ * Right above what I press, so that it's read where I tap. It has room for two lines, and a single one stands in the
+ * middle between the board and the buttons.
+ */
 .caption {
   display: grid;
   min-height: 2lh;
-  align-items: end;
-  margin: 0.5rem var(--cell) 0;
-  font-size: 1.125rem;
+  align-items: center;
+  margin: 3px var(--cell) 0;
+  font-size: clamp(0.9375rem, 4.25vw, 1.0625rem);
+  line-height: 1.3;
   text-align: center;
+}
+
+/* Here more of them take two lines, which need room around them too. */
+@media (max-width: 390px) {
+  .caption {
+    min-height: calc(2lh + 12px);
+  }
 }
 
 .caption p {
@@ -980,23 +1043,8 @@ nav button[aria-current] {
   text-wrap: balance;
 }
 
-/* The first screen has no switch to stand near, so its one line keeps clear of the button. */
-.caption .first-note {
-  display: block;
-  padding-bottom: 0.75rem;
-}
-
 .caption .is-hidden {
   visibility: hidden;
-}
-
-/* The switch, or both players. */
-.controls {
-  --player-height: 26px;
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
-  height: 56px;
 }
 
 /* In the color of its arrows, so that it's clear which move it is about. */
@@ -1048,7 +1096,7 @@ nav button[aria-current] {
     --actions-height: 52px;
   }
 
-  .still .actions {
+  .still > .actions {
     padding-block: 4px;
   }
 

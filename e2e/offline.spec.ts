@@ -58,7 +58,7 @@ test('works offline from a cold start: resume, play, drill and progress', async 
   const myTurn = page.getByText(/Tap a checker|Bring back your captured checker/);
   await expect(myTurn).toBeVisible();
   await playAnyMove(page);
-  const continueGame = page.getByRole('button', { name: 'Continue game' });
+  const continueGame = page.getByRole('button', { name: 'Continue', exact: true });
   const engineRolled = page.getByText(/Computer rolled/);
   const nextTurn = myTurn.or(page.getByRole('button', { name: 'Skip turn' }));
   await expect(continueGame.or(nextTurn)).toBeVisible();

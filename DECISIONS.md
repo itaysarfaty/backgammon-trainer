@@ -26,7 +26,7 @@ Smaller choices made while building version 1, with the reasons.
 - The one exception is the navigation, which has a shaded band and icons. As bare words it didn't read as a menu. Its names are in the text's own typeface, because in the wide monospace one "progress" and "settings" nearly touched. The current screen has a solid icon and a bold name, without a line.
 - Text is larger than on the portfolio (16px and 13px instead of 14px and 12px), because it is read at a glance during a game.
 - The chosen checker has a thick edge. Gold is left for the computer's moves, so the two can't be mixed up.
-- The board is as wide as the screen and as tall as the space between the words and the buttons. Its columns get longer and show up to seven checkers of a stack before a number. On a small screen it shrinks instead.
+- The board is as wide as the screen and as tall as the space between the words and the buttons, up to a limit. Its columns get longer and show up to seven checkers of a stack before a number. On a small screen it shrinks instead.
 - My line and the buttons share one place below the board. My steps to go are hidden while there is a button, which leaves more room for the board.
 - While the engine loads, the computer's line says so.
 - The fonts ship with the app, so it looks the same offline.
@@ -43,7 +43,9 @@ Smaller choices made while building version 1, with the reasons.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
 - That board is the one after the move, so a hit checker is gone from its place. Before, each view mixed the start and the end.
 - That sentence always has room for two lines. With a shorter one, the board used to grow, so its size changed from one mistake to the next. On a short screen the gaps and the board shrink, so that the switch stays in view.
-- In a drill the board never moves: the question, the hint and the answer share one layout, `StillScene`, where every part around the board has a fixed height. So the note and the steps to go stand below the board there, where the sentence and the switch come after the answer. Titles there are always one line.
+- The board never moves during a drill or a game, also when a mistake is explained. All of it shares one layout, `StillScene`, where every part around the board has a fixed height. What to read is right below the board, and titles are always one line.
+- The line below the board stands in the middle between the board and the buttons. What stands there above a button fits on one line on a phone 402px wide or wider, because two lines nearly touched the buttons.
+- The board I move checkers on is as low as possible, in reach of a thumb. So the switch and the arrow that leads on share one low row, and a tall screen leaves its spare room above the board instead of making the board taller. Stacked as on Review, they pushed the board up.
 - While a drill answer is checked, the checkers stay where I put them.
 - Both views show the whole turn, in one color. With arrows only for the part that differs, the best move looked unfinished.
 - Each of the two moves has one short sentence, such as "You can be captured on almost every roll" and "You’re harder to capture". Percentages, games out of 100 and tables were too much, even behind a tap, so they are gone.

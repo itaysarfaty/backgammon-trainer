@@ -32,7 +32,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
       return (
         <BoardScene
           title="Play a game"
-          note={<span className="first-note">You play the light checkers.</span>}
+          note="You play the light checkers."
           board={Board.initial()}
           actions={<NewGameButton session={session} isPrimary />}
         >
@@ -104,11 +104,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
           graded={state.graded}
           title={gradeName(state.graded.loss)}
           tone="bad"
-          actions={
-            <button type="button" className="primary" onClick={() => void session.continue()}>
-              Continue game
-            </button>
-          }
+          next={{ name: 'Continue', onPress: () => void session.continue() }}
         />
       );
     case 'finished': {
@@ -183,8 +179,9 @@ function turnKey(game: Game): string {
 function describeLastTurn(game: Game): string {
   const turn = game.lastTurn;
   if (!turn) return 'You go first this time.';
-  const rolled = `Computer rolled ${formatRoll(new Dice(...turn.dice))}`;
-  if (turn.steps.length === 0) return `${rolled} and couldn’t move.`;
+  const roll = formatRoll(new Dice(...turn.dice));
+  if (turn.steps.length === 0) return `Computer rolled ${roll} and couldn’t move.`;
   const hasHit = countHits(game.boardBeforeLastTurn, game.board) > 0;
-  return `${rolled}${hasHit ? ' and captured a checker' : ''}.`;
+  // Short enough to share a line with the link.
+  return `Computer ${hasHit ? 'captured with' : 'rolled'} ${roll}.`;
 }

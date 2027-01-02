@@ -47,13 +47,13 @@ export function gradeName(loss: number): string {
 
 export function formatResult({ winner, kind }: GameResult): { title: string; detail: string } {
   const isMine = winner === MY_SIDE;
-  const nobodyOff = isMine ? 'The computer hadn’t taken any checkers off yet' : 'You hadn’t taken any checkers off yet';
+  const loser = isMine ? 'It' : 'You';
   return {
     title: isMine ? 'You won' : 'The computer won',
     detail: {
       single: isMine ? 'All your checkers are off the board.' : 'All its checkers are off the board.',
-      gammon: `${nobodyOff}, so this game counts double.`,
-      backgammon: `${nobodyOff} and still had one far behind, so this game counts triple.`,
+      gammon: `${loser} took none off, so this counts double.`,
+      backgammon: `${loser} had one far behind, so this counts triple.`,
     }[kind],
   };
 }

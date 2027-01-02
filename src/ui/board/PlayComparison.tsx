@@ -9,14 +9,17 @@ import { useRestartHold } from '../hooks/use-restart-hold';
 import { BoardView } from './BoardView';
 import { MoveArrows } from './MoveArrows';
 import { Marks } from './Marks';
+import { ComputerLine } from './Player';
 import { StillScene } from './StillScene';
 
 interface PlayComparisonProps {
   readonly graded: GradedPlay;
   readonly title: string;
   readonly tone: 'good' | 'bad';
-  /** The button that leads on. */
-  readonly actions: ReactNode;
+  /** What is below the switch. */
+  readonly actions?: ReactNode;
+  /** Leads on after my turn. The board then stays as low as it was in the turn, and this shares a row with the switch. */
+  readonly next?: { readonly name: string; readonly onPress: () => void };
 }
 
 type View = 'played' | 'best' | 'why';
@@ -25,7 +28,7 @@ type View = 'played' | 'best' | 'why';
  * Shows my move and the best move on one board, a tap apart. Each has one sentence and arrows for the
  * whole turn. A third view says why, in one sentence about the checkers that it marks. There are no numbers to study.
  */
-export function PlayComparison({ graded, title, tone, actions }: PlayComparisonProps) {
+export function PlayComparison({ graded, title, tone, actions, next }: PlayComparisonProps) {
   const isBest = graded.loss === 0;
   // After a restart, the game would go on without showing this again.
   useRestartHold(true);
@@ -43,6 +46,23 @@ export function PlayComparison({ graded, title, tone, actions }: PlayComparisonP
     ...(isBest ? [] : [{ view: 'best' as const, name: 'Best move', sentence: best, look: 'best' }]),
     ...(why ? [{ view: 'why' as const, name: 'Why', sentence: why.sentence, look: 'why' }] : []),
   ];
+  const picker = views.length > 1 && (
+    <div className="switch" role="group" aria-label="What to show">
+      {views.map((each) => (
+        <button
+          key={each.view}
+          type="button"
+          className={each.look}
+          aria-pressed={view === each.view}
+          onClick={() => {
+            setView(each.view);
+          }}
+        >
+          {each.name}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <StillScene
       title={title}
@@ -54,26 +74,30 @@ export function PlayComparison({ graded, title, tone, actions }: PlayComparisonP
         </p>
       ))}
       controls={
-        views.length > 1 && (
-          <div className="switch" role="group" aria-label="What to show">
-            {views.map((each) => (
-              <button
-                key={each.view}
-                type="button"
-                className={each.look}
-                aria-pressed={view === each.view}
-                onClick={() => {
-                  setView(each.view);
-                }}
-              >
-                {each.name}
+        next ? (
+          <div className="bottom-line is-shared">
+            {picker}
+            <div className="actions">
+              <button type="button" className="primary" aria-label={next.name} onClick={next.onPress}>
+                {picker ? (
+                  <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 12h16M13 5l7 7-7 7" />
+                  </svg>
+                ) : (
+                  next.name
+                )}
               </button>
-            ))}
+            </div>
           </div>
+        ) : (
+          <>
+            {picker}
+            <div className="actions">{actions}</div>
+          </>
         )
       }
-      actions={actions}
     >
+      {next && <ComputerLine board={result} />}
       <div className={`stage shows-${isBest ? 'best' : shown}`}>
         <BoardView
           board={result}
