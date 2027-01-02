@@ -13,12 +13,18 @@ import { MoveArrows } from './MoveArrows';
 import { MyLine, Player } from './Player';
 import { StillScene } from './StillScene';
 
+interface Pages {
+  readonly index: number;
+  readonly count: number;
+  readonly onChange: (index: number) => void;
+}
+
 interface PlayComparisonProps {
   readonly graded: GradedPlay;
   /** How my move was. */
   readonly verdict: string;
-  /** Which one of a few this is, such as "1 of 3". */
-  readonly count?: string | undefined;
+  /** The mistakes that this is one of, to go back and forward between. */
+  readonly pages?: Pages | undefined;
   /** Whether it follows my turn. The two players then stay around the board. */
   readonly isInTurn?: boolean;
   /** Leads on. */
@@ -30,7 +36,7 @@ interface PlayComparisonProps {
  * changes to the best move and back. Each has arrows for the whole turn and one sentence, with no numbers to study.
  * The buttons are where Undo and Confirm were.
  */
-export function PlayComparison({ graded, verdict, count, isInTurn = false, next }: PlayComparisonProps) {
+export function PlayComparison({ graded, verdict, pages, isInTurn = false, next }: PlayComparisonProps) {
   const isBest = graded.loss === 0;
   // After a restart, the game would go on without showing this again.
   useRestartHold(true);
@@ -45,7 +51,7 @@ export function PlayComparison({ graded, verdict, count, isInTurn = false, next 
   return (
     <StillScene
       status={isMine ? verdict : 'The best move'}
-      count={count}
+      count={pages && `${pages.index + 1} of ${pages.count}`}
       note={<p>{remark.sentence}</p>}
       controls={
         <div className="bottom-line">
@@ -53,7 +59,6 @@ export function PlayComparison({ graded, verdict, count, isInTurn = false, next 
             {!isBest && (
               <button
                 type="button"
-                className={next ? undefined : 'primary'}
                 onClick={() => {
                   setView(isMine ? 'best' : 'played');
                 }}
@@ -61,6 +66,7 @@ export function PlayComparison({ graded, verdict, count, isInTurn = false, next 
                 {isMine ? 'Best move' : 'Your move'}
               </button>
             )}
+            {pages && <Chevrons {...pages} />}
             {next && (
               <button type="button" className="primary" onClick={next.onPress}>
                 {next.name}
@@ -84,5 +90,30 @@ export function PlayComparison({ graded, verdict, count, isInTurn = false, next 
       </div>
       {isInTurn && <MyLine board={result} />}
     </StillScene>
+  );
+}
+
+/** Back and forward. Both always keep their place, and one that leads nowhere is dimmed. */
+function Chevrons({ index, count, onChange }: Pages) {
+  const chevron = (name: string, to: number, path: string) => (
+    <button
+      type="button"
+      className="primary chevron"
+      aria-label={name}
+      disabled={to < 0 || to >= count}
+      onClick={() => {
+        onChange(to);
+      }}
+    >
+      <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d={path} />
+      </svg>
+    </button>
+  );
+  return (
+    <>
+      {chevron('Previous mistake', index - 1, 'M15 5l-7 7 7 7')}
+      {chevron('Next mistake', index + 1, 'M9 5l7 7-7 7')}
+    </>
   );
 }

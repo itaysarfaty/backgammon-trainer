@@ -286,6 +286,13 @@ button:active,
   flex: 2;
 }
 
+.actions > .chevron {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--row);
+}
+
 /* The buttons below a board. They are low, to keep the board in reach. */
 .bottom-line {
   --actions-height: var(--low-actions-height);

@@ -1,4 +1,4 @@
-import { type ComponentProps, useState } from 'react';
+import { useState } from 'react';
 import { type GameReview, reviewGames } from '../../application/game-review';
 import { config } from '../../config';
 import { PlayComparison } from '../board/PlayComparison';
@@ -31,7 +31,6 @@ function Reviews({ reviews }: { reviews: readonly GameReview[] }) {
       />
     );
   }
-  const { worst } = chosen;
   return (
     <>
       <label className="field">
@@ -50,21 +49,7 @@ function Reviews({ reviews }: { reviews: readonly GameReview[] }) {
           ))}
         </select>
       </label>
-      <Mistake
-        key={`${chosen.id}:${index}`}
-        review={chosen}
-        index={index}
-        next={
-          worst.length > 1
-            ? {
-                name: 'Next',
-                onPress: () => {
-                  setIndex((index + 1) % worst.length);
-                },
-              }
-            : undefined
-        }
-      />
+      <Mistake key={`${chosen.id}:${index}`} review={chosen} index={index} onChange={setIndex} />
     </>
   );
 }
@@ -72,11 +57,11 @@ function Reviews({ reviews }: { reviews: readonly GameReview[] }) {
 interface MistakeProps {
   readonly review: GameReview;
   readonly index: number;
-  readonly next: ComponentProps<typeof PlayComparison>['next'];
+  readonly onChange: (index: number) => void;
 }
 
 /** One of a game's costliest mistakes. */
-function Mistake({ review: { worst, summary }, index, next }: MistakeProps) {
+function Mistake({ review: { worst, summary }, index, onChange }: MistakeProps) {
   const mistake = worst[index];
   if (!mistake) {
     const result =
@@ -87,8 +72,7 @@ function Mistake({ review: { worst, summary }, index, next }: MistakeProps) {
     <PlayComparison
       graded={mistake}
       verdict={gradeName(mistake.loss)}
-      count={next && `${index + 1} of ${worst.length}`}
-      next={next}
+      pages={worst.length > 1 ? { index, count: worst.length, onChange } : undefined}
     />
   );
 }
