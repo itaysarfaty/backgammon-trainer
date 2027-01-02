@@ -14,7 +14,7 @@ Smaller choices made while building version 1, with the reasons.
 - A tap just beside a usable point counts for the nearest one, because the board's columns are narrower than a fingertip on a phone. Exactly between two it counts for neither, because a wrong move is worse than a second tap.
 - The board reads touches itself and doesn't wait for the browser's clicks. An iPhone leaves out the click of a tap when the next tap follows quickly, so quick taps were lost. The dice also used to take the taps that landed on them.
 - A checker is chosen as soon as I touch it. A tap may slide a little and is still a tap.
-- Every touch that can't do what I meant gets an answer: the checker shakes and the title says why.
+- Every touch that can't do what I meant gets an answer: the checker shakes and the line below the board says why.
 - A dragged checker floats above my finger, and the point where it would land turns darkest. Let go elsewhere, it slides back and stays chosen. It can also be dragged off the board below to take it off.
 - Undo slides the checker back, so that I see what was undone.
 - With no legal move, the app shows the roll and waits for me to skip the turn.
@@ -27,11 +27,13 @@ Smaller choices made while building version 1, with the reasons.
 - Text is larger than on the portfolio (16px and 13px instead of 14px and 12px), because it is read at a glance during a game.
 - The chosen checker has a thick edge. Gold is left for the computer's moves, so the two can't be mixed up.
 - The board is as wide as the screen and as tall as the space between the words and the buttons, up to a limit. Its columns get longer and show up to seven checkers of a stack before a number. On a small screen it shrinks instead.
-- My line and the buttons share one place below the board. My steps to go are hidden while there is a button, which leaves more room for the board.
+- The computer's line stands right above the board and mine right below it, alike, so the board lies between its two players. What just happened stands directly under my line, at the same left edge and in the size of a title, and then the buttons and the menu. This order never changes, in games, drills and mistakes. Centered between the board and the buttons, the words looked like an afterthought.
 - While the engine loads, the computer's line says so.
 - The fonts ship with the app, so it looks the same offline.
-- A screen with a board has a small title that never changes, such as "Daily drill" with its count. Everything that changes, such as what to do next, "It can’t go there" and right or wrong, stands right above the buttons, because my eyes are on the board and what I tap. On Review, the game's date is the title. Screens without a board open with one sentence.
-- Buttons appear only when they work. Ink always means "you can do this", and green and red only mean right and wrong.
+- Everything that changes stands right above the buttons, because my eyes are on the board and what I tap. A small title stays only where it tells me something, such as the count in a drill, the game's date on Review. Screens without a board open with one sentence.
+- The words say only what the board and the dice don't. "Your turn", "Tap a checker" and "Find the best move" told me nothing, so they are left to screen readers. A game says what the computer rolled or captured, and why a touch didn't work.
+- A drill says in one line what I'm looking at, such as "The computer has a wall in front of you". Each line in `situation.ts` can be read off the board, and none gives the move away. Only the first position asks for my best move.
+- Undo and Confirm keep their place through a whole game or drill, and are dimmed until they work. When they came and went, they left a hole that made the words above them float. Ink always means "you can do this", and green and red only mean right and wrong.
 - Nothing shows which checkers can move until I tap one. Tapping one shows where it can go, or says that it can't move. A setting marks the movable ones in advance; it is off at first and stays on the device, outside backups.
 - The computer's turn is shown in steps: its roll, then each checker sliding to its place. A hit is named and rests longer. The times are in `config.ts`.
 - A solid ridge joins the two halves, as on a real board. Captured checkers wait in the middle of it, mine above the computer's, under the word "captured", which is written along the ridge so that it covers no points. I chose this over a band across the middle and a thin line.
@@ -44,7 +46,7 @@ Smaller choices made while building version 1, with the reasons.
 - That board is the one after the move, so a hit checker is gone from its place. Before, each view mixed the start and the end.
 - That sentence always has room for two lines. With a shorter one, the board used to grow, so its size changed from one mistake to the next. On a short screen the gaps and the board shrink, so that the switch stays in view.
 - The board never moves during a drill or a game, also when a mistake is explained. All of it shares one layout, `StillScene`, where every part around the board has a fixed height. What to read is right below the board: one line that says what is going on, and a note under it.
-- These lines stand in the middle between the board and the buttons. On a phone 402px wide or wider the note fits on one line, because two nearly touched the buttons.
+- The first line of these words is always in the same place, and there is clear room between the buttons and the menu. Both lines fit on the narrowest phone.
 - The board I move checkers on is as low as possible, in reach of a thumb. So the switch and the arrow that leads on share one low row, and a tall screen leaves its spare room above the board instead of making the board taller. Stacked as on Review, they pushed the board up.
 - While a drill answer is checked, the checkers stay where I put them.
 - Both views show the whole turn, in one color. With arrows only for the part that differs, the best move looked unfinished.

@@ -13,19 +13,13 @@ import { Replay } from '../board/Replay';
 import { Failure } from '../Failure';
 import { formatResult, formatRoll, gradeName } from '../format';
 import { Headline } from '../Headline';
-import { ScreenTitle } from '../ScreenTitle';
 import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
 
 export function PlayScreen({ onReview }: { onReview: () => void }) {
   const { game: session } = useServices();
   const state = useStore(session.state);
-  return (
-    <section aria-label="Play">
-      {state.phase !== 'loading' && state.phase !== 'failed' && <ScreenTitle title="Game" />}
-      {renderState(state, session, onReview)}
-    </section>
-  );
+  return <section aria-label="Play">{renderState(state, session, onReview)}</section>;
 }
 
 function renderState(state: GameState, session: GameSession, onReview: () => void): ReactNode {
@@ -37,7 +31,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
     case 'no-game':
       return (
         <BoardScene
-          note="You play the light checkers."
+          status="You play the light checkers"
           board={Board.initial()}
           actions={<NewGameButton session={session} isPrimary />}
         >
@@ -50,8 +44,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
           {(replayLink) => (
             <TurnInput
               position={state.position}
-              status="Your turn. Tap a checker"
-              note={describeLastTurn(state.game)}
+              status={describeLastTurn(state.game)}
               noteAction={replayLink}
               onConfirm={(play) => void session.confirm(play)}
             />
@@ -66,7 +59,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
               status={state.game.board.count(MY_SIDE, BAR) > 0 ? 'Your captured checker can’t get in' : 'You can’t move this turn'}
               note={
                 <>
-                  {describeLastTurn(state.game)} {replayLink}
+                  {describeLastTurn(state.game)}. {replayLink}
                 </>
               }
               board={state.game.board}
@@ -96,7 +89,13 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
       return (
         <BoardScene
           key={turnKey(state.game)}
-          status={countHits(before, after) > 0 ? 'Computer captured your checker' : 'Computer moves'}
+          status={
+            countHits(before, after) > 0
+              ? 'Computer captured your checker'
+              : state.game.dice
+                ? `Computer rolled ${formatRoll(state.game.dice)}`
+                : 'Computer moves'
+          }
           board={after}
           roll={rollOf(state.game)}
           move={state.move}
@@ -180,13 +179,12 @@ function turnKey(game: Game): string {
   return `${game.id}:${game.turns.length}`;
 }
 
-/** Says what the computer just did. */
+/** Says what the computer just did, or why I go first. */
 function describeLastTurn(game: Game): string {
   const turn = game.lastTurn;
-  if (!turn) return 'You go first this time.';
+  if (!turn) return game.dice ? `Your ${game.dice.high} beats its ${game.dice.low}, so you start` : '';
   const roll = formatRoll(new Dice(...turn.dice));
-  if (turn.steps.length === 0) return `Computer rolled ${roll} and couldn’t move.`;
+  if (turn.steps.length === 0) return `Computer couldn’t move with ${roll}`;
   const hasHit = countHits(game.boardBeforeLastTurn, game.board) > 0;
-  // Short enough to share a line with the link.
-  return `Computer ${hasHit ? 'captured with' : 'rolled'} ${roll}.`;
+  return `Computer ${hasHit ? 'captured with' : 'rolled'} ${roll}`;
 }

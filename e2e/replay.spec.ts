@@ -46,7 +46,7 @@ test("shows the computer's last move only when I ask", async ({ page }) => {
   await page.reload();
 
   const marks = page.locator('.left-behind, .checker.is-ringed');
-  await expect(page.getByText('Computer captured with 5 and 3.')).toBeVisible();
+  await expect(page.getByText('Computer captured with 5 and 3')).toBeVisible();
   await expect(marks).toHaveCount(0);
 
   await page.evaluate(() => {
@@ -55,9 +55,9 @@ test("shows the computer's last move only when I ask", async ({ page }) => {
     });
   });
   await page.getByRole('button', { name: 'Show its move' }).click();
-  await expect(page.getByText('Computer moves')).toBeVisible();
+  await expect(page.getByText('Computer rolled 5 and 3')).toBeVisible();
   await expect(page.getByText('Computer captured your checker')).toBeVisible();
-  await expect(page.getByText('That was its move')).toBeVisible();
+  await expect(page.getByText('Gold shows where its checkers went')).toBeVisible();
   // Both checkers slid, not only the first.
   expect((await page.locator('body').innerText()).match(/\[slid\]/g)).toHaveLength(2);
   // Two places left, two reached, and my hit checker.

@@ -1,4 +1,4 @@
-import { ENGINE_SIDE } from '../../application/players';
+import { ENGINE_SIDE, MY_SIDE } from '../../application/players';
 import { type Board, OFF } from '../../domain/board';
 import type { Side } from '../../domain/side';
 import { useStore } from '../hooks/use-store';
@@ -36,4 +36,9 @@ export function ComputerLine({ board }: { board: Board }) {
   const { lifecycle } = useServices();
   const { engine } = useStore(lifecycle.status);
   return <Player name="Computer" board={board} side={ENGINE_SIDE} isLoading={engine === 'loading'} />;
+}
+
+/** My line, right below the board. It mirrors the computer's. */
+export function MyLine({ board }: { board: Board }) {
+  return <Player name="You" board={board} side={MY_SIDE} />;
 }

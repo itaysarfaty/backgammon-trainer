@@ -1,32 +1,31 @@
 import type { ReactNode } from 'react';
-import { MY_SIDE } from '../../application/players';
 import { BoardView, type BoardViewProps } from './BoardView';
-import { ComputerLine, Player } from './Player';
-import { type Status, StillScene } from './StillScene';
+import { ComputerLine, MyLine } from './Player';
+import { StillScene, type Words } from './StillScene';
+import { TurnButtons } from './TurnButtons';
 
-interface BoardSceneProps extends Omit<BoardViewProps, 'label'>, Omit<Status, 'tone'> {
-  readonly note?: ReactNode;
-  /** The buttons below the board. */
+interface BoardSceneProps extends Omit<BoardViewProps, 'label'>, Omit<Words, 'tone'> {
+  /** The buttons below the board. Without any, those of a turn are there, dimmed. */
   readonly actions?: ReactNode;
 }
 
 /** One moment of a game: what is going on, the board between its two players, and what I can do. */
-export function BoardScene({ status, note, isBrief = false, actions, ...view }: BoardSceneProps) {
+export function BoardScene({ status, note, spoken, isBrief = false, actions, ...view }: BoardSceneProps) {
   return (
     <StillScene
       status={status}
       isBrief={isBrief}
-      note={<p>{note}</p>}
+      note={note && <p>{note}</p>}
+      spoken={spoken}
       controls={
-        // The buttons lie over my line, which comes back when there are none.
         <div className="bottom-line">
-          <Player name="You" board={view.board} side={MY_SIDE} />
-          <div className="actions">{actions}</div>
+          <div className="actions">{actions ?? <TurnButtons />}</div>
         </div>
       }
     >
       <ComputerLine board={view.board} />
       <BoardView {...view} label="Board" />
+      <MyLine board={view.board} />
     </StillScene>
   );
 }

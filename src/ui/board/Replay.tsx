@@ -38,14 +38,14 @@ export function Replay({ game, turn, onClose }: ReplayProps) {
 
   const dice = new Dice(...turn.dice);
   const status = () => {
-    if (isOver) return 'That was its move';
-    if (!move) return `Computer rolled ${formatRoll(dice)}`;
-    return countHits(move.before, move.after) > 0 ? 'Computer captured your checker' : 'Computer moves';
+    if (isOver) return 'Gold shows where its checkers went';
+    return move && countHits(move.before, move.after) > 0
+      ? 'Computer captured your checker'
+      : `Computer rolled ${formatRoll(dice)}`;
   };
   return (
     <BoardScene
       status={status()}
-      note={isOver ? 'Gold shows where its checkers went.' : 'Showing its last turn again.'}
       board={isOver ? game.board : (move?.after ?? start)}
       roll={{ dice, isMine: false, isThrown: true }}
       {...(move && { move })}

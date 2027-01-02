@@ -1,30 +1,9 @@
 import { MY_SIDE } from '../application/players';
-import type { DrillSource } from '../application/records';
 import { config } from '../config';
 import type { Dice } from '../domain/dice';
 import type { GameResult } from '../domain/game';
-import type { Theme } from '../domain/theme';
 
 /** All wording that depends on data, in one place. */
-
-/** Both sides can be in any of these roles, so the names don't assume that it's me. */
-export const THEME_NAME: Record<Theme, string> = {
-  opening: 'Starting out',
-  race: 'Racing home',
-  bearoff: 'Taking checkers off',
-  blitz: 'Attacking',
-  priming: 'Building a wall',
-  holding: 'Waiting for a chance',
-  'back game': 'Coming from behind',
-  other: 'A bit of everything',
-};
-
-export const SOURCE_TEXT: Record<DrillSource, string> = {
-  mistake: 'From one of your games',
-  opening: 'The first move of a game',
-  variation: 'Like a mistake you made',
-  starter: 'From a practice game',
-};
 
 export function formatRoll({ high, low, isDouble }: Dice): string {
   return isDouble ? `double ${high}` : `${high} and ${low}`;

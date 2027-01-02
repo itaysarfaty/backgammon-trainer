@@ -2,11 +2,11 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { type DrillSession, type DrillState, isFixed, isMissed, summarizeDrill } from '../../application/drill-session';
 import { isMistake } from '../../application/mistake-analyzer';
 import type { DailyDrill, DailyDrillItem } from '../../application/records';
+import { describeSituation } from '../../application/situation';
 import { BoardScene } from '../board/BoardScene';
 import { PlayComparison } from '../board/PlayComparison';
 import { TurnInput } from '../board/TurnInput';
 import { Failure } from '../Failure';
-import { SOURCE_TEXT, THEME_NAME } from '../format';
 import { Headline } from '../Headline';
 import { ScreenTitle } from '../ScreenTitle';
 import { useStore } from '../hooks/use-store';
@@ -64,9 +64,7 @@ function DrillContent({ state, session, onReplay }: DrillProps & { readonly stat
         <TurnInput
           key={`${state.attempt}:${state.index}`}
           position={state.position}
-          status={QUESTION_TEXT[state.attempt]}
-          isStatusVital={state.attempt !== 'first'}
-          note={state.hint ?? describeItem(state.drill.items[state.index])}
+          {...questionWords(state)}
           keepsOpen={state.attempt === 'second'}
           onConfirm={(play) => void session.answer(play)}
         />
@@ -135,24 +133,20 @@ function Done({ drill, children }: { drill: DailyDrill; children?: ReactNode }) 
   );
 }
 
-const QUESTION_TEXT = {
-  first: 'Find the best move',
-  second: 'Not quite. Try again',
-  repeat: 'You missed this one. Once more',
-} as const;
+/** What I'm looking at. The task is the same each time, so only the first position names it. */
+function questionWords({ attempt, index, position, hint }: Extract<DrillState, { phase: 'question' }>) {
+  if (attempt === 'second') return { status: 'Not quite. Try again', note: hint };
+  const situation = attempt === 'repeat' ? 'You missed this one. Once more' : describeSituation(position);
+  return index === 0 && attempt === 'first'
+    ? { status: situation, note: 'What’s your best move?' }
+    : { status: situation };
+}
 
 const CORRECT_TEXT = {
   first: 'Correct',
   second: 'Right on the second try',
   repeat: 'Correct this time',
 } as const;
-
-function describeItem(item: DailyDrillItem | undefined): string {
-  if (!item) return '';
-  const { card, variant } = item;
-  const source = SOURCE_TEXT[variant ? 'variation' : card.source];
-  return card.source === 'opening' ? source : `${source}. ${THEME_NAME[card.theme]}`;
-}
 
 /** One mark for each of the day's positions, colored by how it went. */
 function DrillProgress({ drill: { items }, current }: { drill: DailyDrill; current: number }) {

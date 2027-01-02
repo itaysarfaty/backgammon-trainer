@@ -126,7 +126,7 @@ async function playAnyMove(page: Page): Promise<void> {
   const confirm = page.getByRole('button', { name: 'Confirm' });
   const destination = page.getByRole('button', { name: /legal destination/ }).first();
   const bearOff = page.getByRole('button', { name: 'Take it off' });
-  for (let step = 0; step < 4 && !(await confirm.isVisible()); step++) {
+  for (let step = 0; step < 4 && !(await confirm.isEnabled()); step++) {
     const canPlace = (await destination.isVisible()) || (await bearOff.isVisible());
     if (!canPlace)
       await page
@@ -143,7 +143,7 @@ test('the board never moves during a drill', async ({ page }) => {
   await page.setViewportSize({ width: 402, height: 714 });
   await page.goto('http://localhost:4175/');
   await page.getByRole('button', { name: 'Drill' }).click();
-  await expect(page.getByText('Find the best move')).toBeVisible();
+  await expect(page.getByText('What’s your best move?')).toBeVisible();
   // Looks at every frame, so that a short jump counts too.
   const places = await page.evaluateHandle(async () => {
     await document.fonts.ready;
@@ -169,5 +169,5 @@ test('the board never moves during a drill', async ({ page }) => {
   // And it stays close to the thumb.
   const board = await page.locator('.board-surface').boundingBox();
   const menu = await page.getByRole('navigation').boundingBox();
-  expect((menu?.y ?? 0) - ((board?.y ?? 0) + (board?.height ?? 0))).toBeLessThan(135);
+  expect((menu?.y ?? 0) - ((board?.y ?? 0) + (board?.height ?? 0))).toBeLessThan(175);
 });

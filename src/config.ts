@@ -20,6 +20,8 @@ export const config = {
     positionsPerDay: 10,
     /** How many opening rolls may fill places that no due position needs. The starter set fills the rest. */
     openingsPerDay: 3,
+    /** From this many steps less to go, a drill says that a side is ahead. */
+    minLeadSteps: 5,
     /** The cost of a missed position that was saved before costs were kept. */
     unknownCost: 0.1,
     /** Days until the next repetition after each correct answer. */

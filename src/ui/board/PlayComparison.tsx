@@ -9,7 +9,7 @@ import { useRestartHold } from '../hooks/use-restart-hold';
 import { BoardView } from './BoardView';
 import { MoveArrows } from './MoveArrows';
 import { Marks } from './Marks';
-import { ComputerLine } from './Player';
+import { ComputerLine, MyLine } from './Player';
 import { StillScene } from './StillScene';
 
 interface PlayComparisonProps {
@@ -113,6 +113,7 @@ export function PlayComparison({ graded, verdict, tone, actions, next }: PlayCom
           )}
         </BoardView>
       </div>
+      {next && <MyLine board={result} />}
     </StillScene>
   );
 }

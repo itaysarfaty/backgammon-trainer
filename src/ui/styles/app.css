@@ -35,8 +35,10 @@
   --cell: 1rem;
   --row: 44px;
   --player-height: 34px;
-  --actions-height: 76px;
-  --low-actions-height: 52px;
+  /* Clearly more than between the buttons and the words above them, so that they don't crowd the menu. */
+  --below-actions: 24px;
+  --actions-height: calc(56px + var(--below-actions));
+  --low-actions-height: calc(46px + var(--below-actions));
   --nav-height: 60px;
   /* Where the content stands. The line that closes an iPhone app may come near the navigation, but not touch it. */
   --top: max(0.75rem, env(safe-area-inset-top, 0px));
@@ -222,6 +224,14 @@ button:active,
   color: var(--bg);
 }
 
+/* Ink means that it works. Until then a button only keeps its place. */
+.actions > button:disabled {
+  background: color-mix(in srgb, var(--tint) 55%, var(--bg));
+  color: var(--faint);
+  cursor: default;
+  opacity: 1;
+}
+
 :focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: -4px;
@@ -269,7 +279,7 @@ button:active,
   display: flex;
   gap: 0.75rem;
   min-height: var(--actions-height);
-  padding: 12px var(--cell) var(--cell);
+  padding: 12px var(--cell) var(--below-actions);
   background: var(--bg);
 }
 
@@ -281,23 +291,14 @@ button:active,
   flex: 2;
 }
 
-/* My line and the buttons share one place, so none of the screen is kept empty for buttons. It's low, to keep the board in reach. */
+/* The buttons below a board. They are low, to keep the board in reach. */
 .bottom-line {
   --actions-height: var(--low-actions-height);
-  display: grid;
   height: var(--actions-height);
 }
 
-.bottom-line > * {
-  grid-area: 1 / 1;
-}
-
 .bottom-line .actions {
-  padding-block: 2px 6px;
-}
-
-.bottom-line > .actions:empty {
-  visibility: hidden;
+  padding-block: 2px var(--below-actions);
 }
 
 /* The switch and an arrow that leads on, side by side. Without a switch, the button has the whole row and a word. */
@@ -309,7 +310,7 @@ button:active,
   flex: 1;
   /* The words' own space reaches past the margin, so that they spread evenly. */
   margin: 0;
-  padding-block: 2px 6px;
+  padding-block: 2px var(--below-actions);
 }
 
 .is-shared .switch button {
@@ -1005,28 +1006,30 @@ nav button[aria-current] {
 }
 
 /*
- * What is going on and a note, right above what I press, so that they're read where I tap. They stand in the middle
- * between the board and the buttons, with as much room above as below.
+ * What just happened, and a note. My line above it is its label, as the small words on other screens are for what they
+ * name, so both start at the same edge. Every first line stands in the same place.
  */
 .caption {
-  --note-size: 1rem;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  min-height: 76px;
-  /* The buttons have as much above them. */
-  padding-top: 2px;
+  height: 66px;
   margin: 0 var(--cell);
+  padding-top: 1px;
   line-height: 1.3;
-  text-align: center;
 }
 
-/* Here more notes take two lines, which need room around them too. */
+/* Without my line, the board's numbers are right above. */
+.still:not(:has(.player)) .caption {
+  height: 74px;
+  padding-top: 10px;
+}
+
+/* Here a note can take two lines. */
 @media (max-width: 390px) {
-  .caption {
-    --note-size: 0.9375rem;
-    min-height: 82px;
+  .still .caption {
+    height: 74px;
+  }
+
+  .still:not(:has(.player)) .caption {
+    height: 82px;
   }
 }
 
@@ -1036,8 +1039,7 @@ nav button[aria-current] {
 
 /* Always one line, also on the narrowest phone. */
 .caption .status {
-  height: 1lh;
-  font-size: min(1.1875rem, 5.2vw);
+  font-size: min(1.25rem, 4.9vw);
   letter-spacing: -0.01em;
   white-space: nowrap;
 }
@@ -1056,21 +1058,13 @@ nav button[aria-current] {
 
 .caption .note {
   display: grid;
-  align-items: center;
-  min-height: 1lh;
+  margin-top: 1px;
   color: var(--muted);
-  font-size: var(--note-size);
+  font-size: min(1rem, 4.3vw);
 }
 
 .note p {
   grid-area: 1 / 1;
-  text-wrap: balance;
-}
-
-/* Alone, it is the thing to read. */
-.note:only-child {
-  color: var(--fg);
-  font-size: 1.0625rem;
 }
 
 .caption .is-hidden {
@@ -1122,16 +1116,13 @@ nav button[aria-current] {
 
 /* On a short screen the gaps shrink first and then the board, so that the switch stays in view. */
 @media (max-height: 600px) {
-  .still {
-    --actions-height: 52px;
+  :root {
+    --below-actions: 18px;
   }
 
   .still > .actions {
-    padding-block: 4px;
-  }
-
-  .still .caption {
-    min-height: 74px;
+    min-height: calc(4px + var(--row) + var(--below-actions));
+    padding-top: 4px;
   }
 
   .still .board-space {
