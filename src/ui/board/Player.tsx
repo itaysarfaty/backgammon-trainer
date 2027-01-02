@@ -9,12 +9,14 @@ interface PlayerProps {
   readonly board: Board;
   readonly side: Side;
   readonly isLoading?: boolean;
+  /** Only keeps its place, so that the board is where it is on the other screens. */
+  readonly isHidden?: boolean;
 }
 
-export function Player({ name, board, side, isLoading = false }: PlayerProps) {
+export function Player({ name, board, side, isLoading = false, isHidden = false }: PlayerProps) {
   const off = board.count(side, OFF);
   return (
-    <p className="player">
+    <p className={`player${isHidden ? ' is-hidden' : ''}`}>
       <span className={`swatch ${side}`} aria-hidden="true" />
       <strong>{name}</strong>
       {off > 0 && <span>{off} of 15 off</span>}

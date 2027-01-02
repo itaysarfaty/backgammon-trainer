@@ -37,6 +37,8 @@
   --player-height: 34px;
   /* Clearly more than between the buttons and the words above them, so that they don't crowd the menu. */
   --below-actions: 24px;
+  /* Above the board, for a small title. */
+  --title-room: 1.75rem;
   --actions-height: calc(56px + var(--below-actions));
   --low-actions-height: calc(46px + var(--below-actions));
   --nav-height: 60px;
@@ -217,7 +219,7 @@ button:active,
 }
 
 /* Ink means that it works. Until then a button only keeps its place. */
-.actions > button:disabled {
+.actions button:disabled {
   background: color-mix(in srgb, var(--tint) 55%, var(--bg));
   color: var(--faint);
   cursor: default;
@@ -286,11 +288,19 @@ button:active,
   flex: 2;
 }
 
-.actions > .chevron {
+.pager {
+  display: flex;
+  align-items: center;
+  background: var(--tint);
+  font-family: var(--mono);
+  font-size: var(--label);
+}
+
+.pager > * {
   display: grid;
-  flex: none;
   place-items: center;
   width: var(--row);
+  padding: 0;
 }
 
 /* The buttons below a board. They are low, to keep the board in reach. */
@@ -308,10 +318,12 @@ button:active,
   position: relative;
   align-self: flex-start;
   max-width: 100%;
-  margin-bottom: 0.25rem;
+  height: var(--title-room);
 }
 
 .field select {
+  /* Easy to tap, and no taller than another title. */
+  margin-top: calc((1.5rem - var(--row)) / 2);
   appearance: none;
   width: 100%;
   padding-right: 2.5rem;
@@ -325,7 +337,7 @@ button:active,
 .field::after {
   content: '';
   position: absolute;
-  top: calc(50% - 5px);
+  top: calc(0.75rem - 5px);
   right: calc(var(--cell) + 2px);
   width: 7px;
   height: 7px;
@@ -864,9 +876,8 @@ nav button[aria-current] {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  min-height: 1.5rem;
-  margin-bottom: 0.25rem;
-  padding: 0 var(--cell);
+  height: var(--title-room);
+  padding: 0 var(--cell) 0.25rem;
   color: var(--muted);
 }
 
@@ -943,6 +954,11 @@ nav button[aria-current] {
  * Every part around the board keeps its height, so that the board stays put. See StillScene. Where I move checkers,
  * a tall screen leaves its spare room above the board, so that its far side stays in reach.
  */
+/* With or without a title, the board is in the same place on every screen. */
+.still:first-child {
+  padding-top: var(--title-room);
+}
+
 .still::before {
   content: '';
   flex: 1 0 0;
@@ -964,20 +980,10 @@ nav button[aria-current] {
   line-height: 1.3;
 }
 
-/* Without my line, the board's numbers are right above. */
-.still:not(:has(.player)) .caption {
-  height: 74px;
-  padding-top: 9px;
-}
-
 /* Here a note can take two lines. */
 @media (max-width: 390px) {
   .still .caption {
     height: 74px;
-  }
-
-  .still:not(:has(.player)) .caption {
-    height: 82px;
   }
 }
 
@@ -987,9 +993,6 @@ nav button[aria-current] {
 
 /* Always one line, also on the narrowest phone. */
 .caption .status {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
   font-size: min(1.25rem, 4.9vw);
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -997,12 +1000,6 @@ nav button[aria-current] {
 
 .status.is-brief {
   animation: appear 1ms 500ms backwards;
-}
-
-.status .count {
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: var(--label);
 }
 
 .caption .note {

@@ -107,12 +107,12 @@ test('the board stays put between mistakes, and the buttons are in view', async 
     { width: 320, height: 568 },
   ]) {
     await page.setViewportSize(size);
-    await expect(page.getByText('1 of 2')).toBeVisible();
+    await expect(page.getByText('Mistake 1 of 2')).toBeVisible();
     await page.getByRole('button', { name: 'Best move' }).click();
     await expect(page.getByText('You need all 15 home before you can take any off.')).toBeVisible();
     const before = await board.boundingBox();
     await page.getByRole('button', { name: 'Next mistake' }).click();
-    await expect(page.getByText('2 of 2')).toBeVisible();
+    await expect(page.getByText('Mistake 2 of 2')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Next mistake' })).toBeDisabled();
     for (const name of ['Best move', 'Your move']) {
       expect(await board.boundingBox()).toEqual(before);
@@ -121,6 +121,28 @@ test('the board stays put between mistakes, and the buttons are in view', async 
     expect(await board.boundingBox()).toEqual(before);
     expect(await scrollAll(page)).toEqual({ page: 0, main: 0 });
     await page.getByRole('button', { name: 'Previous mistake' }).click();
+  }
+});
+
+test('the board is in the same place on Play, Drill and Review', async ({ page }) => {
+  await page.goto('http://localhost:4175/');
+  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
+  await saveMistakes(page);
+  const board = page.locator('.board-surface');
+  for (const size of [
+    { width: 402, height: 714 },
+    { width: 320, height: 568 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
+    const place = await board.boundingBox();
+    await page.getByRole('button', { name: 'Review' }).click();
+    await expect(page.getByText('Mistake 1 of 2')).toBeVisible();
+    expect(await board.boundingBox()).toEqual(place);
+    await page.getByRole('button', { name: 'Drill' }).click();
+    await expect(page.getByText('What’s your best move?')).toBeVisible();
+    expect(await board.boundingBox()).toEqual(place);
   }
 });
 

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { explain } from '../../application/explanation';
-import { ENGINE_SIDE } from '../../application/players';
+import { ENGINE_SIDE, MY_SIDE } from '../../application/players';
 import { alignPlays } from '../../application/play-routes';
 import type { GradedPlay } from '../../application/records';
 import { BAR } from '../../domain/board';
@@ -10,7 +10,7 @@ import { useRestartHold } from '../hooks/use-restart-hold';
 import { BoardView } from './BoardView';
 import { Marks } from './Marks';
 import { MoveArrows } from './MoveArrows';
-import { MyLine, Player } from './Player';
+import { Player } from './Player';
 import { StillScene } from './StillScene';
 
 interface Pages {
@@ -25,7 +25,7 @@ interface PlayComparisonProps {
   readonly verdict: string;
   /** The mistakes that this is one of, to go back and forward between. */
   readonly pages?: Pages | undefined;
-  /** Whether it follows my turn. The two players then stay around the board. */
+  /** Whether it follows my turn. The two players then show around the board. */
   readonly isInTurn?: boolean;
   /** Leads on. */
   readonly next?: { readonly name: string; readonly onPress: () => void } | undefined;
@@ -51,7 +51,6 @@ export function PlayComparison({ graded, verdict, pages, isInTurn = false, next 
   return (
     <StillScene
       status={isMine ? verdict : 'The best move'}
-      count={pages && `${pages.index + 1} of ${pages.count}`}
       note={<p>{remark.sentence}</p>}
       controls={
         <div className="bottom-line">
@@ -66,7 +65,7 @@ export function PlayComparison({ graded, verdict, pages, isInTurn = false, next 
                 {isMine ? 'Best move' : 'Your move'}
               </button>
             )}
-            {pages && <Chevrons {...pages} />}
+            {pages && <Pager {...pages} />}
             {next && (
               <button type="button" className="primary" onClick={next.onPress}>
                 {next.name}
@@ -76,7 +75,7 @@ export function PlayComparison({ graded, verdict, pages, isInTurn = false, next 
         </div>
       }
     >
-      {isInTurn && <Player name="Computer" board={result} side={ENGINE_SIDE} />}
+      <Player name="Computer" board={result} side={ENGINE_SIDE} isHidden={!isInTurn} />
       <div className={`stage shows-${isMine && !isBest ? 'played' : 'best'}`}>
         <BoardView
           board={result}
@@ -88,17 +87,17 @@ export function PlayComparison({ graded, verdict, pages, isInTurn = false, next 
           <Marks board={result} marks={remark.marks} tone={remark.tone} />
         </BoardView>
       </div>
-      {isInTurn && <MyLine board={result} />}
+      <Player name="You" board={result} side={MY_SIDE} isHidden={!isInTurn} />
     </StillScene>
   );
 }
 
-/** Back and forward. Both always keep their place, and one that leads nowhere is dimmed. */
-function Chevrons({ index, count, onChange }: Pages) {
+/** Back, which one this is, and forward, as one control. An arrow that leads nowhere is dimmed and keeps its place. */
+function Pager({ index, count, onChange }: Pages) {
   const chevron = (name: string, to: number, path: string) => (
     <button
       type="button"
-      className="primary chevron"
+      className="primary"
       aria-label={name}
       disabled={to < 0 || to >= count}
       onClick={() => {
@@ -111,9 +110,17 @@ function Chevrons({ index, count, onChange }: Pages) {
     </button>
   );
   return (
-    <>
+    <div className="pager">
       {chevron('Previous mistake', index - 1, 'M15 5l-7 7 7 7')}
+      <span>
+        <span aria-hidden="true">
+          {index + 1}/{count}
+        </span>
+        <span className="visually-hidden">
+          Mistake {index + 1} of {count}
+        </span>
+      </span>
       {chevron('Next mistake', index + 1, 'M9 5l7 7-7 7')}
-    </>
+    </div>
   );
 }

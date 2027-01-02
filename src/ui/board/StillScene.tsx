@@ -5,8 +5,6 @@ export interface Status {
   readonly status?: string | undefined;
   /** Waits a moment before it shows, so that something short doesn't flash. */
   readonly isBrief?: boolean;
-  /** Which one of a few this is, at the end of the same line. */
-  readonly count?: string | undefined;
 }
 
 export interface Words extends Status {
@@ -28,17 +26,12 @@ interface StillSceneProps extends Words {
  * height, which stays when it's empty. So going from one of these scenes to the next leaves the board where it is.
  * Everything that changes is between the board and the buttons, where I look and tap.
  */
-export function StillScene({ status, isBrief = false, count, children, note, spoken, controls }: StillSceneProps) {
+export function StillScene({ status, isBrief = false, children, note, spoken, controls }: StillSceneProps) {
   return (
     <div className="scene still">
       {children}
       <div className="caption" aria-live="polite">
-        {status && (
-          <p className={`status${isBrief ? ' is-brief' : ''}`}>
-            {status}
-            {count && <span className="count">{count}</span>}
-          </p>
-        )}
+        {status && <p className={`status${isBrief ? ' is-brief' : ''}`}>{status}</p>}
         {note && <div className="note">{note}</div>}
         {spoken && <p className="visually-hidden">{spoken}</p>}
       </div>

@@ -417,6 +417,10 @@
   padding: 0 var(--cell);
 }
 
+.player.is-hidden {
+  visibility: hidden;
+}
+
 .player strong {
   font-weight: 400;
 }

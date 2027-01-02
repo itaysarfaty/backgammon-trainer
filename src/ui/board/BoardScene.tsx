@@ -4,7 +4,7 @@ import { ComputerLine, MyLine } from './Player';
 import { StillScene, type Words } from './StillScene';
 import { TurnButtons } from './TurnButtons';
 
-interface BoardSceneProps extends Omit<BoardViewProps, 'label'>, Omit<Words, 'count'> {
+interface BoardSceneProps extends Omit<BoardViewProps, 'label'>, Words {
   /** The buttons below the board. Without any, those of a turn are there, dimmed. */
   readonly actions?: ReactNode;
 }
