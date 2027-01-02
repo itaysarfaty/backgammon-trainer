@@ -66,7 +66,7 @@ function Mistakes({ review: { worst, summary } }: { review: GameReview }) {
     <PlayComparison
       key={mistake.id}
       graded={mistake}
-      title={gradeName(mistake.loss)}
+      verdict={gradeName(mistake.loss)}
       tone="bad"
       actions={worst.length > 1 && <Pager name="Mistake" index={index} count={worst.length} onChange={setIndex} />}
     />

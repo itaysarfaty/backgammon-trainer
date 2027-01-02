@@ -8,6 +8,7 @@ import { TurnInput } from '../board/TurnInput';
 import { Failure } from '../Failure';
 import { SOURCE_TEXT, THEME_NAME } from '../format';
 import { Headline } from '../Headline';
+import { ScreenTitle } from '../ScreenTitle';
 import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
 
@@ -43,11 +44,9 @@ function Drill({ session, onReplay }: DrillProps) {
   return (
     <section aria-label="Drill">
       {'index' in state && (
-        <DrillProgress
-          drill={state.drill}
-          current={state.index}
-          isRepeat={state.attempt === 'repeat'}
-        />
+        <ScreenTitle title="Daily drill">
+          <DrillProgress drill={state.drill} current={state.index} />
+        </ScreenTitle>
       )}
       <DrillContent state={state} session={session} {...(onReplay && { onReplay })} />
     </section>
@@ -65,8 +64,8 @@ function DrillContent({ state, session, onReplay }: DrillProps & { readonly stat
         <TurnInput
           key={`${state.attempt}:${state.index}`}
           position={state.position}
-          title={QUESTION_TEXT[state.attempt]}
-          isTitleVital={state.attempt !== 'first'}
+          status={QUESTION_TEXT[state.attempt]}
+          isStatusVital={state.attempt !== 'first'}
           note={state.hint ?? describeItem(state.drill.items[state.index])}
           keepsOpen={state.attempt === 'second'}
           onConfirm={(play) => void session.answer(play)}
@@ -76,7 +75,7 @@ function DrillContent({ state, session, onReplay }: DrillProps & { readonly stat
       return (
         <BoardScene
           isBrief
-          title="Checking your move…"
+          status="Checking your move…"
           board={state.play.result}
           roll={{ dice: state.position.dice, isMine: true }}
         />
@@ -87,7 +86,7 @@ function DrillContent({ state, session, onReplay }: DrillProps & { readonly stat
         <PlayComparison
           key={`${state.attempt}:${state.index}`}
           graded={state.graded}
-          title={isWrong ? 'Not the best move' : CORRECT_TEXT[state.attempt]}
+          verdict={isWrong ? 'Not the best move' : CORRECT_TEXT[state.attempt]}
           tone={isWrong ? 'bad' : 'good'}
           next={{
             name: 'Next',
@@ -156,26 +155,19 @@ function describeItem(item: DailyDrillItem | undefined): string {
 }
 
 /** One mark for each of the day's positions, colored by how it went. */
-function DrillProgress({ drill, current, isRepeat }: { drill: DailyDrill; current: number; isRepeat: boolean }) {
-  const { items } = drill;
+function DrillProgress({ drill: { items }, current }: { drill: DailyDrill; current: number }) {
   return (
-    <div className="drill-progress">
-      <ol aria-hidden="true">
+    <>
+      <ol className="drill-progress" aria-hidden="true">
         {items.map((item, index) => (
           <li key={index} className={markFor(item, index === current)} />
         ))}
       </ol>
       <span>
-        {isRepeat ? (
-          'Once more'
-        ) : (
-          <>
-            <span className="visually-hidden">Position </span>
-            {current + 1} of {items.length}
-          </>
-        )}
+        <span className="visually-hidden">Position </span>
+        {current + 1} of {items.length}
       </span>
-    </div>
+    </>
   );
 }
 

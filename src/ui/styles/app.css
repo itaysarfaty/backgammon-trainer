@@ -146,7 +146,7 @@ summary,
 thead th,
 .group h3,
 .player,
-.drill-progress,
+.screen-title,
 .engine-status {
   font-family: var(--mono);
   font-size: var(--label);
@@ -160,10 +160,6 @@ thead th,
   /* A title and two lines. */
   min-height: 5.75rem;
   padding: 0 var(--cell) 0.5rem;
-}
-
-.headline.is-brief {
-  animation: appear 1ms 500ms backwards;
 }
 
 @keyframes appear {
@@ -892,8 +888,8 @@ nav button[aria-current] {
   clip-path: inset(50%);
 }
 
-/* The drill's ten positions. */
-.drill-progress {
+/* Small, and the same through a whole game or drill. */
+.screen-title {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -903,7 +899,14 @@ nav button[aria-current] {
   color: var(--muted);
 }
 
-.drill-progress ol {
+.screen-title h2 {
+  margin: 0;
+  color: var(--fg);
+  font: inherit;
+}
+
+/* The drill's ten positions. */
+.drill-progress {
   display: flex;
   flex: 1;
   gap: 3px;
@@ -987,28 +990,13 @@ nav button[aria-current] {
   border-radius: 50%;
 }
 
-/* Every part around the board keeps its height, so that the board stays put. See StillScene. */
-.still .headline {
-  min-height: 0;
-}
-
-/* Always one line, also on the narrowest phone. */
-.still .headline h2 {
-  height: 1.875rem;
-  font-size: min(1.625rem, 6.3vw);
-  white-space: nowrap;
-}
-
-.still .headline p {
-  display: none;
-}
-
 /*
- * Where I move checkers, a tall screen leaves its spare room below the title, so that the far side of the board
- * stays in reach.
+ * Every part around the board keeps its height, so that the board stays put. See StillScene. Where I move checkers,
+ * a tall screen leaves its spare room above the board, so that its far side stays in reach.
  */
-.still:has(.bottom-line) .headline {
-  flex: 1 0 auto;
+.still:has(.bottom-line)::before {
+  content: '';
+  flex: 1 0 0;
 }
 
 .still:has(.bottom-line) :is(.board-space, .stage) {
@@ -1017,30 +1005,72 @@ nav button[aria-current] {
 }
 
 /*
- * Right above what I press, so that it's read where I tap. It has room for two lines, and a single one stands in the
- * middle between the board and the buttons.
+ * What is going on and a note, right above what I press, so that they're read where I tap. They stand in the middle
+ * between the board and the buttons, with as much room above as below.
  */
 .caption {
-  display: grid;
-  min-height: 2lh;
-  align-items: center;
-  margin: 3px var(--cell) 0;
-  font-size: clamp(0.9375rem, 4.25vw, 1.0625rem);
+  --note-size: 1rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 76px;
+  /* The buttons have as much above them. */
+  padding-top: 2px;
+  margin: 0 var(--cell);
   line-height: 1.3;
   text-align: center;
 }
 
-/* Here more of them take two lines, which need room around them too. */
+/* Here more notes take two lines, which need room around them too. */
 @media (max-width: 390px) {
   .caption {
-    min-height: calc(2lh + 12px);
+    --note-size: 0.9375rem;
+    min-height: 82px;
   }
 }
 
 .caption p {
-  grid-area: 1 / 1;
   margin: 0;
+}
+
+/* Always one line, also on the narrowest phone. */
+.caption .status {
+  height: 1lh;
+  font-size: min(1.1875rem, 5.2vw);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.status.is-brief {
+  animation: appear 1ms 500ms backwards;
+}
+
+.status.good {
+  color: var(--good);
+}
+
+.status.bad {
+  color: var(--bad);
+}
+
+.caption .note {
+  display: grid;
+  align-items: center;
+  min-height: 1lh;
+  color: var(--muted);
+  font-size: var(--note-size);
+}
+
+.note p {
+  grid-area: 1 / 1;
   text-wrap: balance;
+}
+
+/* Alone, it is the thing to read. */
+.note:only-child {
+  color: var(--fg);
+  font-size: 1.0625rem;
 }
 
 .caption .is-hidden {
@@ -1101,7 +1131,7 @@ nav button[aria-current] {
   }
 
   .still .caption {
-    margin-block: 0.25rem 0;
+    min-height: 74px;
   }
 
   .still .board-space {

@@ -13,13 +13,19 @@ import { Replay } from '../board/Replay';
 import { Failure } from '../Failure';
 import { formatResult, formatRoll, gradeName } from '../format';
 import { Headline } from '../Headline';
+import { ScreenTitle } from '../ScreenTitle';
 import { useStore } from '../hooks/use-store';
 import { useServices } from '../services';
 
 export function PlayScreen({ onReview }: { onReview: () => void }) {
   const { game: session } = useServices();
   const state = useStore(session.state);
-  return <section aria-label="Play">{renderState(state, session, onReview)}</section>;
+  return (
+    <section aria-label="Play">
+      {state.phase !== 'loading' && state.phase !== 'failed' && <ScreenTitle title="Game" />}
+      {renderState(state, session, onReview)}
+    </section>
+  );
 }
 
 function renderState(state: GameState, session: GameSession, onReview: () => void): ReactNode {
@@ -31,7 +37,6 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
     case 'no-game':
       return (
         <BoardScene
-          title="Play a game"
           note="You play the light checkers."
           board={Board.initial()}
           actions={<NewGameButton session={session} isPrimary />}
@@ -45,7 +50,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
           {(replayLink) => (
             <TurnInput
               position={state.position}
-              title="Your turn. Tap a checker"
+              status="Your turn. Tap a checker"
               note={describeLastTurn(state.game)}
               noteAction={replayLink}
               onConfirm={(play) => void session.confirm(play)}
@@ -58,7 +63,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
         <WithReplay key={turnKey(state.game)} game={state.game}>
           {(replayLink) => (
             <BoardScene
-              title={state.game.board.count(MY_SIDE, BAR) > 0 ? 'Your captured checker can’t get in' : 'You can’t move this turn'}
+              status={state.game.board.count(MY_SIDE, BAR) > 0 ? 'Your captured checker can’t get in' : 'You can’t move this turn'}
               note={
                 <>
                   {describeLastTurn(state.game)} {replayLink}
@@ -76,12 +81,12 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
         </WithReplay>
       );
     case 'grading':
-      return <BoardScene isBrief title="Checking your move…" board={state.game.board} />;
+      return <BoardScene isBrief status="Checking your move…" board={state.game.board} />;
     case 'engine-roll':
       return (
         <BoardScene
           key={turnKey(state.game)}
-          title={state.canMove ? state.game.dice ? `Computer rolled ${formatRoll(state.game.dice)}` : '' : 'Computer can’t move'}
+          status={state.canMove ? state.game.dice ? `Computer rolled ${formatRoll(state.game.dice)}` : '' : 'Computer can’t move'}
           board={state.game.board}
           roll={rollOf(state.game)}
         />
@@ -91,7 +96,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
       return (
         <BoardScene
           key={turnKey(state.game)}
-          title={countHits(before, after) > 0 ? 'Computer captured your checker' : 'Computer moves'}
+          status={countHits(before, after) > 0 ? 'Computer captured your checker' : 'Computer moves'}
           board={after}
           roll={rollOf(state.game)}
           move={state.move}
@@ -102,7 +107,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
       return (
         <PlayComparison
           graded={state.graded}
-          title={gradeName(state.graded.loss)}
+          verdict={gradeName(state.graded.loss)}
           tone="bad"
           next={{ name: 'Continue', onPress: () => void session.continue() }}
         />
@@ -111,7 +116,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
       const result = state.game.result && formatResult(state.game.result);
       return (
         <BoardScene
-          title={result?.title ?? 'Game over'}
+          status={result?.title ?? 'Game over'}
           note={result?.detail}
           board={state.game.board}
           actions={

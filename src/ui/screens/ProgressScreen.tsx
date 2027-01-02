@@ -7,6 +7,7 @@ import { PlayComparison } from '../board/PlayComparison';
 import { TipDrawing } from '../board/TipDrawing';
 import { count, gradeName } from '../format';
 import { Headline } from '../Headline';
+import { ScreenTitle } from '../ScreenTitle';
 import { useLoaded } from '../hooks/use-loaded';
 import { useServices } from '../services';
 import { LEVEL_NAME, SKILL_NAME, type Tip, tipFor } from '../tips';
@@ -47,7 +48,12 @@ function Report({ trend, advice: { skills, next, example } }: { trend: Trend; ad
     </button>
   );
   if (view === 'example' && example) {
-    return <PlayComparison graded={example} title={gradeName(example.loss)} tone="bad" actions={button('Back', 'tip', 'primary')} />;
+    return (
+      <>
+        <ScreenTitle title="Where you missed it" />
+        <PlayComparison graded={example} verdict={gradeName(example.loss)} tone="bad" actions={button('Back', 'tip', 'primary')} />
+      </>
+    );
   }
   const tip = next && tipFor(next);
   if (view === 'tip' && tip) {

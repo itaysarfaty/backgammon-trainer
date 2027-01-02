@@ -30,7 +30,7 @@ Smaller choices made while building version 1, with the reasons.
 - My line and the buttons share one place below the board. My steps to go are hidden while there is a button, which leaves more room for the board.
 - While the engine loads, the computer's line says so.
 - The fonts ship with the app, so it looks the same offline.
-- Each screen opens with one sentence that says what is going on or what to do next. The board keeps its place below it.
+- A screen with a board has a small title that never changes, such as "Daily drill" with its count. Everything that changes, such as what to do next, "It can’t go there" and right or wrong, stands right above the buttons, because my eyes are on the board and what I tap. On Review, the game's date is the title. Screens without a board open with one sentence.
 - Buttons appear only when they work. Ink always means "you can do this", and green and red only mean right and wrong.
 - Nothing shows which checkers can move until I tap one. Tapping one shows where it can go, or says that it can't move. A setting marks the movable ones in advance; it is off at first and stays on the device, outside backups.
 - The computer's turn is shown in steps: its roll, then each checker sliding to its place. A hit is named and rests longer. The times are in `config.ts`.
@@ -43,8 +43,8 @@ Smaller choices made while building version 1, with the reasons.
 - My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
 - That board is the one after the move, so a hit checker is gone from its place. Before, each view mixed the start and the end.
 - That sentence always has room for two lines. With a shorter one, the board used to grow, so its size changed from one mistake to the next. On a short screen the gaps and the board shrink, so that the switch stays in view.
-- The board never moves during a drill or a game, also when a mistake is explained. All of it shares one layout, `StillScene`, where every part around the board has a fixed height. What to read is right below the board, and titles are always one line.
-- The line below the board stands in the middle between the board and the buttons. What stands there above a button fits on one line on a phone 402px wide or wider, because two lines nearly touched the buttons.
+- The board never moves during a drill or a game, also when a mistake is explained. All of it shares one layout, `StillScene`, where every part around the board has a fixed height. What to read is right below the board: one line that says what is going on, and a note under it.
+- These lines stand in the middle between the board and the buttons. On a phone 402px wide or wider the note fits on one line, because two nearly touched the buttons.
 - The board I move checkers on is as low as possible, in reach of a thumb. So the switch and the arrow that leads on share one low row, and a tall screen leaves its spare room above the board instead of making the board taller. Stacked as on Review, they pushed the board up.
 - While a drill answer is checked, the checkers stay where I put them.
 - Both views show the whole turn, in one color. With arrows only for the part that differs, the best move looked unfinished.

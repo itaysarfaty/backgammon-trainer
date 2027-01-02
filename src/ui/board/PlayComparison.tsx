@@ -14,7 +14,8 @@ import { StillScene } from './StillScene';
 
 interface PlayComparisonProps {
   readonly graded: GradedPlay;
-  readonly title: string;
+  /** How my move was. */
+  readonly verdict: string;
   readonly tone: 'good' | 'bad';
   /** What is below the switch. */
   readonly actions?: ReactNode;
@@ -28,7 +29,7 @@ type View = 'played' | 'best' | 'why';
  * Shows my move and the best move on one board, a tap apart. Each has one sentence and arrows for the
  * whole turn. A third view says why, in one sentence about the checkers that it marks. There are no numbers to study.
  */
-export function PlayComparison({ graded, title, tone, actions, next }: PlayComparisonProps) {
+export function PlayComparison({ graded, verdict, tone, actions, next }: PlayComparisonProps) {
   const isBest = graded.loss === 0;
   // After a restart, the game would go on without showing this again.
   useRestartHold(true);
@@ -65,9 +66,9 @@ export function PlayComparison({ graded, title, tone, actions, next }: PlayCompa
   );
   return (
     <StillScene
-      title={title}
+      status={verdict}
       tone={tone}
-      caption={views.map((each) => (
+      note={views.map((each) => (
         // All are laid out in one place, and only one shows.
         <p key={each.view} className={`${each.look}${view === each.view ? '' : ' is-hidden'}`}>
           {each.sentence}

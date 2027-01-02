@@ -1,18 +1,16 @@
 import type { ReactNode } from 'react';
 
-export interface HeadlineProps {
+interface HeadlineProps {
   /** What is going on or what to do next, in a few words. */
   readonly title: string;
   readonly note?: ReactNode;
-  /** Waits a moment before it shows, so that something short doesn't flash. */
-  readonly isBrief?: boolean;
   readonly tone?: 'plain' | 'good' | 'bad';
 }
 
-/** Every screen opens with one of these. It keeps its height, so that the board below stays put. */
-export function Headline({ title, note, isBrief = false, tone = 'plain' }: HeadlineProps) {
+/** Opens a screen that has no board. */
+export function Headline({ title, note, tone = 'plain' }: HeadlineProps) {
   return (
-    <header className={`headline ${tone}${isBrief ? ' is-brief' : ''}`} role="status">
+    <header className={`headline ${tone}`} role="status">
       <h2>{title}</h2>
       <p>{note}</p>
     </header>

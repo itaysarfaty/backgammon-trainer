@@ -59,7 +59,7 @@ test('works offline from a cold start: resume, play, drill and progress', async 
   await expect(myTurn).toBeVisible();
   await playAnyMove(page);
   const continueGame = page.getByRole('button', { name: 'Continue', exact: true });
-  const engineRolled = page.getByText(/Computer rolled/);
+  const engineRolled = page.getByText(/Computer (rolled|captured with)/);
   const nextTurn = myTurn.or(page.getByRole('button', { name: 'Skip turn' }));
   await expect(continueGame.or(nextTurn)).toBeVisible();
   if (await continueGame.isVisible()) {

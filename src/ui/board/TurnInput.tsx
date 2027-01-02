@@ -13,10 +13,10 @@ import { BoardScene } from './BoardScene';
 interface TurnInputProps {
   /** Give the component a key from the position, so that each turn starts fresh. */
   readonly position: Position;
-  /** The headline before the first tap. */
-  readonly title: string;
-  /** Whether the title says something that even a checker on the bar must not hide. */
-  readonly isTitleVital?: boolean;
+  /** What to do, before the first tap. */
+  readonly status: string;
+  /** Whether the status says something that even a checker on the bar must not hide. */
+  readonly isStatusVital?: boolean;
   readonly note: ReactNode;
   /** Follows the note until I move a checker, because it may leave this screen. */
   readonly noteAction?: ReactNode;
@@ -26,7 +26,7 @@ interface TurnInputProps {
 }
 
 /** The board and controls for choosing a play. It gives no hints, and shows only buttons that work now. */
-export function TurnInput({ position, title, isTitleVital = false, note, noteAction, keepsOpen = false, onConfirm }: TurnInputProps) {
+export function TurnInput({ position, status, isStatusVital = false, note, noteAction, keepsOpen = false, onConfirm }: TurnInputProps) {
   const { turn, sources, selected, destinations, refusal, slide, tap, pick, drop, moveTo, undo } = useTurn(position);
   const { preferences } = useServices();
   const { markMovable } = useStore(preferences.current);
@@ -44,14 +44,14 @@ export function TurnInput({ position, title, isTitleVital = false, note, noteAct
     if (selected !== null) return 'Tap where it goes';
     const isOnBar = turn.board.count(MY_SIDE, BAR) > 0;
     if (refusal?.reason === 'checker') return isOnBar ? 'Your captured checker goes first' : 'That checker can’t move';
-    if (isOnBar && (hasMoved || !isTitleVital)) return 'Bring back your captured checker';
-    if (!hasMoved) return title;
+    if (isOnBar && (hasMoved || !isStatusVital)) return 'Bring back your captured checker';
+    if (!hasMoved) return status;
     return position.dice.isDouble ? `Next checker, ${count(turn.remainingDice.length, 'move')} left` : 'Tap your next checker';
   };
 
   return (
     <BoardScene
-      title={prompt()}
+      status={prompt()}
       note={
         <>
           {note} {!hasMoved && noteAction}
