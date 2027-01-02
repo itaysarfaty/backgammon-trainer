@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAR } from '../../src/domain/board';
+import { BAR, OFF } from '../../src/domain/board';
 import { barSpot, BoardLayout, spotOf, WIDTH } from '../../src/ui/board/geometry';
 
 describe('BoardLayout', () => {
@@ -33,5 +33,31 @@ describe('BoardLayout', () => {
       expect(layout.checkerY(barSpot(false), index)).toBe(height - mine);
       expect(layout.pointAt({ x: barSpot(true).x, y: mine })).toBe(BAR);
     }
+  });
+
+  describe('nearest', () => {
+    const layout = new BoardLayout(400);
+    const at = (point: number, aside = 0) => ({ x: spotOf(point).x + aside, y: spotOf(point).isTop ? 100 : 300 });
+
+    it('takes a usable point that is touched, even beside another one', () => {
+      expect(layout.nearest(at(8, 14), [8, 7])).toBe(8);
+    });
+
+    it('takes a usable point beside the touch, but none further away or in the other half', () => {
+      expect(layout.nearest(at(9), [8])).toBe(8);
+      expect(layout.nearest(at(10), [8])).toBeNull();
+      expect(layout.nearest(at(17), [8, OFF])).toBeNull();
+    });
+
+    it('takes the nearer one of two, and neither from halfway', () => {
+      expect(layout.nearest(at(9, 8), [10, 8])).toBe(8);
+      expect(layout.nearest(at(9, -8), [10, 8])).toBe(10);
+      expect(layout.nearest(at(9), [10, 8])).toBeNull();
+    });
+
+    it('takes a captured checker from beside the ridge, in either half', () => {
+      expect(layout.nearest(at(19), [BAR])).toBe(BAR);
+      expect(layout.nearest(at(6), [BAR])).toBe(BAR);
+    });
   });
 });

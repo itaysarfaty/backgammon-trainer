@@ -26,6 +26,7 @@
   height: 100%;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
@@ -33,6 +34,12 @@
 /* Dragging a checker must not scroll the page. Browsers ignore this on the points themselves. */
 .board.is-playable {
   touch-action: none;
+}
+
+/* The dragged checker may leave the board over its edge. */
+.board.is-dragging {
+  z-index: 1;
+  overflow: visible;
 }
 
 .stage {
@@ -133,6 +140,11 @@
   fill: var(--far-target);
 }
 
+/* Where the checker lands if I let go now. */
+.is-destination.is-aimed .triangle {
+  fill: color-mix(in srgb, var(--ridge), var(--fg) 80%);
+}
+
 .is-destination .point-number {
   fill: var(--fg);
 }
@@ -146,6 +158,23 @@
 .checker.is-chosen {
   stroke: var(--checker-dark);
   stroke-width: 4.5;
+}
+
+/* It can't do what I asked. */
+.checker.is-refused {
+  animation: refuse 260ms ease-in-out;
+}
+
+@keyframes refuse {
+  20%,
+  60% {
+    transform: translateX(-3px);
+  }
+
+  40%,
+  80% {
+    transform: translateX(3px);
+  }
 }
 
 /* The computer's last move: where it came from and where it went. */
@@ -164,6 +193,10 @@
 .point:focus-visible .point-area {
   stroke: var(--fg);
   stroke-width: 3;
+}
+
+.dice {
+  pointer-events: none;
 }
 
 .dice rect {
@@ -251,6 +284,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .is-thrown .die,
+  .checker.is-refused,
   .is-sliding {
     animation: none;
   }

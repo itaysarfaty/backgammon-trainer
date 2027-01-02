@@ -11,7 +11,12 @@ Smaller choices made while building version 1, with the reasons.
 - I always play the light checkers and bear off at the bottom right.
 - The dice roll by themselves. Without a cube there is nothing to decide before a roll.
 - A checker can be tapped or dragged, and can go to its final place in one move with both dice. That place is offered only if every way there gives the same board, because one way may hit a checker that the other misses. Plays that lead to the same board are the same play.
-- A tap just beside a usable point counts for it, because the board's columns are narrower than a fingertip on a phone.
+- A tap just beside a usable point counts for the nearest one, because the board's columns are narrower than a fingertip on a phone. Exactly between two it counts for neither, because a wrong move is worse than a second tap.
+- The board reads touches itself and doesn't wait for the browser's clicks. An iPhone leaves out the click of a tap when the next tap follows quickly, so quick taps were lost. The dice also used to take the taps that landed on them.
+- A checker is chosen as soon as I touch it. A tap may slide a little and is still a tap.
+- Every touch that can't do what I meant gets an answer: the checker shakes and the title says why.
+- A dragged checker floats above my finger, and the point where it would land turns darkest. Let go elsewhere, it slides back and stays chosen. It can also be dragged off the board below to take it off.
+- Undo slides the checker back, so that I see what was undone.
 - With no legal move, the app shows the roll and waits for me to skip the turn.
 
 ## Interface

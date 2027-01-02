@@ -27,7 +27,7 @@ interface TurnInputProps {
 
 /** The board and controls for choosing a play. It gives no hints, and shows only buttons that work now. */
 export function TurnInput({ position, title, isTitleVital = false, note, noteAction, keepsOpen = false, onConfirm }: TurnInputProps) {
-  const { turn, sources, selected, destinations, isBlocked, move, tap, pick, drop, moveTo, undo } = useTurn(position);
+  const { turn, sources, selected, destinations, refusal, slide, tap, pick, drop, moveTo, undo } = useTurn(position);
   const { preferences } = useServices();
   const { markMovable } = useStore(preferences.current);
   const hasMoved = turn.steps.length > 0;
@@ -36,12 +36,14 @@ export function TurnInput({ position, title, isTitleVital = false, note, noteAct
   const diceToBearOff = destinations.get(OFF);
 
   const prompt = () => {
+    if (refusal?.reason === 'finished') return 'No moves left. Undo or confirm';
     if (turn.isComplete) return 'Happy with this move?';
+    if (refusal?.reason === 'place') return 'It can’t go there';
     if (diceToBearOff && destinations.size === 1) return 'This checker can leave the board';
     if (selected === BAR) return 'Tap where it gets in';
     if (selected !== null) return 'Tap where it goes';
     const isOnBar = turn.board.count(MY_SIDE, BAR) > 0;
-    if (isBlocked) return isOnBar ? 'Bring back your captured checker first' : 'That checker can’t move';
+    if (refusal?.reason === 'checker') return isOnBar ? 'Bring back your captured checker first' : 'That checker can’t move';
     if (isOnBar && (hasMoved || !isTitleVital)) return 'Bring back your captured checker';
     if (!hasMoved) return title;
     return position.dice.isDouble ? `Next checker, ${count(turn.remainingDice.length, 'move')} left` : 'Tap your next checker';
@@ -57,8 +59,8 @@ export function TurnInput({ position, title, isTitleVital = false, note, noteAct
       }
       board={turn.board}
       roll={{ dice: position.dice, isMine: true, remaining: turn.remainingDice, isThrown: true }}
-      choices={{ sources, selected, destinations, onTap: tap, onPick: pick, onDrop: drop, markSources: markMovable }}
-      {...(move && { move })}
+      choices={{ sources, selected, destinations, refusal, onTap: tap, onPick: pick, onDrop: drop, markSources: markMovable }}
+      {...(slide && { move: slide.move, moveOrigin: slide.origin })}
       actions={
         <>
           {hasMoved && (

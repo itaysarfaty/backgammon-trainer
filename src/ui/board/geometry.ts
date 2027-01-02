@@ -13,8 +13,18 @@ const MAX_HEIGHT = 520;
 const MIDDLE = 20;
 
 const BAR_COLUMN = 6;
+/** How far from the middle of a point a touch still counts for it: up to the far side of its neighbor. */
+const REACH = 1.5 * COLUMN;
+/** A touch this close to halfway between two points could mean either. */
+const UNDECIDED = 3;
 /** How many captured checkers of a side are drawn, which leaves room for the word beside them. The rest are a number. */
 const MAX_CAPTURED = 3;
+
+/** A place on the drawing. */
+export interface Place {
+  readonly x: number;
+  readonly y: number;
+}
 
 export interface Spot {
   readonly x: number;
@@ -57,13 +67,31 @@ export class BoardLayout {
   }
 
   /** The point drawn here, or null beside the board. */
-  pointAt({ x, y }: { readonly x: number; readonly y: number }): number | null {
+  pointAt({ x, y }: Place): number | null {
     if (x < 0 || x >= WIDTH || y < 0 || y >= this.height) return null;
     const column = Math.floor(x / COLUMN);
     const isTop = y < this.middle;
     if (column === BAR_COLUMN) return BAR;
     const fromLeft = column > BAR_COLUMN ? column - 1 : column;
     return isTop ? 13 + fromLeft : 12 - fromLeft;
+  }
+
+  /**
+   * The usable point that a touch here means. Columns are narrower than a fingertip on a phone, so beside a usable
+   * point it counts for the nearest one. Null if none is near, or if two are equally near.
+   */
+  nearest(place: Place, usable: readonly number[]): number | null {
+    const exact = this.pointAt(place);
+    if (exact !== null && usable.includes(exact)) return exact;
+    if (place.y < -COLUMN || place.y > this.height + COLUMN) return null;
+    const isTop = place.y < this.middle;
+    const [first, second] = usable
+      .filter((point) => point !== OFF && (point === BAR || spotOf(point).isTop === isTop))
+      .map((point) => ({ point, away: Math.abs(place.x - (point === BAR ? barSpot(true) : spotOf(point)).x) }))
+      .filter(({ away }) => away <= REACH)
+      .sort((a, b) => a.away - b.away);
+    if (!first || (second && second.away - first.away < 2 * UNDECIDED)) return null;
+    return first.point;
   }
 
   /** How many checkers are drawn at a spot. */
@@ -79,18 +107,4 @@ export class BoardLayout {
     const fromEdge = LABEL_HEIGHT + inStack;
     return isTop ? fromEdge : this.height - fromEdge;
   }
-}
-
-/**
- * Columns are narrow on a phone, so a tap just beside a usable point counts for
- * it, unless the points on both sides are usable.
- */
-export function resolveTap(point: number, usable: readonly number[]): number | null {
-  if (usable.includes(point)) return point;
-  if (point === BAR || point === OFF) return null;
-  const quadrant = Math.ceil(point / 6);
-  const neighbors = [point - 1, point + 1].filter(
-    (neighbor) => usable.includes(neighbor) && Math.ceil(neighbor / 6) === quadrant,
-  );
-  return neighbors.length === 1 ? (neighbors[0] ?? null) : null;
 }

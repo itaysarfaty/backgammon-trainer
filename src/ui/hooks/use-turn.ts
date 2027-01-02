@@ -1,74 +1,111 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CheckerMove } from '../../application/game-session';
-import { MY_SIDE } from '../../application/players';
+import { ENGINE_SIDE, MY_SIDE } from '../../application/players';
+import { config } from '../../config';
+import { BAR } from '../../domain/board';
 import type { Position } from '../../domain/position';
 import { TurnBuilder } from '../../domain/turn-builder';
-import { resolveTap } from '../board/geometry';
+import type { Place } from '../board/geometry';
 
-/** Tap state for building one turn: pick a checker, then where it goes. */
+/** A checker of mine that is sliding on the board. */
+export interface Slide {
+  readonly move: CheckerMove;
+  /** Where I let go of it, if I dragged it. */
+  readonly origin?: Place | undefined;
+}
+
+/** Why my last touch changed nothing. */
+export interface Refusal {
+  /** The checker can't move, the chosen one can't go there, or the dice are used up. */
+  readonly reason: 'checker' | 'place' | 'finished';
+  /** The checker that shakes, if any. */
+  readonly point: number | null;
+  /** Tells two refusals in a row apart. */
+  readonly id: number;
+}
+
+/** Builds one turn: pick a checker, then where it goes. */
 export function useTurn(position: Position) {
   const [turn, setTurn] = useState(() => TurnBuilder.start(position));
   const [selected, setSelected] = useState<number | null>(null);
-  /** Whether the last tap was on a checker of mine that can't move. */
-  const [isBlocked, setIsBlocked] = useState(false);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const [slide, setSlide] = useState<Slide | undefined>();
 
-  /** My last move, until I touch the board again. */
-  const [move, setMove] = useState<CheckerMove | undefined>();
+  // Once it has arrived, the checker is drawn as part of its stack.
+  useEffect(() => {
+    if (!slide) return;
+    const { before, after } = slide.move;
+    const hasHit = after.count(ENGINE_SIDE, BAR) > before.count(ENGINE_SIDE, BAR);
+    const timer = setTimeout(() => {
+      setSlide(undefined);
+    }, config.play.mySlideMs * (hasHit ? 2 : 1) + 50);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [slide]);
 
   const { sources } = turn;
   /** Where the chosen checker can go, each with the dice that it takes. */
   const destinations = new Map(
     selected === null ? [] : turn.destinationsFrom(selected).map((to) => [to, turn.diceTo(selected, to)] as const),
   );
-  const resolveDestination = (point: number) => resolveTap(point, [...destinations.keys()]);
 
-  const show = (next: TurnBuilder, nextSelected: number | null = null, blocked = false) => {
+  const show = (next: TurnBuilder, nextSelected: number | null = null, nextSlide?: Slide) => {
     setTurn(next);
     setSelected(nextSelected);
-    setIsBlocked(blocked);
-    setMove(undefined);
+    setSlide(nextSlide);
+    setRefusal(null);
   };
 
-  const moveTo = (destination: number) => {
+  const refuse = (reason: Refusal['reason'], point: number | null) => {
+    setRefusal((last) => ({ reason, point, id: (last?.id ?? 0) + 1 }));
+  };
+
+  const moveTo = (destination: number, origin?: Place) => {
     if (selected === null) return;
     const next = turn.move(selected, destination);
-    show(next);
-    setMove({
-      side: position.side,
-      steps: next.steps.slice(turn.steps.length),
-      before: turn.board,
-      after: next.board,
-    });
+    const steps = next.steps.slice(turn.steps.length);
+    show(next, null, { move: { side: position.side, steps, before: turn.board, after: next.board }, origin });
   };
 
   const pick = (point: number) => {
-    if (sources.includes(point)) show(turn, point);
-    else if (!turn.isComplete) show(turn, null, true);
+    if (sources.includes(point)) {
+      show(turn, point);
+    } else {
+      show(turn);
+      refuse(turn.isComplete ? 'finished' : 'checker', point);
+    }
   };
 
   const tap = (point: number) => {
-    const destination = resolveDestination(point);
-    // A checker of mine that can move comes before a place beside it.
-    if (destination !== null && (destination === point || !sources.includes(point))) {
-      moveTo(destination);
+    if (destinations.has(point)) moveTo(point);
+    else if (point === selected) show(turn);
+    else if (turn.board.count(MY_SIDE, point) > 0) pick(point);
+    else if (selected !== null) refuse('place', selected);
+  };
+
+  /** Lets go of a dragged checker. If it can't go there it slides back, and stays picked. */
+  const drop = (destination: number | null, origin: Place, wasMeant: boolean) => {
+    if (selected === null) return;
+    if (destination !== null) {
+      moveTo(destination, origin);
       return;
     }
-    const isMine = turn.board.count(MY_SIDE, point) > 0;
-    const source = isMine ? point : resolveTap(point, sources);
-    if (source === null) return;
-    if (source === selected) show(turn);
-    else pick(source);
+    const { board } = turn;
+    const steps = [{ from: selected, to: selected }];
+    show(turn, selected, { move: { side: position.side, steps, before: board, after: board }, origin });
+    if (wasMeant) refuse('place', null);
   };
 
-  /** Lets go of a dragged checker. It stays picked if it can't go there. */
-  const drop = (point: number) => {
-    const destination = resolveDestination(point);
-    if (destination !== null) moveTo(destination);
-  };
-
+  /** Takes back the last move, and slides its checker to where it was. */
   const undo = () => {
-    show(turn.undo());
+    const previous = turn.undo();
+    const undone = turn.steps.slice(previous.steps.length);
+    const [first, last] = [undone[0], undone.at(-1)];
+    if (!first || !last) return;
+    const steps = [{ from: last.to, to: first.from }];
+    show(previous, null, { move: { side: position.side, steps, before: turn.board, after: previous.board } });
   };
 
-  return { turn, sources, selected, destinations, isBlocked, move, tap, pick, drop, moveTo, undo };
+  return { turn, sources, selected, destinations, refusal, slide, tap, pick, drop, moveTo, undo };
 }
