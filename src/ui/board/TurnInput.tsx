@@ -9,7 +9,6 @@ import { useStore } from '../hooks/use-store';
 import { useTurn } from '../hooks/use-turn';
 import { useServices } from '../services';
 import { BoardScene } from './BoardScene';
-import { TurnButtons } from './TurnButtons';
 
 interface TurnInputProps {
   /** Give the component a key from the position, so that each turn starts fresh. */
@@ -56,6 +55,15 @@ export function TurnInput({ position, status, note, noteAction, keepsOpen = fals
   const words = refused();
 
   const action = !hasMoved && noteAction;
+  const confirm = () => {
+    onConfirm(turn.toPlay());
+  };
+  const takeOff = () => {
+    moveTo(OFF);
+  };
+  const main = diceToBearOff
+    ? { name: `Take it off${diceToBearOff.length > 1 ? ` (${nameDice(diceToBearOff)})` : ''}`, onPress: takeOff }
+    : { name: 'Confirm', onPress: turn.isComplete ? confirm : undefined };
 
   return (
     <BoardScene
@@ -74,31 +82,7 @@ export function TurnInput({ position, status, note, noteAction, keepsOpen = fals
       roll={{ dice: position.dice, isMine: true, remaining: turn.remainingDice, isThrown: true }}
       choices={{ sources, selected, destinations, refusal, onTap: tap, onPick: pick, onDrop: drop, markSources: markMovable }}
       {...(slide && { move: slide.move, moveOrigin: slide.origin })}
-      actions={
-        <TurnButtons
-          onUndo={hasMoved ? undo : undefined}
-          onConfirm={
-            turn.isComplete
-              ? () => {
-                  onConfirm(turn.toPlay());
-                }
-              : undefined
-          }
-          instead={
-            diceToBearOff && (
-              <button
-                type="button"
-                className="primary"
-                onClick={() => {
-                  moveTo(OFF);
-                }}
-              >
-                Take it off{diceToBearOff.length > 1 && ` (${nameDice(diceToBearOff)})`}
-              </button>
-            )
-          }
-        />
-      }
+      buttons={{ back: { name: 'Undo', onPress: hasMoved ? undo : undefined }, main }}
     />
   );
 }

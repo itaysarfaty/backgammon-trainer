@@ -264,6 +264,7 @@ button:active,
 
 .button-row > * {
   flex: 1;
+  padding-inline: 0.25rem;
 }
 
 /* A bar of buttons. It is always in the same place and as high, and never below the fold. */
@@ -284,7 +285,8 @@ button:active,
   white-space: nowrap;
 }
 
-.actions > .primary {
+.actions > .primary,
+.button-row > .primary {
   flex: 2;
 }
 

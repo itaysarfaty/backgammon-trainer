@@ -1,6 +1,7 @@
 import { type ChangeEvent, useState } from 'react';
 import type { TrainingData } from '../../application/records';
 import { messageOf } from '../../message-of';
+import { Buttons } from '../Buttons';
 import { shareOrDownload } from '../file-export';
 import { count } from '../format';
 import { useRestartHold } from '../hooks/use-restart-hold';
@@ -99,17 +100,15 @@ export function DataControls() {
             Restoring it replaces everything on this device, including a game in progress.
           </p>
           <div className="button-row">
-            <button
-              type="button"
-              onClick={() => {
-                setPending(null);
+            <Buttons
+              back={{
+                name: 'Cancel',
+                onPress: () => {
+                  setPending(null);
+                },
               }}
-            >
-              Cancel
-            </button>
-            <button type="button" className="primary" onClick={() => void importData(pending)}>
-              Replace my data
-            </button>
+              main={{ name: 'Replace my data', onPress: () => void importData(pending) }}
+            />
           </div>
         </div>
       )}

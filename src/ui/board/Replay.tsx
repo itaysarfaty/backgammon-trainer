@@ -50,11 +50,7 @@ export function Replay({ game, turn, onClose }: ReplayProps) {
       roll={{ dice, isMine: false, isThrown: true }}
       {...(move && { move })}
       {...(isOver && { trail: trailOf(game) })}
-      actions={
-        <button type="button" className="primary" onClick={onClose}>
-          Back to my turn
-        </button>
-      }
+      buttons={{ main: { name: 'Back to my turn', onPress: onClose } }}
     />
   );
 }

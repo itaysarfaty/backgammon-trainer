@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { type DrillSession, type DrillState, isFixed, isMissed, summarizeDrill } from '../../application/drill-session';
 import { isMistake } from '../../application/mistake-analyzer';
 import type { DailyDrill, DailyDrillItem } from '../../application/records';
@@ -6,6 +6,7 @@ import { describeSituation } from '../../application/situation';
 import { BoardScene } from '../board/BoardScene';
 import { PlayComparison } from '../board/PlayComparison';
 import { TurnInput } from '../board/TurnInput';
+import { Buttons } from '../Buttons';
 import { Failure } from '../Failure';
 import { Headline } from '../Headline';
 import { ScreenTitle } from '../ScreenTitle';
@@ -97,19 +98,20 @@ function DrillContent({ state, session, onReplay }: DrillProps & { readonly stat
     }
     case 'done':
       return (
-        <Done drill={state.drill}>
+        <>
+          <Done drill={state.drill} />
           {onReplay && (
-            <button type="button" onClick={onReplay}>
-              Replay this drill
-            </button>
+            <div className="actions">
+              <Buttons main={{ name: 'Replay this drill', onPress: onReplay }} />
+            </div>
           )}
-        </Done>
+        </>
       );
   }
 }
 
 /** Shows for the rest of the day, also when I come back to it. */
-function Done({ drill, children }: { drill: DailyDrill; children?: ReactNode }) {
+function Done({ drill }: { drill: DailyDrill }) {
   const { items } = drill;
   return (
     <div className="drill-done">
@@ -128,7 +130,6 @@ function Done({ drill, children }: { drill: DailyDrill; children?: ReactNode }) 
           </>
         }
       />
-      {children}
     </div>
   );
 }

@@ -43,9 +43,18 @@ Smaller choices made while building version 1, with the reasons.
 - A double shows two dice. Each stands for two moves and fades in two steps.
 - The board in my turn shows only how things are now. "Show its move" plays the computer's last turn again, and then leaves it marked in gold until I go back. Marks that stayed on the board by themselves were confusing. The link goes away once I move a checker.
 - The sentence about a move stands right above the buttons, so I tap, read and then look up at the board once. Above the board, my eyes had to jump to the top and back.
-- A mistake looks the same in games, drills, Review and Progress. It opens with my move and what was wrong with it. Two buttons, where Undo and Confirm were, change to the best move and lead on. Three words and an arrow in one row didn't look thought out. My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
+- A mistake looks the same in games, drills, Review and Progress. It opens with my move and what was wrong with it. The buttons are where Undo and Confirm were. The main one changes to the best move and back. Three words and an arrow in one row didn't look thought out. My move and the best move share one board, a tap apart, because a change in place is easier to see than two boards to scroll between.
 - That board is the one after the move, so a hit checker is gone from its place. Before, each view mixed the start and the end.
 - The board never moves during a drill or a game, also when a mistake is explained. All of it shares one layout, `StillScene`, where every part around the board has a fixed height. What to read is right below the board: one line that says what is going on, and a note under it.
+- All rows of buttons follow the same rules, and come from one component, `Buttons`:
+  - Each row has one main button, for what I mostly come to do there. It's dark and wide. When it's alone, it takes the whole row. Only beside a notice, such as a new version, is it as wide as its words.
+  - A button beside it is light and half as wide.
+  - What goes back or does less is on the left, such as Undo, Back, Cancel and New game after a game. What leads on is on the right.
+  - Wherever a mistake is explained, the main button changes between my move and the best one. Continue, Next and Back are beside it.
+  - Only Review has two small dark arrows, because there I go both ways.
+  - A button that does nothing yet is dimmed and keeps its place.
+  - Two equal choices, such as Save a copy and Restore, are both light and as wide.
+  - A small action in a text or beside a heading is an underlined link.
 - The board has the same size and place on Play, Drill, Review and the example on Progress, so nothing moves when I change tabs. A part that a screen doesn't show, such as the title on Play or the steps on Review, still keeps its room.
 - The first line of these words is always in the same place, and there is clear room between the buttons and the menu. Both lines fit on the narrowest phone.
 - The board is as low as possible, in reach of a thumb. So there is only one low row of buttons, and a tall screen leaves its spare room above the board instead of making the board taller.
@@ -55,7 +64,7 @@ Smaller choices made while building version 1, with the reasons.
 - The board marks the checkers that a sentence is about: the ones I left open in red, and a checker I could have captured or a new pair in green.
 - Arrows are straight, one for each die. With a double it's one for each checker, from where it starts to where it ends, because four dice would be too many. The start is a faded outline and the end a solid checker.
 - On screen a checker is captured, never "hit". That is a backgammon term, and its label beside a checker in the middle said nothing to me. The code and these notes say hit.
-- Review shows only what one mistake needs: which game it's from, the board, a heading with a reason, and two buttons. The steps to go matter during a game, not when looking back. Two arrows go back and forward. Which mistake it is, such as "1 of 3", is only for screen readers: there are three at most, and it was clutter everywhere it was tried. Changing between the two moves is the main thing to do there, so that button is the wide one. At the first and last mistake, the arrow that leads nowhere is dimmed.
+- Review shows only what one mistake needs: which game it's from, the board, a heading with a reason, and the buttons. The steps to go matter during a game, not when looking back. Two arrows go back and forward. Which mistake it is, such as "1 of 3", is only for screen readers: there are three at most, and it was clutter everywhere it was tried.
 - Nothing uses backgammon terms or points, and move notation such as "13/7" is shown nowhere, because it was too technical. Moves are shown with arrows, a gammon is a "double win", and progress is the share of good moves.
 - My own checkers slide too, but faster than the computer's.
 - The pace suits a quick game: the computer's usual turn takes about two seconds. A capture still rests longer than any other move.

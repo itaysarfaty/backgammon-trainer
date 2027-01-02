@@ -1,10 +1,11 @@
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { type Advice, adviseOn } from '../../application/advice';
 import type { SkillReport } from '../../application/skills';
 import { findTrend, type Trend } from '../../application/trend';
 import { config } from '../../config';
 import { PlayComparison } from '../board/PlayComparison';
 import { TipDrawing } from '../board/TipDrawing';
+import { type Action, Buttons, type ButtonsProps } from '../Buttons';
 import { count, gradeName } from '../format';
 import { Headline } from '../Headline';
 import { ScreenTitle } from '../ScreenTitle';
@@ -36,41 +37,28 @@ function Report({ trend, advice: { skills, next, example } }: { trend: Trend; ad
   if (trend.games === 0) {
     return <Headline title="Nothing to show yet" note="Play a few moves, and you’ll see how you’re doing." />;
   }
-  const button = (name: string, to: View, className?: string) => (
-    <button
-      type="button"
-      className={className}
-      onClick={() => {
-        setView(to);
-      }}
-    >
-      {name}
-    </button>
-  );
+  const open = (name: string, to: View): Action => ({
+    name,
+    onPress: () => {
+      setView(to);
+    },
+  });
   if (view === 'example' && example) {
     return (
       <>
         <ScreenTitle title="Where you missed it" />
-        <PlayComparison
-          graded={example}
-          verdict={gradeName(example.loss)}
-          next={{
-            name: 'Back',
-            onPress: () => {
-              setView('tip');
-            },
-          }}
-        />
+        <PlayComparison graded={example} verdict={gradeName(example.loss)} back={open('Back', 'tip')} />
       </>
     );
   }
   const tip = next && tipFor(next);
   if (view === 'tip' && tip) {
+    const back = open('Back', 'overview');
     return (
-      <TipPage tip={tip}>
-        {button('Back', 'overview')}
-        {example && button('See where you missed it', 'example', 'primary')}
-      </TipPage>
+      <TipPage
+        tip={tip}
+        buttons={example ? { back, main: open('See where you missed it', 'example') } : { main: back }}
+      />
     );
   }
   return (
@@ -79,7 +67,19 @@ function Report({ trend, advice: { skills, next, example } }: { trend: Trend; ad
       <Skills skills={skills} />
       <section aria-label="Work on next">
         <h3>Work on next</h3>
-        {tip ? button(tip.todo, 'tip', 'next') : <p>After a few more games, you’ll see it here.</p>}
+        {tip ? (
+          <button
+            type="button"
+            className="next"
+            onClick={() => {
+              setView('tip');
+            }}
+          >
+            {tip.todo}
+          </button>
+        ) : (
+          <p>After a few more games, you’ll see it here.</p>
+        )}
       </section>
     </div>
   );
@@ -107,7 +107,8 @@ function Overall({ games, shares, direction }: Trend) {
     <section aria-label="Overall">
       <h2>{title[direction]}</h2>
       <p>
-        You make {inTen(now)} good moves in every 10{inTen(now) === inTen(first) ? '' : `. You started at ${inTen(first)}`}.
+        You make {inTen(now)} good moves in every 10
+        {inTen(now) === inTen(first) ? '' : `. You started at ${inTen(first)}`}.
       </p>
       <TrendLine shares={shares} />
       <p className="meaning">A good move is the best one, or very close to it.</p>
@@ -131,7 +132,7 @@ function Skills({ skills }: { skills: readonly SkillReport[] }) {
   );
 }
 
-function TipPage({ tip: { todo, when, drawing }, children }: { tip: Tip; children: ReactNode }) {
+function TipPage({ tip: { todo, when, drawing }, buttons }: { tip: Tip; buttons: ButtonsProps }) {
   return (
     <div className="progress tip">
       <section aria-label="Work on next">
@@ -139,7 +140,9 @@ function TipPage({ tip: { todo, when, drawing }, children }: { tip: Tip; childre
         <p>{when}</p>
         <TipDrawing drawing={drawing} />
       </section>
-      <div className="actions">{children}</div>
+      <div className="actions">
+        <Buttons {...buttons} />
+      </div>
     </div>
   );
 }

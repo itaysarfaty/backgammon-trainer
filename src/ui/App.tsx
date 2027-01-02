@@ -39,6 +39,7 @@ export function App() {
           The computer player could not load.{' '}
           <button
             type="button"
+            className="primary"
             onClick={() => {
               lifecycle.restart();
             }}

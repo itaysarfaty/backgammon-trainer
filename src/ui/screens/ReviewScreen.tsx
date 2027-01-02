@@ -72,7 +72,7 @@ function Mistake({ review: { worst, summary }, index, onChange }: MistakeProps) 
     <PlayComparison
       graded={mistake}
       verdict={gradeName(mistake.loss)}
-      pages={worst.length > 1 ? { index, count: worst.length, onChange } : undefined}
+      pages={worst.length > 1 ? { name: 'mistake', index, count: worst.length, onChange } : undefined}
     />
   );
 }

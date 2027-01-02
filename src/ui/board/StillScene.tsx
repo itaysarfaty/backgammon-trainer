@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Buttons, type ButtonsProps } from '../Buttons';
 
 export interface Status {
   /** What just happened, in one line. */
@@ -17,8 +18,7 @@ export interface Words extends Status {
 interface StillSceneProps extends Words {
   /** The board, with what belongs right above it. */
   readonly children: ReactNode;
-  /** What to press. */
-  readonly controls: ReactNode;
+  readonly buttons: ButtonsProps;
 }
 
 /**
@@ -26,7 +26,7 @@ interface StillSceneProps extends Words {
  * height, which stays when it's empty. So going from one of these scenes to the next leaves the board where it is.
  * Everything that changes is between the board and the buttons, where I look and tap.
  */
-export function StillScene({ status, isBrief = false, children, note, spoken, controls }: StillSceneProps) {
+export function StillScene({ status, isBrief = false, children, note, spoken, buttons }: StillSceneProps) {
   return (
     <div className="scene still">
       {children}
@@ -35,7 +35,11 @@ export function StillScene({ status, isBrief = false, children, note, spoken, co
         {note && <div className="note">{note}</div>}
         {spoken && <p className="visually-hidden">{spoken}</p>}
       </div>
-      {controls}
+      <div className="bottom-line">
+        <div className="actions">
+          <Buttons {...buttons} />
+        </div>
+      </div>
     </div>
   );
 }

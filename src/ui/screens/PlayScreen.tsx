@@ -10,6 +10,7 @@ import { TravelArrow } from '../board/MoveArrows';
 import { PlayComparison } from '../board/PlayComparison';
 import { TurnInput } from '../board/TurnInput';
 import { Replay } from '../board/Replay';
+import type { Action } from '../Buttons';
 import { Failure } from '../Failure';
 import { formatResult, formatRoll, gradeName } from '../format';
 import { Headline } from '../Headline';
@@ -33,7 +34,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
         <BoardScene
           status="You play the light checkers"
           board={Board.initial()}
-          actions={<NewGameButton session={session} isPrimary />}
+          buttons={{ main: newGame(session) }}
         >
           <TravelArrow />
         </BoardScene>
@@ -65,11 +66,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
               }
               board={state.game.board}
               roll={rollOf(state.game)}
-              actions={
-                <button type="button" className="primary" onClick={() => void session.pass()}>
-                  Skip turn
-                </button>
-              }
+              buttons={{ main: { name: 'Skip turn', onPress: () => void session.pass() } }}
             />
           )}
         </WithReplay>
@@ -119,14 +116,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
           status={result?.title ?? 'Game over'}
           note={result?.detail}
           board={state.game.board}
-          actions={
-            <>
-              <NewGameButton session={session} />
-              <button type="button" className="primary" onClick={onReview}>
-                Review mistakes
-              </button>
-            </>
-          }
+          buttons={{ back: newGame(session), main: { name: 'Review mistakes', onPress: onReview } }}
         />
       );
     }
@@ -163,12 +153,8 @@ function WithReplay({ game, children }: { game: Game; children: (replayLink: Rea
   );
 }
 
-function NewGameButton({ session, isPrimary = false }: { session: GameSession; isPrimary?: boolean }) {
-  return (
-    <button type="button" className={isPrimary ? 'primary' : undefined} onClick={() => void session.startGame()}>
-      New game
-    </button>
-  );
+function newGame(session: GameSession): Action {
+  return { name: 'New game', onPress: () => void session.startGame() };
 }
 
 function rollOf(game: Game): Roll | undefined {
