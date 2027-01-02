@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 import { type GameReview, reviewGames } from '../../application/game-review';
 import { config } from '../../config';
 import { PlayComparison } from '../board/PlayComparison';
 import { count, formatResult, gradeName } from '../format';
 import { Headline } from '../Headline';
-import { Pager } from '../Pager';
 import { useLoaded } from '../hooks/use-loaded';
 import { useServices } from '../services';
 
@@ -14,7 +13,7 @@ export function ReviewScreen() {
   return (
     <section aria-label="Review">
       {loaded.status === 'loading' && <Headline title="Loading…" />}
-      {loaded.status === 'failed' && <Headline title="Your games could not be loaded" tone="bad" />}
+      {loaded.status === 'failed' && <Headline title="Your games could not be loaded" />}
       {loaded.status === 'loaded' && <Reviews reviews={loaded.value} />}
     </section>
   );
@@ -22,6 +21,7 @@ export function ReviewScreen() {
 
 function Reviews({ reviews }: { reviews: readonly GameReview[] }) {
   const [chosenId, setChosenId] = useState(reviews[0]?.id);
+  const [index, setIndex] = useState(0);
   const chosen = reviews.find(({ id }) => id === chosenId);
   if (!chosen) {
     return (
@@ -31,46 +31,68 @@ function Reviews({ reviews }: { reviews: readonly GameReview[] }) {
       />
     );
   }
+  const { worst } = chosen;
+  const isLast = index === worst.length - 1;
   return (
     <>
-      <label className="field">
-        <span className="visually-hidden">Game</span>
-        <select
-          value={chosenId}
-          onChange={(event) => {
-            setChosenId(event.target.value);
-          }}
-        >
-          {reviews.map((review) => (
-            <option key={review.id} value={review.id}>
-              {nameGame(review)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Mistakes key={chosen.id} review={chosen} />
+      <header className="game-title">
+        <label className="field">
+          <span className="visually-hidden">Game</span>
+          <select
+            value={chosenId}
+            onChange={(event) => {
+              setChosenId(event.target.value);
+              setIndex(0);
+            }}
+          >
+            {reviews.map((review) => (
+              <option key={review.id} value={review.id}>
+                {nameGame(review)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {worst.length > 1 && (
+          <span role="status">
+            <span className="visually-hidden">Mistake </span>
+            {index + 1} of {worst.length}
+          </span>
+        )}
+      </header>
+      <Mistake
+        key={`${chosen.id}:${index}`}
+        review={chosen}
+        index={index}
+        next={
+          worst.length > 1
+            ? {
+                name: isLast ? 'First mistake' : 'Next mistake',
+                onPress: () => {
+                  setIndex(isLast ? 0 : index + 1);
+                },
+              }
+            : undefined
+        }
+      />
     </>
   );
 }
 
-/** Steps through a game's costliest mistakes, one at a time. */
-function Mistakes({ review: { worst, summary } }: { review: GameReview }) {
-  const [index, setIndex] = useState(0);
+interface MistakeProps {
+  readonly review: GameReview;
+  readonly index: number;
+  readonly next: ComponentProps<typeof PlayComparison>['next'];
+}
+
+/** One of a game's costliest mistakes. */
+function Mistake({ review: { worst, summary }, index, next }: MistakeProps) {
   const mistake = worst[index];
   if (!mistake) {
-    const result = summary.decisions > 0 && `${summary.good} of your ${count(summary.decisions, 'move')} in this game were good.`;
-    return <Headline title="No real mistakes" note={result} tone="good" />;
+    const result =
+      summary.decisions > 0 && `${summary.good} of your ${count(summary.decisions, 'move')} in this game were good.`;
+    return <Headline title="No real mistakes" note={result} />;
   }
-
-  return (
-    <PlayComparison
-      key={mistake.id}
-      graded={mistake}
-      verdict={gradeName(mistake.loss)}
-      tone="bad"
-      actions={worst.length > 1 && <Pager name="Mistake" index={index} count={worst.length} onChange={setIndex} />}
-    />
-  );
+  return <PlayComparison graded={mistake} verdict={gradeName(mistake.loss)} tone="bad" next={next} />;
 }
 
 function nameGame({ finishedAt, result }: GameReview): string {

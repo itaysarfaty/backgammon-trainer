@@ -22,7 +22,7 @@ export function ProgressScreen() {
   return (
     <section aria-label="Progress">
       {loaded.status === 'loading' && <Headline title="Loading…" />}
-      {loaded.status === 'failed' && <Headline title="Your progress could not be loaded" tone="bad" />}
+      {loaded.status === 'failed' && <Headline title="Your progress could not be loaded" />}
       {loaded.status === 'loaded' && <Report {...loaded.value} />}
     </section>
   );
@@ -51,7 +51,17 @@ function Report({ trend, advice: { skills, next, example } }: { trend: Trend; ad
     return (
       <>
         <ScreenTitle title="Where you missed it" />
-        <PlayComparison graded={example} verdict={gradeName(example.loss)} tone="bad" actions={button('Back', 'tip', 'primary')} />
+        <PlayComparison
+          graded={example}
+          verdict={gradeName(example.loss)}
+          tone="bad"
+          next={{
+            name: 'Back',
+            onPress: () => {
+              setView('tip');
+            },
+          }}
+        />
       </>
     );
   }

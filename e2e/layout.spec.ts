@@ -95,7 +95,7 @@ async function saveMistakes(page: Page): Promise<void> {
   });
 }
 
-test('the board stays put between mistakes, and the switch is in view', async ({ page }) => {
+test('the board stays put between mistakes, and the buttons are in view', async ({ page }) => {
   await page.goto('http://localhost:4175/');
   await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
   await saveMistakes(page);
@@ -107,17 +107,19 @@ test('the board stays put between mistakes, and the switch is in view', async ({
     { width: 320, height: 568 },
   ]) {
     await page.setViewportSize(size);
-    await expect(page.getByText('Mistake 1 of 2')).toBeVisible();
-    await page.getByRole('button', { name: 'Why' }).click();
+    await expect(page.getByText('1 of 2')).toBeVisible();
+    await page.getByRole('button', { name: 'Best move' }).click();
     await expect(page.getByText('You need all 15 home before you can take any off.')).toBeVisible();
     const before = await board.boundingBox();
     await page.getByRole('button', { name: 'Next mistake' }).click();
-    for (const name of ['Your move', 'Best move', 'Why']) {
-      await page.getByRole('button', { name }).click();
+    await expect(page.getByText('2 of 2')).toBeVisible();
+    for (const name of ['Best move', 'Your move']) {
       expect(await board.boundingBox()).toEqual(before);
+      await page.getByRole('button', { name }).click();
     }
+    expect(await board.boundingBox()).toEqual(before);
     expect(await scrollAll(page)).toEqual({ page: 0, main: 0 });
-    await page.getByRole('button', { name: 'Previous mistake' }).click();
+    await page.getByRole('button', { name: 'First mistake' }).click();
   }
 });
 

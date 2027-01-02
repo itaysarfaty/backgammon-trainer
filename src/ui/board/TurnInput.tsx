@@ -17,7 +17,7 @@ interface TurnInputProps {
   /** What just happened, or what I'm looking at. */
   readonly status: string;
   readonly note?: ReactNode;
-  /** In the note's place until I move a checker, because it may leave this screen. */
+  /** Follows the note until I move a checker, because it may leave this screen. */
   readonly noteAction?: ReactNode;
   /** Keeps an update from restarting the app here, because what this screen says isn't saved. */
   readonly keepsOpen?: boolean;
@@ -55,10 +55,20 @@ export function TurnInput({ position, status, note, noteAction, keepsOpen = fals
   };
   const words = refused();
 
+  const action = !hasMoved && noteAction;
+
   return (
     <BoardScene
       status={words ?? status}
-      note={note ?? (!hasMoved && noteAction)}
+      note={
+        note && action ? (
+          <>
+            {note} {action}
+          </>
+        ) : (
+          note ?? action
+        )
+      }
       spoken={words ? undefined : prompt()}
       board={turn.board}
       roll={{ dice: position.dice, isMine: true, remaining: turn.remainingDice, isThrown: true }}

@@ -4,7 +4,7 @@ import { Headline } from './Headline';
 export function Failure({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="scene" role="alert">
-      <Headline title="Something went wrong" note={`${message}. Your game and data are saved.`} tone="bad" />
+      <Headline title="Something went wrong" note={`${message}. Your game and data are saved.`} />
       <div className="actions">
         <button type="button" className="primary" onClick={onRetry}>
           Try again

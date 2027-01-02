@@ -59,13 +59,12 @@ test('works offline from a cold start: resume, play, drill and progress', async 
   await expect(myTurn).toBeVisible();
   await playAnyMove(page);
   const continueGame = page.getByRole('button', { name: 'Continue', exact: true });
-  const engineRolled = page.getByText(/Computer (rolled|captured with)/);
+  const engineRolled = page.getByText(/Computer’s last roll/);
   const nextTurn = myTurn.or(page.getByRole('button', { name: 'Skip turn' }));
   await expect(continueGame.or(nextTurn)).toBeVisible();
   if (await continueGame.isVisible()) {
-    await expect(page.getByRole('button', { name: /^Best move/ })).toBeVisible();
-    await page.getByRole('button', { name: 'Why' }).click();
-    await expect(page.getByRole('button', { name: 'Why' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Best move' }).click();
+    await expect(page.getByText('The best move', { exact: true })).toBeVisible();
     await continueGame.click();
   }
   await expect(nextTurn).toBeVisible();

@@ -29,86 +29,79 @@ const inRace = (change: Parameters<typeof outlook>[1], loss?: number) =>
 
 describe('a move that looks as good as the best one', () => {
   it('is told apart by the biggest gain', () => {
-    expect(inRace({ win: 0.54, loseGammon: 0.23 })).toMatchObject({ played: 'Wins less often.', best: 'Wins more often.' });
+    expect(inRace({ win: 0.54, loseGammon: 0.23 })).toMatchObject({
+      played: { sentence: 'Wins less often.' },
+      best: { sentence: 'It wins 4 more games in 100.' },
+    });
     expect(inRace({ win: 0.51, loseGammon: 0.1 })).toMatchObject({
-      played: 'Loses double more often.',
-      best: 'Loses double less often.',
+      played: { sentence: 'Loses double more often.' },
+      best: { sentence: 'It loses double 4 fewer times in 100.' },
     });
   });
 
   it('is only a little worse when nothing stands out', () => {
-    expect(inRace({ win: 0.501 }).best).toBe('Works out a little better.');
+    expect(inRace({ win: 0.501 }).played.sentence).toBe('Works out a little worse.');
+    expect(inRace({ win: 0.501 }).best.sentence).toBe('This is only a little better.');
   });
 
   it('can be the best one', () => {
-    expect(inRace({}, 0).played).toBe('You found the best move.');
+    expect(inRace({}, 0).played.sentence).toBe('You found the best move.');
   });
 });
 
 describe('what the two moves do on the board', () => {
   const opening = { 24: 2, 13: 5, 8: 3, 6: 5 };
 
-  it('names a hit', () => {
+  it('names a hit, and marks the checker that my move missed', () => {
     const position = whiteToPlay(opening, { 24: 1, 21: 1, 13: 5, 8: 3, 6: 5 }, [4, 2]);
     expect(explainPlays(position, '24/18', '8/4* 6/4')).toMatchObject({
-      played: 'Misses a chance to capture.',
-      best: 'Captures a checker, so it has to start over.',
+      // The one on my 4, in the computer's numbering.
+      played: {
+        sentence: 'You could have captured this checker.',
+        tone: 'good',
+        marks: [{ side: 'black', point: 21, count: 1 }],
+      },
+      best: { sentence: 'Captures a checker, so it has to start over.', marks: [] },
     });
   });
 
-  it('compares the chances of being hit in words', () => {
+  it('says when the best move is only harder to hit', () => {
     // A hit checker of mine comes in on 21 in both moves, and hits there.
     const entering = whiteToPlay({ 25: 1, 22: 1, 13: 3, 8: 5, 6: 5 }, { 6: 3, 5: 2, 4: 1, 8: 2, 13: 5, 16: 1, 22: 1 }, [6, 4]);
     expect(explainPlays(entering, 'bar/21*/15', 'bar/21* 22/16')).toMatchObject({
-      played: 'You can be captured on almost every roll.',
-      best: 'You’re harder to capture.',
+      best: { sentence: 'You’re harder to capture.' },
     });
     const start = whiteToPlay(opening, opening, [3, 1]);
-    expect(explainPlays(start, '8/7 8/5', '8/5 6/5').best).toBe('You can’t be captured.');
+    expect(explainPlays(start, '8/7 8/5', '8/5 6/5').best.sentence).toBe('You can’t be captured.');
   });
 
   it('marks the checkers that my move left open', () => {
     const start = whiteToPlay(opening, opening, [3, 1]);
     const at = (point: number) => ({ side: 'white', point, count: 1 });
-    expect(explainPlays(start, '8/7 8/5', '8/5 6/5').why).toEqual({
+    expect(explainPlays(start, '8/7 8/5', '8/5 6/5').played).toEqual({
       sentence: 'These 3 checkers can be captured.',
-      shows: 'played',
       tone: 'bad',
       marks: [at(8), at(7), at(5)],
     });
   });
 
-  it('marks the checker that my move could have hit', () => {
-    const position = whiteToPlay(opening, { 24: 1, 21: 1, 13: 5, 8: 3, 6: 5 }, [4, 2]);
-    expect(explainPlays(position, '24/18', '8/4* 6/4').why).toMatchObject({
-      sentence: 'You could have sent this checker back to the start.',
-      shows: 'played',
-      marks: [{ side: 'black', point: 21, count: 1 }],
-    });
-  });
-
   it('admits when the best move takes more risk', () => {
     const position = whiteToPlay(opening, opening, [3, 1]);
-    expect(explainPlays(position, '8/5 6/5', '8/7 8/5').best).toBe('Easier to capture, but worth the risk.');
+    expect(explainPlays(position, '8/5 6/5', '8/7 8/5').best.sentence).toBe('Easier to capture, but worth the risk.');
   });
 });
 
-describe('why, when the boards show no reason', () => {
-  const sentence = (change: Parameters<typeof outlook>[1]) => inRace(change).why?.sentence;
+describe('the best move, when the boards show no reason', () => {
+  const sentence = (change: Parameters<typeof outlook>[1]) => inRace(change).best.sentence;
 
   it('tells the outcome that gains the most points', () => {
-    expect(sentence({ win: 0.54, loseGammon: 0.11 })).toBe('The best move wins 4 more games in 100.');
-    expect(sentence({ win: 0.51, loseGammon: 0.1 })).toBe('The best move loses double 4 fewer times in 100.');
-    expect(sentence({ win: 0.49, winGammon: 0.3 })).toBe('The best move wins double 16 more times in 100.');
+    expect(sentence({ win: 0.54, loseGammon: 0.11 })).toBe('It wins 4 more games in 100.');
+    expect(sentence({ win: 0.51, loseGammon: 0.1 })).toBe('It loses double 4 fewer times in 100.');
+    expect(sentence({ win: 0.49, winGammon: 0.3 })).toBe('It wins double 16 more times in 100.');
   });
 
   it('skips a difference that rounding would hide', () => {
-    expect(sentence({ win: 0.504, loseGammon: 0.134 })).toBe('The best move loses double 1 fewer time in 100.');
-  });
-
-  it('marks where the best move puts checkers and mine doesn’t', () => {
-    // 6/3 against 5/3 4/3.
-    expect(inRace({ win: 0.54 }).why).toMatchObject({ shows: 'best', marks: [{ side: 'white', point: 6, count: 1 }, { side: 'white', point: 3, count: 1 }] });
+    expect(sentence({ win: 0.504, loseGammon: 0.134 })).toBe('It loses double 1 fewer time in 100.');
   });
 });
 
@@ -125,16 +118,16 @@ describe('a lesson', () => {
 
   it('comes before the facts about the boards, and gives the hint', () => {
     expect(explain(graded('8/7 8/5', 0.1))).toMatchObject({
-      played: 'Misses a pair near your home.',
-      best: 'Makes a safe pair near your home.',
+      played: { sentence: 'Misses a pair near your home.' },
+      // The one that it makes, and the one that my move broke up.
+      best: { sentence: 'Checkers in a pair can’t be captured.', marks: [{ point: 8, count: 2 }, { point: 5, count: 2 }] },
     });
     expect(hintFor(graded('8/7 8/5', 0.1))).toBe('You can make a new pair near your home.');
   });
 
   it('is given for a right answer too', () => {
     expect(explain(graded('8/5 6/5', 0))).toMatchObject({
-      best: 'Makes a safe pair near your home.',
-      why: { sentence: 'Checkers in a pair can’t be captured.', marks: [{ point: 5, count: 2 }] },
+      played: { sentence: 'Checkers in a pair can’t be captured.', marks: [{ point: 5, count: 2 }] },
     });
   });
 });

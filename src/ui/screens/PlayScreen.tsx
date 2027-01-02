@@ -45,6 +45,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
             <TurnInput
               position={state.position}
               status={describeLastTurn(state.game)}
+              note={describeLastMove(state.game)}
               noteAction={replayLink}
               onConfirm={(play) => void session.confirm(play)}
             />
@@ -179,12 +180,16 @@ function turnKey(game: Game): string {
   return `${game.id}:${game.turns.length}`;
 }
 
-/** Says what the computer just did, or why I go first. */
-function describeLastTurn(game: Game): string {
-  const turn = game.lastTurn;
-  if (!turn) return game.dice ? `Your ${game.dice.high} beats its ${game.dice.low}, so you start` : '';
-  const roll = formatRoll(new Dice(...turn.dice));
-  if (turn.steps.length === 0) return `Computer couldn’t move with ${roll}`;
-  const hasHit = countHits(game.boardBeforeLastTurn, game.board) > 0;
-  return `Computer ${hasHit ? 'captured with' : 'rolled'} ${roll}`;
+/** Names the computer's roll as the last one, because mine is on the board by now. In the first turn, says why I start. */
+function describeLastTurn({ lastTurn, dice }: Game): string {
+  if (!lastTurn) return dice ? `Your ${dice.high} beats its ${dice.low}, so you start` : '';
+  const { high, low, isDouble } = new Dice(...lastTurn.dice);
+  return `Computer’s last roll: ${isDouble ? `double ${high}` : `${high}, ${low}`}`;
+}
+
+/** What to know about the computer's last move, if anything. */
+function describeLastMove(game: Game): string | undefined {
+  if (!game.lastTurn) return undefined;
+  if (game.lastTurn.steps.length === 0) return 'It couldn’t move.';
+  return countHits(game.boardBeforeLastTurn, game.board) > 0 ? 'It captured you.' : undefined;
 }

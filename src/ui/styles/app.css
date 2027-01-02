@@ -189,14 +189,6 @@ thead th,
   color: var(--fg);
 }
 
-.headline.good h2 {
-  color: var(--good);
-}
-
-.headline.bad h2 {
-  color: var(--bad);
-}
-
 button,
 .button,
 select {
@@ -285,6 +277,9 @@ button:active,
 
 .actions > button {
   flex: 1;
+  /* The narrowest phone has just enough room for two words beside another button. */
+  padding-inline: 0.25rem;
+  white-space: nowrap;
 }
 
 .actions > .primary {
@@ -301,44 +296,22 @@ button:active,
   padding-block: 2px var(--below-actions);
 }
 
-/* The switch and an arrow that leads on, side by side. Without a switch, the button has the whole row and a word. */
-.bottom-line.is-shared {
+/* The game's date, and which of its mistakes this is. */
+.game-title {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.25rem;
+  padding-right: var(--cell);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: var(--label);
+  white-space: nowrap;
 }
 
-.is-shared .switch {
-  flex: 1;
-  /* The words' own space reaches past the margin, so that they spread evenly. */
-  margin: 0;
-  padding-block: 2px var(--below-actions);
-}
-
-.is-shared .switch button {
-  flex: 1 1 auto;
-  min-height: 0;
-  font-size: min(1rem, 4.6vw);
-}
-
-.is-shared .switch + .actions {
-  padding-left: 0;
-}
-
-.is-shared .switch + .actions > button {
-  display: grid;
-  place-items: center;
-  width: 56px;
-  padding: 0;
-}
-
-.is-shared .actions:only-child {
-  flex: 1;
-}
-
-/* The game's date. */
 .field {
   position: relative;
-  display: block;
-  margin-bottom: 0.25rem;
+  min-width: 0;
 }
 
 .field select {
@@ -942,28 +915,6 @@ nav button[aria-current] {
   background: linear-gradient(to right, var(--bad) 50%, var(--good) 50%);
 }
 
-/* Moves between pages: an arrow at each edge, in reach of either thumb. */
-.pager {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.pager button {
-  display: grid;
-  place-items: center;
-  width: 4.5rem;
-  padding: 0;
-  background: none;
-  color: var(--fg);
-}
-
-.pager button:disabled {
-  color: var(--faint);
-  cursor: default;
-}
-
 /* The day's positions once more, as ten checkers in the middle of the screen. */
 .drill-done {
   flex: 1;
@@ -995,12 +946,12 @@ nav button[aria-current] {
  * Every part around the board keeps its height, so that the board stays put. See StillScene. Where I move checkers,
  * a tall screen leaves its spare room above the board, so that its far side stays in reach.
  */
-.still:has(.bottom-line)::before {
+.still::before {
   content: '';
   flex: 1 0 0;
 }
 
-.still:has(.bottom-line) :is(.board-space, .stage) {
+.still :is(.board-space, .stage) {
   flex: 1000 1 0;
   max-height: 440px;
 }
@@ -1016,20 +967,10 @@ nav button[aria-current] {
   line-height: 1.3;
 }
 
-/* Without my line, the board's numbers are right above. */
-.still:not(:has(.player)) .caption {
-  height: 74px;
-  padding-top: 10px;
-}
-
 /* Here a note can take two lines. */
 @media (max-width: 390px) {
   .still .caption {
     height: 74px;
-  }
-
-  .still:not(:has(.player)) .caption {
-    height: 82px;
   }
 }
 
@@ -1048,12 +989,18 @@ nav button[aria-current] {
   animation: appear 1ms 500ms backwards;
 }
 
-.status.good {
-  color: var(--good);
+.dot {
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-left: 0.5em;
+  border-radius: 50%;
+  background: var(--good);
+  vertical-align: 0.08em;
 }
 
-.status.bad {
-  color: var(--bad);
+.dot.bad {
+  background: var(--bad);
 }
 
 .caption .note {
@@ -1063,66 +1010,10 @@ nav button[aria-current] {
   font-size: min(1rem, 4.3vw);
 }
 
-.note p {
-  grid-area: 1 / 1;
-}
-
-.caption .is-hidden {
-  visibility: hidden;
-}
-
-/* In the color of its arrows, so that it's clear which move it is about. */
-.caption .played {
-  color: var(--bad);
-}
-
-.caption .best {
-  color: var(--good);
-}
-
-/* My move, the best move or why, in the same place. Below it, in reach of a thumb. */
-.switch {
-  display: flex;
-  margin: 0 var(--cell);
-}
-
-/* Words, with the chosen one underlined. */
-.switch button {
-  flex: 1;
-  min-height: 52px;
-  padding: 0;
-  background: none;
-  color: var(--muted);
-  font-family: inherit;
-  font-size: 1.125rem;
-  letter-spacing: -0.01em;
-  text-transform: none;
-}
-
-.switch button[aria-pressed='true'] {
-  color: var(--bad);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 7px;
-}
-
-.switch button.best[aria-pressed='true'] {
-  color: var(--good);
-}
-
-.switch button.why[aria-pressed='true'] {
-  color: var(--fg);
-}
-
-/* On a short screen the gaps shrink first and then the board, so that the switch stays in view. */
+/* On a short screen the gaps shrink first and then the board, so that the buttons stay in view. */
 @media (max-height: 600px) {
   :root {
     --below-actions: 18px;
-  }
-
-  .still > .actions {
-    min-height: calc(4px + var(--row) + var(--below-actions));
-    padding-top: 4px;
   }
 
   .still .board-space {

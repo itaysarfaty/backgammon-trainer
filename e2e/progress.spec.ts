@@ -57,7 +57,8 @@ test('shows how I do over all games, my skills, and what to work on next', async
   await next.getByRole('button').click();
   await expect(next).toContainText('two together are safe');
   await page.getByRole('button', { name: 'See where you missed it' }).click();
-  await expect(page.getByRole('button', { name: 'Best move' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Best move' }).click();
+  await expect(page.getByText('The best move', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByRole('region', { name: 'Your skills' })).toBeVisible();
