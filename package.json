@@ -9,6 +9,7 @@
   },
   "scripts": {
     "dev": "vite",
+    "dev:phone": "vite --config vite.phone.config.ts",
     "build": "vite build",
     "preview": "vite preview --port 4173 --strictPort",
     "typecheck": "tsc --noEmit",
