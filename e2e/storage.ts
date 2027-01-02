@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 /** Everything that the app has saved, by store. */
-export function readStorage(page: Page): Promise<Record<string, unknown[]> & { cards: unknown[] }> {
+export function readStorage(page: Page): Promise<Record<string, unknown[]> & { packedCards: unknown[] }> {
   return page.evaluate(async () => {
     const [info] = await indexedDB.databases();
     const done = <T>(request: IDBRequest<T>) =>
@@ -15,7 +15,7 @@ export function readStorage(page: Page): Promise<Record<string, unknown[]> & { c
     const transaction = database.transaction(names);
     const all = await Promise.all(names.map(async (name) => [name, await done(transaction.objectStore(name).getAll())]));
     database.close();
-    return Object.fromEntries(all) as Record<string, unknown[]> & { cards: unknown[] };
+    return Object.fromEntries(all) as Record<string, unknown[]> & { packedCards: unknown[] };
   });
 }
 

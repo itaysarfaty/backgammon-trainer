@@ -59,8 +59,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.getByText('Round finished')).toBeVisible();
 
       const after = await readStorage(page);
-      expect({ ...after, cards: [] }).toEqual({ ...before, cards: [] });
-      expect(after.cards).toHaveLength(before.cards.length + 5);
+      expect({ ...after, packedCards: [] }).toEqual({ ...before, packedCards: [] });
+      expect(after.packedCards).toHaveLength(before.packedCards.length + 5);
 
       await page.getByRole('button', { name: 'Another round' }).click();
       await expect(page.getByText('1 of 5')).toBeVisible();

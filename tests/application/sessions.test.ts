@@ -493,7 +493,10 @@ describe('a position that I got right before', () => {
     expect(cards.map(({ id }) => id).sort()).toEqual(fixed.map(({ id }) => id).sort());
     expect(cards.every(({ schedule }) => schedule?.stage === 2)).toBe(true);
     const json = await backup.export();
-    expect(JSON.parse(JSON.stringify(backup.parse(json)))).toEqual((JSON.parse(json) as { data: unknown }).data);
+    const { finishedGames, ...restored } = backup.parse(json);
+    expect(finishedGames).toEqual([]);
+    expect(restored).toMatchObject(await storage.loadDailyDrill().then((dailyDrill) => ({ dailyDrill, activeGame: null })));
+    expect(new Map(restored.cards.map((card) => [card.id, card]))).toEqual(new Map((await storage.listCards()).map((card) => [card.id, card])));
   });
 
   it('keeps its new board after a reload', async () => {

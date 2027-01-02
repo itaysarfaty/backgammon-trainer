@@ -24,7 +24,9 @@ import './ui/styles/board.css';
 
 /** Creates every object in the app and connects them. */
 async function createServices(): Promise<Services> {
-  const storage = await IndexedDbStorage.open();
+  const storage = await IndexedDbStorage.open(undefined, () => {
+    root.render(<p role="alert">The app is open in another tab. Close that one to go on.</p>);
+  });
   const serviceWorker = startServiceWorker();
   const engine = new GnubgEngine(new WorkerTransport(serviceWorker.saved));
   const clock = new SystemClock();

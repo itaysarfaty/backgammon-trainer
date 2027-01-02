@@ -143,6 +143,11 @@ Smaller choices made while building version 1, with the reasons.
 - A theme needs 5 decisions, and 2 mistakes on the same side of it, before advice can be about it. Mixed positions are never named, because there is no one thing to practice.
 
 ## Data and offline
+- A finished game is stored as the choices made in it, and replaying them gives every board. It takes about 260 bytes, and its drill cards about 100, where the plain records took 21 KB. With 1,000 games, Progress took 1.3 seconds to open and now takes 0.8 the first time and 0.2 after that.
+- Packing keeps every move, grade and engine number. It drops only when each single move was made, which nothing showed. Moves keep their order, and the game keeps its time.
+- A packed game or card is read back and compared before it replaces the record. One that would lose anything, such as a game from another starting board, stays a plain record.
+- Packed data can only be read by the rules that packed it, so that format never changes. A test reads a game packed by the first release of it.
+- Databases from before are packed the first time the app opens them, all at once or not at all. Backups from before can still be restored. An older version of the app can't open the new database or the new backups.
 - Importing replaces all data, after showing what the file holds. Merging two histories would need rules that nobody has asked for.
 - A turn's game state, grade and drill card are saved together, so closing the app can't leave half a turn.
 - The app looks for a new version when it starts and each time it comes back into view. A new version is saved in the background and is there at the next start at the latest.
