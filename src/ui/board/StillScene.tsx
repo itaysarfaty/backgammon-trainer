@@ -5,8 +5,8 @@ export interface Status {
   readonly status?: string | undefined;
   /** Waits a moment before it shows, so that something short doesn't flash. */
   readonly isBrief?: boolean;
-  /** Adds a dot in the color of the arrows on the board. The words themselves are never colored. */
-  readonly tone?: 'good' | 'bad' | undefined;
+  /** Which one of a few this is, at the end of the same line. */
+  readonly count?: string | undefined;
 }
 
 export interface Words extends Status {
@@ -28,7 +28,7 @@ interface StillSceneProps extends Words {
  * height, which stays when it's empty. So going from one of these scenes to the next leaves the board where it is.
  * Everything that changes is between the board and the buttons, where I look and tap.
  */
-export function StillScene({ status, isBrief = false, tone, children, note, spoken, controls }: StillSceneProps) {
+export function StillScene({ status, isBrief = false, count, children, note, spoken, controls }: StillSceneProps) {
   return (
     <div className="scene still">
       {children}
@@ -36,7 +36,7 @@ export function StillScene({ status, isBrief = false, tone, children, note, spok
         {status && (
           <p className={`status${isBrief ? ' is-brief' : ''}`}>
             {status}
-            {tone && <span className={`dot ${tone}`} aria-hidden="true" />}
+            {count && <span className="count">{count}</span>}
           </p>
         )}
         {note && <div className="note">{note}</div>}

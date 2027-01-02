@@ -85,7 +85,7 @@ function DrillContent({ state, session, onReplay }: DrillProps & { readonly stat
           key={`${state.attempt}:${state.index}`}
           graded={state.graded}
           verdict={isWrong ? 'Not the best move' : CORRECT_TEXT[state.attempt]}
-          tone={isWrong ? 'bad' : 'good'}
+          isInTurn
           next={{
             name: 'Next',
             onPress: () => {

@@ -111,7 +111,7 @@ test('the board stays put between mistakes, and the buttons are in view', async 
     await page.getByRole('button', { name: 'Best move' }).click();
     await expect(page.getByText('You need all 15 home before you can take any off.')).toBeVisible();
     const before = await board.boundingBox();
-    await page.getByRole('button', { name: 'Next mistake' }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
     await expect(page.getByText('2 of 2')).toBeVisible();
     for (const name of ['Best move', 'Your move']) {
       expect(await board.boundingBox()).toEqual(before);
@@ -119,7 +119,7 @@ test('the board stays put between mistakes, and the buttons are in view', async 
     }
     expect(await board.boundingBox()).toEqual(before);
     expect(await scrollAll(page)).toEqual({ page: 0, main: 0 });
-    await page.getByRole('button', { name: 'First mistake' }).click();
+    await page.getByRole('button', { name: 'Next', exact: true }).click();
   }
 });
 

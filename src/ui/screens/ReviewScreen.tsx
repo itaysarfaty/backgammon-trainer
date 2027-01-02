@@ -32,33 +32,24 @@ function Reviews({ reviews }: { reviews: readonly GameReview[] }) {
     );
   }
   const { worst } = chosen;
-  const isLast = index === worst.length - 1;
   return (
     <>
-      <header className="game-title">
-        <label className="field">
-          <span className="visually-hidden">Game</span>
-          <select
-            value={chosenId}
-            onChange={(event) => {
-              setChosenId(event.target.value);
-              setIndex(0);
-            }}
-          >
-            {reviews.map((review) => (
-              <option key={review.id} value={review.id}>
-                {nameGame(review)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {worst.length > 1 && (
-          <span role="status">
-            <span className="visually-hidden">Mistake </span>
-            {index + 1} of {worst.length}
-          </span>
-        )}
-      </header>
+      <label className="field">
+        <span className="visually-hidden">Game</span>
+        <select
+          value={chosenId}
+          onChange={(event) => {
+            setChosenId(event.target.value);
+            setIndex(0);
+          }}
+        >
+          {reviews.map((review) => (
+            <option key={review.id} value={review.id}>
+              {nameGame(review)}
+            </option>
+          ))}
+        </select>
+      </label>
       <Mistake
         key={`${chosen.id}:${index}`}
         review={chosen}
@@ -66,9 +57,9 @@ function Reviews({ reviews }: { reviews: readonly GameReview[] }) {
         next={
           worst.length > 1
             ? {
-                name: isLast ? 'First mistake' : 'Next mistake',
+                name: 'Next',
                 onPress: () => {
-                  setIndex(isLast ? 0 : index + 1);
+                  setIndex((index + 1) % worst.length);
                 },
               }
             : undefined
@@ -92,7 +83,14 @@ function Mistake({ review: { worst, summary }, index, next }: MistakeProps) {
       summary.decisions > 0 && `${summary.good} of your ${count(summary.decisions, 'move')} in this game were good.`;
     return <Headline title="No real mistakes" note={result} />;
   }
-  return <PlayComparison graded={mistake} verdict={gradeName(mistake.loss)} tone="bad" next={next} />;
+  return (
+    <PlayComparison
+      graded={mistake}
+      verdict={gradeName(mistake.loss)}
+      count={next && `${index + 1} of ${worst.length}`}
+      next={next}
+    />
+  );
 }
 
 function nameGame({ finishedAt, result }: GameReview): string {

@@ -108,7 +108,7 @@ function renderState(state: GameState, session: GameSession, onReview: () => voi
         <PlayComparison
           graded={state.graded}
           verdict={gradeName(state.graded.loss)}
-          tone="bad"
+          isInTurn
           next={{ name: 'Continue', onPress: () => void session.continue() }}
         />
       );

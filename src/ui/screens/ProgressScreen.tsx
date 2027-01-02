@@ -54,7 +54,6 @@ function Report({ trend, advice: { skills, next, example } }: { trend: Trend; ad
         <PlayComparison
           graded={example}
           verdict={gradeName(example.loss)}
-          tone="bad"
           next={{
             name: 'Back',
             onPress: () => {

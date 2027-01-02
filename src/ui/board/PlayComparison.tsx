@@ -17,7 +17,10 @@ interface PlayComparisonProps {
   readonly graded: GradedPlay;
   /** How my move was. */
   readonly verdict: string;
-  readonly tone: 'good' | 'bad';
+  /** Which one of a few this is, such as "1 of 3". */
+  readonly count?: string | undefined;
+  /** Whether it follows my turn. The two players then stay around the board. */
+  readonly isInTurn?: boolean;
   /** Leads on. */
   readonly next?: { readonly name: string; readonly onPress: () => void } | undefined;
 }
@@ -27,7 +30,7 @@ interface PlayComparisonProps {
  * changes to the best move and back. Each has arrows for the whole turn and one sentence, with no numbers to study.
  * The buttons are where Undo and Confirm were.
  */
-export function PlayComparison({ graded, verdict, tone, next }: PlayComparisonProps) {
+export function PlayComparison({ graded, verdict, count, isInTurn = false, next }: PlayComparisonProps) {
   const isBest = graded.loss === 0;
   // After a restart, the game would go on without showing this again.
   useRestartHold(true);
@@ -42,7 +45,7 @@ export function PlayComparison({ graded, verdict, tone, next }: PlayComparisonPr
   return (
     <StillScene
       status={isMine ? verdict : 'The best move'}
-      tone={isMine ? tone : 'good'}
+      count={count}
       note={<p>{remark.sentence}</p>}
       controls={
         <div className="bottom-line">
@@ -67,7 +70,7 @@ export function PlayComparison({ graded, verdict, tone, next }: PlayComparisonPr
         </div>
       }
     >
-      <Player name="Computer" board={result} side={ENGINE_SIDE} />
+      {isInTurn && <Player name="Computer" board={result} side={ENGINE_SIDE} />}
       <div className={`stage shows-${isMine && !isBest ? 'played' : 'best'}`}>
         <BoardView
           board={result}
@@ -79,7 +82,7 @@ export function PlayComparison({ graded, verdict, tone, next }: PlayComparisonPr
           <Marks board={result} marks={remark.marks} tone={remark.tone} />
         </BoardView>
       </div>
-      <MyLine board={result} />
+      {isInTurn && <MyLine board={result} />}
     </StillScene>
   );
 }

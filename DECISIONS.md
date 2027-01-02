@@ -34,7 +34,7 @@ Smaller choices made while building version 1, with the reasons.
 - The words say only what the board and the dice don't. "Your turn", "Tap a checker" and "Find the best move" told me nothing, so they are left to screen readers. A game says what the computer rolled or captured, and why a touch didn't work. On my turn that is "Computer's last roll: 5, 3", so that it isn't taken for my own dice.
 - A drill says in one line what I'm looking at, such as "The computer has a wall in front of you". Each line in `situation.ts` can be read off the board, and none gives the move away. Only the first position asks for my best move.
 - Undo and Confirm keep their place through a whole game or drill, and are dimmed until they work. When they came and went, they left a hole that made the words above them float. Ink always means "you can do this".
-- Words are never green or red, because the two together looked messy. Right and wrong have their color on the board, in the arrows and marks, and in one dot beside the heading. The heading says the same in words.
+- Words are never green or red, because the two together looked messy. Right and wrong have their color on the board, in the arrows and marks. The heading says the same in words.
 - Nothing shows which checkers can move until I tap one. Tapping one shows where it can go, or says that it can't move. A setting marks the movable ones in advance; it is off at first and stays on the device, outside backups.
 - The computer's turn is shown in steps: its roll, then each checker sliding to its place. A hit is named and rests longer. The times are in `config.ts`.
 - A solid ridge joins the two halves, as on a real board. Captured checkers wait in the middle of it, mine above the computer's, under the word "captured", which is written along the ridge so that it covers no points. I chose this over a band across the middle and a thin line.
@@ -54,7 +54,7 @@ Smaller choices made while building version 1, with the reasons.
 - The board marks the checkers that a sentence is about: the ones I left open in red, and a checker I could have captured or a new pair in green.
 - Arrows are straight, one for each die. With a double it's one for each checker, from where it starts to where it ends, because four dice would be too many. The start is a faded outline and the end a solid checker.
 - On screen a checker is captured, never "hit". That is a backgammon term, and its label beside a checker in the middle said nothing to me. The code and these notes say hit.
-- On Review, one button goes through the mistakes and starts over after the last. There are at most three, so a way back isn't needed.
+- Review shows only what one mistake needs: which game it's from, the board, a heading with a reason, and two buttons. The steps to go matter during a game, not when looking back. "1 of 3" stands above the button that goes through the mistakes, not at the top beside the game. After the last one it starts over. There are at most three, so a way back isn't needed.
 - Nothing uses backgammon terms or points, and move notation such as "13/7" is shown nowhere, because it was too technical. Moves are shown with arrows, a gammon is a "double win", and progress is the share of good moves.
 - My own checkers slide too, but faster than the computer's.
 - The pace suits a quick game: the computer's usual turn takes about two seconds. A capture still rests longer than any other move.
